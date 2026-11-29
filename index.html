@@ -5,9 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>F1 Paddock 2026</title>
 <style>
-  :root { --team: #e10600; --bg: #0f0f13; --card: #18181f; --inp: #24242f; }
+   :root {
+    --team: #e10600; --bg: #0f0f13; --card: #18181f; --inp: #24242f;
+    --txt: #fff; --sub: #9494a3; --brd: #2b2b36; --nav: #14141a;
+    --banner: linear-gradient(135deg, #1b1b24 65%, var(--team) 190%);
+  }
+  body.light {
+    --bg: #f0f2f6; --card: #ffffff; --inp: #e4e7ee;
+    --txt: #14141c; --sub: #5c6070; --brd: #d0d4e0; --nav: #ffffff;
+    --banner: linear-gradient(135deg, #ffffff 65%, var(--team) 210%);
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
-  body { background: var(--bg); color: #fff; padding: 14px; max-width: 500px; margin: 0 auto; padding-bottom: 40px; }
+  body { background: var(--bg); color: var(--txt); padding: 14px; max-width: 500px; margin: 0 auto; padding-bottom: 40px; transition: background 0.2s, color 0.2s; }
+
   header { border-bottom: 3px solid var(--team); padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
   h1 { font-size: 20px; font-style: italic; font-weight: 900; }
   h1 span { color: var(--team); }
@@ -69,10 +79,19 @@
     body.has-nav { padding-bottom: 86px; }
   .tab-pane { display: none; }
   .tab-pane.act { display: block; }
-  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #14141a; border-top: 2px solid #2b2b36; display: flex; justify-content: space-around; padding: 8px 4px 12px; z-index: 90; max-width: 500px; margin: 0 auto; }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: var(--nav); border-top: 2px solid var(--brd); display: none; justify-content: space-around; padding: 8px 4px 12px; z-index: 90; max-width: 500px; margin: 0 auto; }
   .nav-btn { background: transparent; border: none; color: #888898; font-size: 10px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; flex: 1; text-transform: uppercase; }
   .nav-btn span.ico { font-size: 18px; }
   .nav-btn.act { color: var(--team); }
+  .box { border-color: var(--brd); }
+  input, select, textarea { color: var(--txt); border-color: var(--brd); }
+  .driver-banner { background: var(--banner); border-color: var(--brd); }
+  .nav-cal { color: var(--txt); }
+  body.light .btn-sec { background: #dce0ea; color: #14141c; }
+  body.light .cal-cell.selected { border-color: #14141c; background: #cfd5e2; }
+  body.light .t-card.sel, body.light .lvl-btn.active { background: #d4d9e6; }
+  body.light .new-block-form { background: #eef0f5; border-color: var(--brd); }
+  body.light .nb-note { color: #4a4e5c; }
 
 </style>
 </head>
@@ -80,7 +99,11 @@
 
 <header>
   <h1>F1 <span id="hdrSpan">PADDOCK</span> <span style="background:#ffd100;color:#111;font-size:10px;font-weight:900;padding:2px 6px;border-radius:5px;font-style:normal;vertical-align:middle;">BETA v0.1</span></h1>
-  <span id="stLbl" style="font-size:12px;color:#9494a3;font-weight:bold;">АВТОРИЗАЦИЯ</span>
+ <div style="display:flex;align-items:center;gap:8px;">
+  <span id="stLbl" style="font-size:12px;color:var(--sub);font-weight:bold;">АВТОРИЗАЦИЯ</span>
+  <button type="button" id="themeBtn" style="background:var(--inp);border:1px solid var(--brd);color:var(--txt);border-radius:8px;padding:5px 8px;cursor:pointer;font-size:13px;">☀️</button>
+</div>
+
 </header>
 
 <div id="s0" class="scr act">
@@ -361,6 +384,12 @@ function goStep(n) {
   if (target) target.classList.add('act');
   const lbl = document.getElementById('stLbl');
   if (lbl) lbl.textContent = n === 0 ? 'ВХОД' : (n < 4 ? ('ШАГ ' + n + ' / 3') : 'ПИТ-УОЛЛ 2026');
+    if (n < 4) {
+    document.body.classList.remove('has-nav');
+    const nav = document.getElementById('bottomNav');
+    if (nav) nav.style.display = 'none';
+  }
+
 }
 
 onTap('btnLogin', async function() {
@@ -871,6 +900,19 @@ document.querySelectorAll('.nav-btn').forEach(function(btn) {
     if (targetId === 'tab-prof') updateProfileCard();
     window.scrollTo(0, 0);
   });
+});
+function applyTheme(mode) {
+  const isLight = mode === 'light';
+  document.body.classList.toggle('light', isLight);
+  const tBtn = document.getElementById('themeBtn');
+  if (tBtn) tBtn.textContent = isLight ? '🌙' : '☀️';
+}
+applyTheme(localStorage.getItem('f1_theme') || 'dark');
+
+onTap('themeBtn', function() {
+  const next = document.body.classList.contains('light') ? 'dark' : 'light';
+  localStorage.setItem('f1_theme', next);
+  applyTheme(next);
 });
 
 drawTeams();
