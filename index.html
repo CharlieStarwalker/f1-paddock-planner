@@ -164,7 +164,11 @@
       <div id="dName" style="font-size:18px;font-weight:900;">ПИЛОТ #16</div>
       <div id="dTag" style="font-size:12px;color:#9494a3;font-weight:700;">@tag • 🇷🇺 Россия</div>
     </div>
-    <div class="pts-badge"><div id="dPts" style="font-size:22px;font-weight:900;color:#fff;">0</div><div style="font-size:10px;font-weight:800;color:var(--team);">PTS</div></div>
+    <div style="display:flex;gap:6px;">
+  <div class="pts-badge"><div id="dPts" style="font-size:19px;font-weight:900;color:var(--txt);">0</div><div style="font-size:9px;font-weight:800;color:var(--team);">PTS</div></div>
+  <div class="pts-badge" style="border-color:#ffd100;"><div id="dXp" style="font-size:19px;font-weight:900;color:var(--txt);">0</div><div style="font-size:9px;font-weight:800;color:#ffd100;">XP</div></div>
+</div>
+
      </div>
     <div id="tab-cal" class="tab-pane act">
 
@@ -201,10 +205,11 @@
     <div id="newBlockForm" class="new-block-form" style="display:none;">
       <div class="row" style="margin-bottom:8px;">
         <input type="time" id="nbTime" value="09:00">
-        <select id="nbType"><option value="practice">🔧 Сессия (+2 PTS)</option><option value="quali">⏱️ Важное (+12 PTS)</option><option value="gp">🏁 Цель (+25 PTS)</option></select>
+        <select id="nbType"><option value="practice">🔧 Привычка</option><option value="quali">⏱️ Важное дело</option><option value="gp">🏁 Цель дня</option></select>
       </div>
       <input type="text" id="nbTitle" placeholder="Название (Подъем, Бассейн, Завтрак...)" style="margin-bottom:8px;">
       <input type="text" id="nbNote" placeholder="Заметка (как в Notion)..." style="margin-bottom:8px;">
+             <div style="margin-bottom:8px;"><label>Награда за выполнение (только XP)</label><input type="number" id="nbXpInp" value="15" min="1" max="500"></div>
       <div style="display:flex;gap:8px;">
         <button type="button" class="btn" style="padding:10px;font-size:13px;" id="saveBlockBtn">Добавить</button>
         <button type="button" class="btn-sec" style="margin-top:6px;padding:10px;font-size:13px;" id="cancelBlockBtn">Отмена</button>
@@ -266,9 +271,9 @@
     <h3 style="font-size:17px;font-weight:900;margin:4px 0 12px;">Запланировать важное событие</h3>
     <label>Уровень сложности ивента</label>
     <div class="lvl-grid" id="lvlGrid">
-      <div class="lvl-btn active" data-lvl="gp">🏁 Гонка<br><small>+25 PTS</small></div>
-      <div class="lvl-btn" data-lvl="quali">⏱️ Квалификация<br><small>+12 PTS</small></div>
-      <div class="lvl-btn" data-lvl="practice">🔧 Практика<br><small>+5 PTS</small></div>
+          <div class="lvl-btn active" data-lvl="gp">🏁 Гонка<br><small>Главный вызов</small></div>
+    <div class="lvl-btn" data-lvl="quali">⏱️ Квалификация<br><small>Важный этап</small></div>
+    <div class="lvl-btn" data-lvl="practice">🔧 Практика<br><small>Подготовка</small></div>
     </div>
     <div id="trackSelectWrap" style="margin-bottom:10px;">
       <label>Выбор трассы Гран-при</label>
@@ -285,6 +290,10 @@
       <div><label>Время: По</label><input type="time" id="evTimeEnd" value="16:00"></div>
     </div>
     <div style="margin-bottom:12px;"><label>Описание события</label><textarea id="evDescInp" rows="2" placeholder="Детали события..."></textarea></div>
+         <div class="row" style="margin-bottom:12px;">
+      <div><label>Награда PTS (в рейтинг)</label><input type="number" id="evGpInp" value="10" min="0" max="100"></div>
+      <div><label>Бонус XP (опыт)</label><input type="number" id="evXpInp" value="50" min="0" max="1000"></div>
+    </div>
     <button type="button" class="btn" id="saveCalEvBtn">Сохранить ивент 🏁</button>
     <button type="button" class="btn-sec" id="closeEvCreateBtn">Закрыть</button>
   </div>
@@ -343,7 +352,7 @@ const PTS_CAL = { gp: 25, quali: 12, practice: 5 };
 const PTS_DAY = { gp: 25, quali: 12, practice: 2 };
 
 let authUser = null;
-let pilot = { name:'', num:'16', cnt:'🇷🇺 Россия', team:null, tag:'', pts:0 };
+let pilot = { name:'', num:'16', cnt:'🇷🇺 Россия', team:null, tag:'', pts:0, xp:0 };
 let calEvents = {};
 let schedule = {};
 
@@ -504,21 +513,34 @@ onTap('btnFin', async function() {
 });
 
 function calcTotalPts() {
-  let total = 0;
+  let totalGp = 0;
+  let totalXp = 0;
   Object.keys(calEvents).forEach(function(dt) {
     const ev = Reflect.get(calEvents, dt);
-    if (ev && ev.done) total += (Reflect.get(PTS_CAL, ev.lvl) || 5);
+    if (ev && ev.done) {
+      const gpVal = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
+      const xpVal = typeof ev.xp === 'number' ? ev.xp : 25;
+      totalGp += gpVal;
+      totalXp += xpVal;
+    }
   });
   Object.keys(schedule).forEach(function(dt) {
     const arr = Reflect.get(schedule, dt) || [];
     arr.forEach(function(item) {
-      if (item.done) total += (Reflect.get(PTS_DAY, item.type) || 2);
+      if (item.done) {
+        const itemXp = typeof item.xp === 'number' ? item.xp : (Reflect.get(PTS_DAY, item.type) || 10);
+        totalXp += itemXp;
+      }
     });
   });
-  pilot.pts = total;
+  pilot.pts = totalGp;
+  pilot.xp = totalXp;
   const ptsEl = document.getElementById('dPts');
-  if (ptsEl) ptsEl.textContent = total;
+  if (ptsEl) ptsEl.textContent = totalGp;
+  const xpEl = document.getElementById('dXp');
+  if (xpEl) xpEl.textContent = totalXp;
 }
+
 
 async function saveAll() {
   calcTotalPts();
@@ -650,6 +672,8 @@ onTap('saveCalEvBtn', function() {
     start: document.getElementById('evTimeStart').value,
     end: document.getElementById('evTimeEnd').value,
     desc: document.getElementById('evDescInp').value.trim(),
+         gp: Math.max(0, parseInt(document.getElementById('evGpInp').value, 10) || 0),
+    xp: Math.max(0, parseInt(document.getElementById('evXpInp').value, 10) || 0),
     done: false
   });
   document.getElementById('evCreateModal').style.display = 'none';
@@ -670,7 +694,9 @@ function openViewCalEvent(dateStr) {
 
   const compBtn = document.getElementById('completeCalEvBtn');
   if (compBtn) {
-    compBtn.textContent = ev.done ? 'Победа уже засчитана ✓' : 'Засчитать победу (+' + Reflect.get(PTS_CAL, ev.lvl) + ' PTS) ✓';
+        const evGp = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
+    const evXp = typeof ev.xp === 'number' ? ev.xp : 25;
+    compBtn.textContent = ev.done ? 'Победа уже засчитана ✓' : 'Засчитать победу (+' + evGp + ' PTS / +' + evXp + ' XP) ✓';
     compBtn.onclick = function() {
       ev.done = !ev.done;
       document.getElementById('evViewModal').style.display = 'none';
@@ -704,7 +730,10 @@ function renderWeekSummary() {
     const row = document.createElement('div');
     row.className = 'week-item';
     const icon = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
-    row.innerHTML = '<span>' + icon + ' <b>' + formatRuDate(dt).slice(0, 5) + '</b> • ' + ev.title + '</span><span style="color:var(--team);font-weight:800;">+' + Reflect.get(PTS_CAL, ev.lvl) + ' PTS</span>';
+        const wGp = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
+    const wXp = typeof ev.xp === 'number' ? ev.xp : 25;
+    row.innerHTML = '<span>' + icon + ' <b>' + formatRuDate(dt).slice(0, 5) + '</b> • ' + ev.title + '</span><span style="color:var(--team);font-weight:800;">+' + wGp + ' PTS • +' + wXp + ' XP</span>';
+
     row.addEventListener('click', function() { selectedDate = dt; openViewCalEvent(dt); });
     box.appendChild(row);
   });
@@ -725,7 +754,8 @@ function renderDayBlocks() {
   items.forEach(function(item) {
     const card = document.createElement('div');
     card.className = 'notion-block ' + item.type + (item.done ? ' done' : '');
-    const badge = item.type === 'gp' ? '🏁 ЦЕЛЬ (+25 PTS)' : (item.type === 'quali' ? '⏱️ ВАЖНОЕ (+12 PTS)' : '🔧 СЕССИЯ (+2 PTS)');
+        const bXp = typeof item.xp === 'number' ? item.xp : (Reflect.get(PTS_DAY, item.type) || 10);
+    const badge = (item.type === 'gp' ? '🏁 ЦЕЛЬ' : (item.type === 'quali' ? '⏱️ ВАЖНОЕ' : '🔧 ПРИВЫЧКА')) + ' (+' + bXp + ' XP)';
 
     const chk = document.createElement('button');
     chk.type = 'button';
@@ -791,7 +821,10 @@ onTap('saveBlockBtn', function() {
   arr.push({
     id: Date.now(), time: document.getElementById('nbTime').value || '09:00',
     type: document.getElementById('nbType').value, title: title,
-    note: document.getElementById('nbNote').value.trim(), done: false
+        note: document.getElementById('nbNote').value.trim(),
+    xp: Math.max(1, parseInt(document.getElementById('nbXpInp').value, 10) || 10),
+    done: false
+
   });
   Reflect.set(schedule, selectedDate, arr);
   document.getElementById('nbTitle').value = '';
@@ -883,7 +916,9 @@ function updateProfileCard() {
     '<b>Тег:</b> ' + pilot.tag + '<br>' +
     '<b>Команда:</b> ' + (pilot.team ? pilot.team.n : 'Без контракта') + '<br>' +
     '<b>Страна:</b> ' + pilot.cnt + '<br>' +
-    '<b>Очки сезона:</b> ' + pilot.pts + ' PTS';
+        '<b>Очки чемпионата:</b> ' + pilot.pts + ' PTS<br>' +
+    '<b>Опыт паддока:</b> ' + pilot.xp + ' XP';
+
 }
 
 document.querySelectorAll('.nav-btn').forEach(function(btn) {
