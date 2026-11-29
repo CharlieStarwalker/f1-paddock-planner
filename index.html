@@ -66,6 +66,14 @@
   .del-btn { background: transparent; border: none; color: #777; font-size: 16px; cursor: pointer; padding: 2px 6px; }
   .lb-row { display: flex; justify-content: space-between; align-items: center; background: var(--inp); padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; border-left: 4px solid #555; }
   .err-msg { color: #ff6b78; font-size: 12px; margin-top: 8px; text-align: center; font-weight: 600; }
+    body.has-nav { padding-bottom: 86px; }
+  .tab-pane { display: none; }
+  .tab-pane.act { display: block; }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #14141a; border-top: 2px solid #2b2b36; display: none; justify-content: space-around; padding: 8px 4px 12px; z-index: 90; max-width: 500px; margin: 0 auto; }
+  .nav-btn { background: transparent; border: none; color: #888898; font-size: 10px; font-weight: 800; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; flex: 1; text-transform: uppercase; }
+  .nav-btn span.ico { font-size: 18px; }
+  .nav-btn.act { color: var(--team); }
+
 </style>
 </head>
 <body>
@@ -127,14 +135,15 @@
 </div>
 
 <div id="s4" class="scr">
-  <div class="driver-banner">
+  <div class="driver-banner" id="topDriverBanner">
     <div>
       <div id="dTeam" style="font-size:11px;font-weight:800;color:var(--team);text-transform:uppercase;">TEAM</div>
       <div id="dName" style="font-size:18px;font-weight:900;">ПИЛОТ #16</div>
       <div id="dTag" style="font-size:12px;color:#9494a3;font-weight:700;">@tag • 🇷🇺 Россия</div>
     </div>
     <div class="pts-badge"><div id="dPts" style="font-size:22px;font-weight:900;color:#fff;">0</div><div style="font-size:10px;font-weight:800;color:var(--team);">PTS</div></div>
-  </div>
+     </div>
+    <div id="tab-cal" class="tab-pane act">
 
   <div class="box">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;">
@@ -157,6 +166,9 @@
   </div>
 
   <div class="box"><div class="title">📅 Календарь важных ивентов</div><div id="weekSummary"></div></div>
+        </div>
+  <div id="tab-day" class="tab-pane">
+
 
   <div class="box" style="border-top:3px solid var(--team);">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -176,7 +188,8 @@
       </div>
     </div>
     <div id="dayBlocksList"></div>
-  </div>
+      </div>
+  <div id="tab-lb" class="tab-pane">
 
   <div class="box">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -184,7 +197,12 @@
       <button type="button" class="btn-mini" id="refreshLbBtn">Обновить ↻</button>
     </div>
     <div id="leaderboardList"></div>
-  </div>
+      </div>
+  <div id="tab-prof" class="tab-pane">
+    <div class="box">
+      <div class="title">🪪 Лицензия пилота FIA</div>
+      <div id="profCardInfo" style="font-size:14px;line-height:1.7;"></div>
+    </div>
 
   <div id="adminPanel" class="box" style="display:none;border:1px solid #ffd100;background:#1e1a18;">
   <div class="title" style="color:#ffd100;">⚡ RACE CONTROL (ПАНЕЛЬ РАЗРАБОТЧИКА)</div>
@@ -197,6 +215,15 @@
 </div>
 
   <button type="button" class="btn-sec" id="btnLogout">Выйти из аккаунта</button>
+    </div>
+
+<nav class="bottom-nav" id="bottomNav">
+  <button type="button" class="nav-btn act" data-tab="tab-cal"><span class="ico">📅</span>Календарь</button>
+  <button type="button" class="nav-btn" data-tab="tab-day"><span class="ico">📋</span>Мой день</button>
+  <button type="button" class="nav-btn" data-tab="tab-lb"><span class="ico">🏆</span>Рейтинг</button>
+  <button type="button" class="nav-btn" data-tab="tab-prof"><span class="ico">👤</span>Профиль</button>
+</nav>
+
 </div>
 
 <div class="modal" id="mod">
@@ -752,6 +779,10 @@ function openPlanner() {
   document.querySelectorAll('.scr').forEach(function(el) { el.style.display = 'none'; el.classList.remove('act'); });
   const pScreen = document.getElementById('s4');
   if (pScreen) { pScreen.style.display = 'block'; pScreen.classList.add('act'); }
+    document.body.classList.add('has-nav');
+  const nav = document.getElementById('bottomNav');
+  if (nav) nav.style.display = 'flex';
+  updateProfileCard();
   const lbl = document.getElementById('stLbl');
   if (lbl) lbl.textContent = 'ПИТ-УОЛЛ 2026';
 
@@ -813,6 +844,31 @@ onTap('adminResetPts', async function() {
   document.getElementById('dPts').textContent = 0;
   await sb.from('pilots').update({ pts: 0 }).eq('id', authUser.id);
   loadLeaderboard();
+});
+function updateProfileCard() {
+  const profBox = document.getElementById('profCardInfo');
+  if (!profBox) return;
+  profBox.innerHTML = '<b>Пилот:</b> ' + pilot.name + ' (#' + pilot.num + ')<br>' +
+    '<b>Тег:</b> ' + pilot.tag + '<br>' +
+    '<b>Команда:</b> ' + (pilot.team ? pilot.team.n : 'Без контракта') + '<br>' +
+    '<b>Страна:</b> ' + pilot.cnt + '<br>' +
+    '<b>Очки сезона:</b> ' + pilot.pts + ' PTS';
+}
+
+document.querySelectorAll('.nav-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    const targetId = btn.getAttribute('data-tab');
+    document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('act'); });
+    btn.classList.add('act');
+    document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('act'); });
+    const pane = document.getElementById(targetId);
+    if (pane) pane.classList.add('act');
+    const banner = document.getElementById('topDriverBanner');
+    if (banner) banner.style.display = (targetId === 'tab-cal' || targetId === 'tab-day') ? 'flex' : 'none';
+    if (targetId === 'tab-lb') loadLeaderboard();
+    if (targetId === 'tab-prof') updateProfileCard();
+    window.scrollTo(0, 0);
+  });
 });
 
 drawTeams();
