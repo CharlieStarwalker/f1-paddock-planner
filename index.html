@@ -956,7 +956,7 @@ function checkAdminAccess() {
         Reflect.set(calEvents, 'adm_gp_' + Date.now(), { lvl: 'gp', title: 'Race Control', gp: ptsAmount, xp: 0, done: true, hidden: true });
       }
       if (mode === 'plus_xp' && xpAmount !== 0) {
-        const today = toIsoDate(new Date());
+        const today = selectedDate;
         const arr = Reflect.get(schedule, today) || [];
         arr.push({ id: Date.now(), time: '00:00', type: 'gp', title: 'Бонус XP Race Control', xp: xpAmount, done: true });
         Reflect.set(schedule, today, arr);
@@ -989,7 +989,7 @@ function checkAdminAccess() {
       newPts += ptsAmount;
     }
     if (mode === 'plus_xp' && xpAmount !== 0) {
-      const today = toIsoDate(new Date());
+      const today = selectedDate;
       const arr = Reflect.get(sch, today) || [];
       arr.push({ id: Date.now(), time: '00:00', type: 'gp', title: 'Бонус XP Race Control', xp: xpAmount, done: true });
       Reflect.set(sch, today, arr);
@@ -1005,7 +1005,7 @@ function checkAdminAccess() {
   onTap('adminResetPts', function() { modifyTargetPilot('reset_pts'); });
   onTap('adminResetXp', function() { modifyTargetPilot('reset_xp'); });
 }
-
+}
 function updateProfileCard() {
   const profBox = document.getElementById('profCardInfo');
   if (!profBox) return;
