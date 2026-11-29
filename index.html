@@ -587,8 +587,8 @@ async function loadLeaderboard() {
     row.className = 'lb-row';
     row.style.borderLeftColor = p.team ? p.team.col : '#666';
     row.innerHTML =
-      '<div><b>' + (idx + 1) + '. ' + p.name + ' #' + p.num + '</b> <span style="font-size:11px;color:#9494a3;">' + p.tag + '</span><br><small style="color:#aaa;">' + (p.team ? p.team.s : '') + '</small></div>' +
-      '<div style="font-weight:900;color:#fff;">' + p.pts + ' <span style="font-size:10px;color:var(--team);">PTS</span></div>';
+      '<div><b>' + (idx + 1) + '. ' + p.name + ' #' + p.num + '</b> <span style="font-size:11px;color:#9494a3;">' + p.tag + '</span><br><small style="color:var(--sub);">' + (p.team ? p.team.s : '') + '</small></div>' +
+      '<div style="font-weight:900;color:var(--txt);">' + p.pts + ' <span style="font-size:10px;color:var(--team);">PTS</span></div>';
     box.appendChild(row);
   });
 }
