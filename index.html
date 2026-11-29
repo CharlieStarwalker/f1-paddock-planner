@@ -93,6 +93,16 @@
   body.light .new-block-form { background: #eef0f5; border-color: var(--brd); }
   body.light .nb-note { color: #4a4e5c; }
 body.light .pts-badge { background: #f4f6fa; }
+  .seg-row { display: flex; gap: 6px; margin-bottom: 10px; }
+  .seg-btn { flex: 1; background: var(--inp); border: 1px solid var(--brd); color: var(--sub); padding: 8px 4px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; }
+  .seg-btn.act { background: var(--team); color: #fff; border-color: var(--team); }
+  .wday-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
+  .wday-btn { background: var(--inp); border: 1px solid var(--brd); color: var(--txt); padding: 8px 2px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; }
+  .wday-btn.act { border-color: var(--team); background: #2d2d3d; color: var(--team); }
+  body.light .wday-btn.act { background: #dce2f0; }
+  .sleep-warn { background: #3b181c; border: 1px solid #ff6b78; color: #ff8a95; padding: 10px; border-radius: 10px; font-size: 12px; font-weight: 700; margin-top: 8px; display: none; line-height: 1.4; }
+  .sys-block { background: transparent; border: 1px dashed var(--brd); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--sub); }
+  .free-gap { text-align: center; font-size: 11px; color: var(--sub); padding: 4px 0 10px; font-weight: 700; opacity: 0.8; }
 
 </style>
 </head>
@@ -195,30 +205,88 @@ body.light .pts-badge { background: #f4f6fa; }
 
   <div class="box"><div class="title">📅 Календарь важных ивентов</div><div id="weekSummary"></div></div>
         </div>
-  <div id="tab-day" class="tab-pane">
+    <div id="tab-day" class="tab-pane">
+    <div id="routineSetupBox" class="box" style="display:none;border-top:3px solid var(--team);">
+      <div class="title" style="color:var(--team);">⚙️ Разработка персонального режима</div>
 
+      <div style="font-size:13px;font-weight:800;margin-bottom:6px;">1. Режим восстановления (сон пилота)</div>
+      <div class="row" style="margin-bottom:6px;">
+        <div><label>Отбой (ложусь)</label><input type="time" id="rtSleepTime" value="23:30"></div>
+        <div><label>Подъём (встаю)</label><input type="time" id="rtWakeTime" value="07:30"></div>
+      </div>
+      <div id="sleepCalcInfo" style="font-size:12px;color:var(--sub);font-weight:700;margin-bottom:6px;">Длительность сна: 8 ч 00 мин ✓</div>
+      <div id="sleepWarnBox" class="sleep-warn">⚠️ Невозможное расписание: ваш пилот помрёт от переутомления! Сон меньше 7 часов запрещён регламентом FIA и не принесёт XP.</div>
 
-  <div class="box" style="border-top:3px solid var(--team);">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <div><div style="font-size:11px;color:var(--team);font-weight:800;">РАСПИСАНИЕ ДНЯ</div><div id="selDateTitle" style="font-size:16px;font-weight:900;">29.11.2026</div></div>
-      <button type="button" class="btn-mini" id="addBlockBtn">+ Пункт дня</button>
-    </div>
-    <div id="newBlockForm" class="new-block-form" style="display:none;">
-      <div class="row" style="margin-bottom:8px;">
-        <input type="time" id="nbTime" value="09:00">
-        <select id="nbType"><option value="practice">🔧 Привычка</option><option value="quali">⏱️ Важное дело</option><option value="gp">🏁 Цель дня</option></select>
+      <div style="font-size:13px;font-weight:800;margin:14px 0 6px;">2. Регулярное расписание и дорога</div>
+      <div class="seg-row">
+        <button type="button" class="seg-btn act" id="wkMode1Btn">1 неделя (повтор)</button>
+        <button type="button" class="seg-btn" id="wkMode2Btn">2 недели (А / Б)</button>
       </div>
-      <input type="text" id="nbTitle" placeholder="Название (Подъем, Бассейн, Завтрак...)" style="margin-bottom:8px;">
-      <input type="text" id="nbNote" placeholder="Заметка (как в Notion)..." style="margin-bottom:8px;">
-             <div style="margin-bottom:8px;"><label>Награда за выполнение (только XP)</label><input type="number" id="nbXpInp" value="15" min="1" max="500"></div>
-      <div style="display:flex;gap:8px;">
-        <button type="button" class="btn" style="padding:10px;font-size:13px;" id="saveBlockBtn">Добавить</button>
-        <button type="button" class="btn-sec" style="margin-top:6px;padding:10px;font-size:13px;" id="cancelBlockBtn">Отмена</button>
+
+      <div id="wkSwitchRow" class="seg-row" style="display:none;">
+        <button type="button" class="seg-btn act" id="selWk1Btn">Неделя А (нечёт.)</button>
+        <button type="button" class="seg-btn" id="selWk2Btn">Неделя Б (чёт.)</button>
       </div>
-    </div>
-    <div id="dayBlocksList"></div>
+
+      <div class="wday-row" id="rtWdayRow">
+        <button type="button" class="wday-btn act" data-wd="1">ПН</button>
+        <button type="button" class="wday-btn" data-wd="2">ВТ</button>
+        <button type="button" class="wday-btn" data-wd="3">СР</button>
+        <button type="button" class="wday-btn" data-wd="4">ЧТ</button>
+        <button type="button" class="wday-btn" data-wd="5">ПТ</button>
+        <button type="button" class="wday-btn" data-wd="6">СБ</button>
+        <button type="button" class="wday-btn" data-wd="0">ВС</button>
       </div>
+
+      <div class="new-block-form" style="margin-bottom:10px;">
+        <div class="row" style="margin-bottom:8px;">
+          <div><label>Начало</label><input type="time" id="rtStart" value="09:00"></div>
+          <div><label>Конец</label><input type="time" id="rtEnd" value="10:30"></div>
         </div>
+        <input type="text" id="rtTitle" placeholder="Пара, работа, тренировка..." style="margin-bottom:8px;">
+        <div class="row" style="margin-bottom:8px;">
+          <div><label>Дорога (мин в одну сторону)</label><input type="number" id="rtCommute" value="0" min="0" max="240"></div>
+          <div><label>Награда XP</label><input type="number" id="rtXp" value="20" min="1" max="500"></div>
+        </div>
+        <button type="button" class="btn-mini" style="width:100%;" id="addRtItemBtn">+ Добавить в расписание дня</button>
+      </div>
+
+      <div id="rtDayPreviewList" style="margin-bottom:12px;"></div>
+
+      <button type="button" class="btn" id="saveRoutineBtn">Утвердить расписание пилота 🏁</button>
+      <button type="button" class="btn-sec" id="cancelRoutineBtn" style="display:none;">Вернуться к расписанию дня</button>
+    </div>
+
+    <div id="dayMainBox" class="box" style="border-top:3px solid var(--team);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;">
+        <div>
+          <div style="font-size:11px;color:var(--team);font-weight:800;" id="dayWeekBadge">РАСПИСАНИЕ ДНЯ</div>
+          <div id="selDateTitle" style="font-size:16px;font-weight:900;">29.11.2026</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);" id="editRoutineBtn">⚙️ Режим</button>
+          <button type="button" class="btn-mini" id="addBlockBtn">+ Дело</button>
+        </div>
+      </div>
+
+      <div id="newBlockForm" class="new-block-form" style="display:none;">
+        <div class="row" style="margin-bottom:8px;">
+          <input type="time" id="nbTime" value="09:00">
+          <select id="nbType"><option value="practice">🔧 Привычка</option><option value="quali">⏱️ Важное дело</option><option value="gp">🏁 Цель дня</option></select>
+        </div>
+        <input type="text" id="nbTitle" placeholder="Название разового дела..." style="margin-bottom:8px;">
+        <input type="text" id="nbNote" placeholder="Заметка (как в Notion)..." style="margin-bottom:8px;">
+        <div style="margin-bottom:8px;"><label>Награда за выполнение (только XP)</label><input type="number" id="nbXpInp" value="15" min="1" max="500"></div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn" style="padding:10px;font-size:13px;" id="saveBlockBtn">Добавить</button>
+          <button type="button" class="btn-sec" style="margin-top:6px;padding:10px;font-size:13px;" id="cancelBlockBtn">Отмена</button>
+        </div>
+      </div>
+
+      <div id="dayBlocksList"></div>
+    </div>
+  </div>
+
 
   <div id="tab-lb" class="tab-pane">
 
@@ -545,6 +613,7 @@ function calcTotalPts() {
     }
   });
   Object.keys(schedule).forEach(function(dt) {
+     if (dt === '_routine') return;
     const arr = Reflect.get(schedule, dt) || [];
     arr.forEach(function(item) {
       if (item.done) {
@@ -760,74 +829,330 @@ function renderWeekSummary() {
   });
 }
 
-function renderDayBlocks() {
-  const titleEl = document.getElementById('selDateTitle');
-  if (titleEl) titleEl.textContent = formatRuDate(selectedDate);
-  const list = document.getElementById('dayBlocksList');
-  if (!list) return;
-  list.innerHTML = '';
-  const items = Reflect.get(schedule, selectedDate) || [];
-  if (items.length === 0) {
-    list.textContent = 'На этот день пунктов пока нет. Нажми «+ Пункт дня».';
+let editWkCount = 1;
+let editActiveWk = 1;
+let editActiveWd = 1;
+let draftRoutine = { sleep: '23:30', wake: '07:30', weeks: 1, w1: {}, w2: {} };
+
+function timeToMin(tStr) {
+  const parts = (tStr || '00:00').split(':');
+  return (parseInt(parts.at(0), 10) || 0) * 60 + (parseInt(parts.at(1), 10) || 0);
+}
+
+function minToTime(mins) {
+  let m = mins % 1440;
+  if (m < 0) m += 1440;
+  return pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+}
+
+function getSleepDurationMin(sleepStr, wakeStr) {
+  const s = timeToMin(sleepStr);
+  const w = timeToMin(wakeStr);
+  return w >= s ? (w - s) : (1440 - s + w);
+}
+
+function updateSleepCheckUI() {
+  const sVal = document.getElementById('rtSleepTime').value || '23:30';
+  const wVal = document.getElementById('rtWakeTime').value || '07:30';
+  const dur = getSleepDurationMin(sVal, wVal);
+  const h = Math.floor(dur / 60);
+  const m = dur % 60;
+  const info = document.getElementById('sleepCalcInfo');
+  const warn = document.getElementById('sleepWarnBox');
+  const saveBtn = document.getElementById('saveRoutineBtn');
+  const ok = dur >= 420;
+  if (info) {
+    info.textContent = 'Длительность сна: ' + h + ' ч ' + pad(m) + ' мин ' + (ok ? '✓' : '✕ (нужно минимум 7 ч)');
+    info.style.color = ok ? 'var(--sub)' : '#ff6b78';
+  }
+  if (warn) warn.style.display = ok ? 'none' : 'block';
+  if (saveBtn) {
+    saveBtn.disabled = !ok;
+    saveBtn.style.opacity = ok ? '1' : '0.45';
+  }
+}
+
+function openRoutineSetup(canCancel) {
+  const saved = Reflect.get(schedule, '_routine');
+  draftRoutine = saved ? JSON.parse(JSON.stringify(saved)) : { sleep: '23:30', wake: '07:30', weeks: 1, w1: {}, w2: {} };
+  document.getElementById('rtSleepTime').value = draftRoutine.sleep || '23:30';
+  document.getElementById('rtWakeTime').value = draftRoutine.wake || '07:30';
+  editWkCount = draftRoutine.weeks || 1;
+  editActiveWk = 1;
+  editActiveWd = 1;
+  updateSleepCheckUI();
+  syncRoutineEditorUI();
+  document.getElementById('routineSetupBox').style.display = 'block';
+  document.getElementById('dayMainBox').style.display = 'none';
+  document.getElementById('cancelRoutineBtn').style.display = canCancel ? 'block' : 'none';
+}
+
+function syncRoutineEditorUI() {
+  document.getElementById('wkMode1Btn').classList.toggle('act', editWkCount === 1);
+  document.getElementById('wkMode2Btn').classList.toggle('act', editWkCount === 2);
+  document.getElementById('wkSwitchRow').style.display = editWkCount === 2 ? 'flex' : 'none';
+  document.getElementById('selWk1Btn').classList.toggle('act', editActiveWk === 1);
+  document.getElementById('selWk2Btn').classList.toggle('act', editActiveWk === 2);
+  document.querySelectorAll('.wday-btn').forEach(function(b) {
+    b.classList.toggle('act', parseInt(b.getAttribute('data-wd'), 10) === editActiveWd);
+  });
+  renderRoutinePreview();
+}
+
+function renderRoutinePreview() {
+  const box = document.getElementById('rtDayPreviewList');
+  if (!box) return;
+  box.innerHTML = '';
+  const wkObj = editActiveWk === 1 ? draftRoutine.w1 : draftRoutine.w2;
+  const list = Reflect.get(wkObj, '' + editActiveWd) || [];
+  if (list.length === 0) {
+    box.innerHTML = '<div style="font-size:12px;color:var(--sub);text-align:center;padding:8px;">На этот день недели регулярных дел пока нет</div>';
     return;
   }
-  items.sort(function(a, b) { return a.time.localeCompare(b.time); });
-  items.forEach(function(item) {
-    const card = document.createElement('div');
-    card.className = 'notion-block ' + item.type + (item.done ? ' done' : '');
-        const bXp = typeof item.xp === 'number' ? item.xp : (Reflect.get(PTS_DAY, item.type) || 10);
-    const badge = (item.type === 'gp' ? '🏁 ЦЕЛЬ' : (item.type === 'quali' ? '⏱️ ВАЖНОЕ' : '🔧 ПРИВЫЧКА')) + ' (+' + bXp + ' XP)';
-
-    const chk = document.createElement('button');
-    chk.type = 'button';
-    chk.className = 'chk-btn';
-    chk.textContent = item.done ? '✓' : '';
-    chk.addEventListener('click', function() { item.done = !item.done; saveAll(); });
-
-    const content = document.createElement('div');
-    content.className = 'nb-content';
-
-    const metaEl = document.createElement('div');
-    metaEl.className = 'nb-meta';
-    metaEl.textContent = item.time + ' • ' + badge;
-
-    const titleEl = document.createElement('div');
-    titleEl.className = 'nb-title';
-    titleEl.contentEditable = 'true';
-    titleEl.textContent = item.title;
-    titleEl.addEventListener('blur', function(e) {
-      item.title = e.target.textContent.trim() || 'Без названия';
-      saveAll();
-    });
-
-    const noteEl = document.createElement('div');
-    noteEl.className = 'nb-note';
-    noteEl.contentEditable = 'true';
-    noteEl.textContent = item.note || 'Добавить заметку...';
-    noteEl.addEventListener('blur', function(e) {
-      item.note = e.target.textContent.trim();
-      saveAll();
-    });
-
-    content.appendChild(metaEl);
-    content.appendChild(titleEl);
-    content.appendChild(noteEl);
-
+  list.sort(function(a, b) { return a.start.localeCompare(b.start); });
+  list.forEach(function(it) {
+    const row = document.createElement('div');
+    row.className = 'week-item';
+    row.style.cursor = 'default';
+    const roadTxt = it.commute > 0 ? (' • 🚗 дорога ' + it.commute + ' мин') : '';
+    row.innerHTML = '<div><b>' + it.start + '–' + it.end + '</b> ' + it.title + '<br><small style="color:var(--sub);">+' + it.xp + ' XP' + roadTxt + '</small></div>';
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'del-btn';
     del.textContent = '✕';
-    del.addEventListener('click', function() {
-      const filtered = (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return x.id !== item.id; });
-      Reflect.set(schedule, selectedDate, filtered);
-      saveAll();
-    });
-
-    card.appendChild(chk);
-    card.appendChild(content);
-    card.appendChild(del);
-    list.appendChild(card);
+    del.onclick = function() {
+      Reflect.set(wkObj, '' + editActiveWd, list.filter(function(x) { return x.id !== it.id; }));
+      renderRoutinePreview();
+    };
+    row.appendChild(del);
+    box.appendChild(row);
   });
+}
+
+document.getElementById('rtSleepTime').addEventListener('input', updateSleepCheckUI);
+document.getElementById('rtWakeTime').addEventListener('input', updateSleepCheckUI);
+onTap('wkMode1Btn', function() { editWkCount = 1; editActiveWk = 1; draftRoutine.weeks = 1; syncRoutineEditorUI(); });
+onTap('wkMode2Btn', function() { editWkCount = 2; draftRoutine.weeks = 2; syncRoutineEditorUI(); });
+onTap('selWk1Btn', function() { editActiveWk = 1; syncRoutineEditorUI(); });
+onTap('selWk2Btn', function() { editActiveWk = 2; syncRoutineEditorUI(); });
+
+document.querySelectorAll('.wday-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    editActiveWd = parseInt(btn.getAttribute('data-wd'), 10);
+    syncRoutineEditorUI();
+  });
+});
+
+onTap('addRtItemBtn', function() {
+  const title = document.getElementById('rtTitle').value.trim();
+  if (!title) { alert('Введи название занятия или дела!'); return; }
+  const start = document.getElementById('rtStart').value || '09:00';
+  const end = document.getElementById('rtEnd').value || '10:30';
+  const commute = Math.max(0, parseInt(document.getElementById('rtCommute').value, 10) || 0);
+  const xp = Math.max(1, parseInt(document.getElementById('rtXp').value, 10) || 20);
+  const wkObj = editActiveWk === 1 ? draftRoutine.w1 : draftRoutine.w2;
+  const list = Reflect.get(wkObj, '' + editActiveWd) || [];
+  list.push({ id: Date.now(), start: start, end: end, title: title, commute: commute, xp: xp });
+  Reflect.set(wkObj, '' + editActiveWd, list);
+  document.getElementById('rtTitle').value = '';
+  renderRoutinePreview();
+});
+
+onTap('saveRoutineBtn', function() {
+  const sVal = document.getElementById('rtSleepTime').value || '23:30';
+  const wVal = document.getElementById('rtWakeTime').value || '07:30';
+  if (getSleepDurationMin(sVal, wVal) < 420) {
+    alert('Сон меньше 7 часов! Скорректируй время отбоя и подъёма.');
+    return;
+  }
+  draftRoutine.sleep = sVal;
+  draftRoutine.wake = wVal;
+  draftRoutine.weeks = editWkCount;
+  Reflect.set(schedule, '_routine', draftRoutine);
+  document.getElementById('routineSetupBox').style.display = 'none';
+  document.getElementById('dayMainBox').style.display = 'block';
+  saveAll();
+});
+
+onTap('cancelRoutineBtn', function() {
+  document.getElementById('routineSetupBox').style.display = 'none';
+  document.getElementById('dayMainBox').style.display = 'block';
+});
+onTap('editRoutineBtn', function() { openRoutineSetup(true); });
+function getWeekParity(dateStr) {
+  const y = parseInt(dateStr.slice(0, 4), 10);
+  const m = parseInt(dateStr.slice(5, 7), 10) - 1;
+  const d = parseInt(dateStr.slice(8, 10), 10);
+  const cur = new Date(y, m, d);
+  const start = new Date(y, 0, 1);
+  const diffDays = Math.floor((cur - start) / 86400000);
+  return Math.floor(diffDays / 7) % 2 === 0 ? 1 : 2;
+}
+
+function renderDayBlocks() {
+  const rt = Reflect.get(schedule, '_routine');
+  if (!rt) {
+    openRoutineSetup(false);
+    return;
+  }
+  document.getElementById('routineSetupBox').style.display = 'none';
+  document.getElementById('dayMainBox').style.display = 'block';
+
+  const titleEl = document.getElementById('selDateTitle');
+  if (titleEl) titleEl.textContent = formatRuDate(selectedDate);
+
+  const y = parseInt(selectedDate.slice(0, 4), 10);
+  const m = parseInt(selectedDate.slice(5, 7), 10) - 1;
+  const d = parseInt(selectedDate.slice(8, 10), 10);
+  const wd = new Date(y, m, d).getDay();
+  const wkNum = rt.weeks === 2 ? getWeekParity(selectedDate) : 1;
+
+  const badgeEl = document.getElementById('dayWeekBadge');
+  if (badgeEl) {
+    badgeEl.textContent = rt.weeks === 2 ? ('РАСПИСАНИЕ • НЕДЕЛЯ ' + (wkNum === 1 ? 'А' : 'Б')) : 'РАСПИСАНИЕ ДНЯ';
+  }
+
+  const list = document.getElementById('dayBlocksList');
+  if (!list) return;
+  list.innerHTML = '';
+
+  const dayArr = Reflect.get(schedule, selectedDate) || [];
+  const wkObj = wkNum === 1 ? rt.w1 : rt.w2;
+  const regItems = Reflect.get(wkObj, '' + wd) || [];
+
+  const timeline = [];
+  timeline.push({ kind: 'sys', startMin: timeToMin(rt.wake), endMin: timeToMin(rt.wake), label: '☀️ Подъём по режиму (' + rt.wake + ')' });
+
+  regItems.forEach(function(r) {
+    const sMin = timeToMin(r.start);
+    const eMin = timeToMin(r.end);
+    if (r.commute > 0) {
+      timeline.push({ kind: 'sys', startMin: sMin - r.commute, endMin: sMin, label: '🚗 Дорога туда (' + minToTime(sMin - r.commute) + ' – ' + r.start + ')' });
+    }
+    const rKey = 'rt_' + r.id;
+    const savedState = dayArr.find(function(x) { return x.rtKey === rKey; });
+    timeline.push({
+      kind: 'reg',
+      startMin: sMin,
+      endMin: eMin,
+      time: r.start + '–' + r.end,
+      title: r.title,
+      xp: r.xp,
+      rtKey: rKey,
+      done: savedState ? savedState.done : false
+    });
+    if (r.commute > 0) {
+      timeline.push({ kind: 'sys', startMin: eMin, endMin: eMin + r.commute, label: '🚗 Дорога обратно (' + r.end + ' – ' + minToTime(eMin + r.commute) + ')' });
+    }
+  });
+
+  dayArr.forEach(function(item) {
+    if (item.rtKey) return;
+    const sMin = timeToMin(item.time);
+    timeline.push({ kind: 'custom', startMin: sMin, endMin: sMin + 30, raw: item });
+  });
+
+  let sleepMin = timeToMin(rt.sleep);
+  if (sleepMin < timeToMin(rt.wake)) sleepMin += 1440;
+  timeline.push({ kind: 'sys', startMin: sleepMin, endMin: sleepMin, label: '🌙 Отбой по режиму (' + rt.sleep + ')' });
+
+  timeline.sort(function(a, b) { return a.startMin - b.startMin; });
+
+  for (let i = 0; i < timeline.length; i++) {
+    const entry = timeline.at(i);
+    if (i > 0) {
+      const prev = timeline.at(i - 1);
+      const gap = entry.startMin - prev.endMin;
+      if (gap >= 20) {
+        const gapEl = document.createElement('div');
+        gapEl.className = 'free-gap';
+        const gh = Math.floor(gap / 60);
+        const gm = gap % 60;
+        gapEl.textContent = '⏱️ Свободное окно: ' + (gh > 0 ? gh + ' ч ' : '') + gm + ' мин';
+        list.appendChild(gapEl);
+      }
+    }
+
+    if (entry.kind === 'sys') {
+      const sbDiv = document.createElement('div');
+      sbDiv.className = 'sys-block';
+      sbDiv.textContent = entry.label;
+      list.appendChild(sbDiv);
+    } else if (entry.kind === 'reg') {
+      const card = document.createElement('div');
+      card.className = 'notion-block quali' + (entry.done ? ' done' : '');
+      const chk = document.createElement('button');
+      chk.type = 'button';
+      chk.className = 'chk-btn';
+      chk.textContent = entry.done ? '✓' : '';
+      chk.onclick = function() {
+        const curArr = Reflect.get(schedule, selectedDate) || [];
+        let found = curArr.find(function(x) { return x.rtKey === entry.rtKey; });
+        if (!found) {
+          found = { id: Date.now(), rtKey: entry.rtKey, time: entry.time.slice(0, 5), type: 'quali', title: entry.title, xp: entry.xp, done: true };
+          curArr.push(found);
+        } else {
+          found.done = !found.done;
+        }
+        Reflect.set(schedule, selectedDate, curArr);
+        saveAll();
+      };
+      const content = document.createElement('div');
+      content.className = 'nb-content';
+      content.innerHTML = '<div class="nb-meta">' + entry.time + ' • 📅 РЕГУЛЯРНОЕ (+' + entry.xp + ' XP)</div><div class="nb-title">' + entry.title + '</div>';
+      card.appendChild(chk);
+      card.appendChild(content);
+      list.appendChild(card);
+    } else if (entry.kind === 'custom') {
+      const item = entry.raw;
+      const card = document.createElement('div');
+      card.className = 'notion-block ' + item.type + (item.done ? ' done' : '');
+      const bXp = typeof item.xp === 'number' ? item.xp : 10;
+      const badge = (item.type === 'gp' ? '🏁 ЦЕЛЬ' : (item.type === 'quali' ? '⏱️ ВАЖНОЕ' : '🔧 ПРИВЫЧКА')) + ' (+' + bXp + ' XP)';
+      const chk = document.createElement('button');
+      chk.type = 'button';
+      chk.className = 'chk-btn';
+      chk.textContent = item.done ? '✓' : '';
+      chk.onclick = function() { item.done = !item.done; saveAll(); };
+
+      const content = document.createElement('div');
+      content.className = 'nb-content';
+      const metaEl = document.createElement('div');
+      metaEl.className = 'nb-meta';
+      metaEl.textContent = item.time + ' • ' + badge;
+
+      const tEl = document.createElement('div');
+      tEl.className = 'nb-title';
+      tEl.contentEditable = 'true';
+      tEl.textContent = item.title;
+      tEl.onblur = function(e) { item.title = e.target.textContent.trim() || 'Без названия'; saveAll(); };
+
+      const nEl = document.createElement('div');
+      nEl.className = 'nb-note';
+      nEl.contentEditable = 'true';
+      nEl.textContent = item.note || 'Добавить заметку...';
+      nEl.onblur = function(e) { item.note = e.target.textContent.trim(); saveAll(); };
+
+      content.appendChild(metaEl);
+      content.appendChild(tEl);
+      content.appendChild(nEl);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del-btn';
+      del.textContent = '✕';
+      del.onclick = function() {
+        const filtered = (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return x.id !== item.id; });
+        Reflect.set(schedule, selectedDate, filtered);
+        saveAll();
+      };
+
+      card.appendChild(chk);
+      card.appendChild(content);
+      card.appendChild(del);
+      list.appendChild(card);
+    }
+  }
 }
 
 onTap('prevM', function() { if (isYearMode) return; viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); });
@@ -842,10 +1167,9 @@ onTap('saveBlockBtn', function() {
   arr.push({
     id: Date.now(), time: document.getElementById('nbTime').value || '09:00',
     type: document.getElementById('nbType').value, title: title,
-        note: document.getElementById('nbNote').value.trim(),
+    note: document.getElementById('nbNote').value.trim(),
     xp: Math.max(1, parseInt(document.getElementById('nbXpInp').value, 10) || 10),
     done: false
-
   });
   Reflect.set(schedule, selectedDate, arr);
   document.getElementById('nbTitle').value = '';
@@ -853,6 +1177,7 @@ onTap('saveBlockBtn', function() {
   document.getElementById('newBlockForm').style.display = 'none';
   saveAll();
 });
+
 
 function openPlanner() {
   document.documentElement.style.setProperty('--team', pilot.team ? pilot.team.col : '#e10600');
@@ -948,6 +1273,7 @@ function checkAdminAccess() {
       if (mode === 'reset_xp') {
         Object.keys(calEvents).forEach(function(k) { const e = Reflect.get(calEvents, k); if (e) e.xp = 0; });
         Object.keys(schedule).forEach(function(k) {
+           if (k === '_routine') return;
           const arr = Reflect.get(schedule, k) || [];
           arr.forEach(function(it) { it.xp = 0; });
         });
@@ -981,6 +1307,7 @@ function checkAdminAccess() {
     if (mode === 'reset_xp') {
       Object.keys(cEv).forEach(function(k) { const e = Reflect.get(cEv, k); if (e) e.xp = 0; });
       Object.keys(sch).forEach(function(k) {
+         if (k === '_routine') return;
         const arr = Reflect.get(sch, k) || [];
         arr.forEach(function(it) { it.xp = 0; });
       });
