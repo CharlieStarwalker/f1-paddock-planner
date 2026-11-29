@@ -236,14 +236,33 @@
       <div id="profCardInfo" style="font-size:14px;line-height:1.7;"></div>
     </div>
 
-  <div id="adminPanel" class="box" style="display:none;border:1px solid #ffd100;background:#1e1a18;">
-  <div class="title" style="color:#ffd100;">⚡ RACE CONTROL (ПАНЕЛЬ РАЗРАБОТЧИКА)</div>
-  <label>Быстро сменить свою команду (для теста):</label>
-  <select id="adminTeamSel" style="margin-bottom:10px;"></select>
-  <div style="display:flex;gap:8px;">
-    <button type="button" class="btn-mini" id="adminPlusPts">+25 PTS себе</button>
-    <button type="button" class="btn-mini" style="background:#444;" id="adminResetPts">Сбросить PTS в 0</button>
-  </div>
+      <div id="adminPanel" class="box" style="display:none;border:1px solid #ffd100;background:#1e1a18;">
+      <div class="title" style="color:#ffd100;">⚡ RACE CONTROL (ПАНЕЛЬ РАЗРАБОТЧИКА)</div>
+      <label>Быстро сменить свою команду (для теста):</label>
+      <select id="adminTeamSel" style="margin-bottom:12px;"></select>
+
+      <label style="color:#ffd100;">Выбор пилота для управления балансом:</label>
+      <select id="adminUserSel" style="margin-bottom:10px;"></select>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <div>
+          <label>Сколько PTS:</label>
+          <input type="number" id="adminPtsVal" value="25" style="padding:8px;margin-bottom:6px;">
+          <button type="button" class="btn-mini" style="width:100%;" id="adminPlusPts">Выдать PTS</button>
+        </div>
+        <div>
+          <label>Сколько XP:</label>
+          <input type="number" id="adminXpVal" value="50" style="padding:8px;margin-bottom:6px;">
+          <button type="button" class="btn-mini" style="width:100%;background:#b8860b;" id="adminPlusXp">Выдать XP</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetPts">Сбросить PTS в 0</button>
+        <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetXp">Сбросить XP в 0</button>
+      </div>
+    </div>
+
 </div>
 
   <button type="button" class="btn-sec" id="btnLogout">Выйти из аккаунта</button>
@@ -528,7 +547,7 @@ function calcTotalPts() {
     const arr = Reflect.get(schedule, dt) || [];
     arr.forEach(function(item) {
       if (item.done) {
-        const itemXp = typeof item.xp === 'number' ? item.xp : (Reflect.get(PTS_DAY, item.type) || 10);
+        const itemXp = typeof item.xp === 'number' ? item.xp : 0;
         totalXp += itemXp;
       }
     });
@@ -727,6 +746,7 @@ function renderWeekSummary() {
   }
   dates.forEach(function(dt) {
     const ev = Reflect.get(calEvents, dt);
+     if (!ev || ev.hidden) return;
     const row = document.createElement('div');
     row.className = 'week-item';
     const icon = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
@@ -874,41 +894,118 @@ function checkAdminAccess() {
   if (authUser.email && authUser.email.toLowerCase() === DEV_EMAIL.toLowerCase()) {
     panel.style.display = 'block';
     const sel = document.getElementById('adminTeamSel');
-    if (sel && sel.options.length === 0) {
-      TEAMS.forEach(function(t) {
+  if (sel && sel.options.length === 0) {
+    TEAMS.forEach(function(t) {
+      const opt = document.createElement('option');
+      opt.value = t.id;
+      opt.textContent = t.n;
+      if (pilot.team && pilot.team.id === t.id) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.onchange = async function() {
+      const found = TEAMS.find(function(x) { return x.id === sel.value; });
+      if (found) {
+        pilot.team = found;
+        document.documentElement.style.setProperty('--team', found.col);
+        document.getElementById('dTeam').textContent = found.n;
+        await sb.from('pilots').update({ team: found }).eq('id', authUser.id);
+        loadLeaderboard();
+      }
+    };
+  }
+
+  async function refreshAdminUsers() {
+    const uSel = document.getElementById('adminUserSel');
+    if (!uSel || !sb) return;
+    const res = await sb.from('pilots').select('id, tag, name, pts').order('pts', { ascending: false });
+    if (res.data) {
+      uSel.innerHTML = '';
+      res.data.forEach(function(p) {
         const opt = document.createElement('option');
-        opt.value = t.id;
-        opt.textContent = t.n;
-        if (pilot.team && pilot.team.id === t.id) opt.selected = true;
-        sel.appendChild(opt);
+        opt.value = p.id;
+        opt.textContent = p.name + ' (' + p.tag + ') — ' + (p.pts || 0) + ' PTS';
+        if (authUser && p.id === authUser.id) opt.selected = true;
+        uSel.appendChild(opt);
       });
-      sel.onchange = async function() {
-        const found = TEAMS.find(function(x) { return x.id === sel.value; });
-        if (found) {
-          pilot.team = found;
-          document.documentElement.style.setProperty('--team', found.col);
-          document.getElementById('dTeam').textContent = found.n;
-          await sb.from('pilots').update({ team: found }).eq('id', authUser.id);
-          loadLeaderboard();
-        }
-      };
     }
   }
+  refreshAdminUsers();
+
+  async function modifyTargetPilot(mode) {
+    const uSel = document.getElementById('adminUserSel');
+    if (!uSel || !uSel.value || !sb) return;
+    const targetId = uSel.value;
+    const isMe = authUser && targetId === authUser.id;
+    const ptsAmount = parseInt(document.getElementById('adminPtsVal').value, 10) || 0;
+    const xpAmount = parseInt(document.getElementById('adminXpVal').value, 10) || 0;
+
+    if (isMe) {
+      if (mode === 'reset_pts') {
+        Object.keys(calEvents).forEach(function(k) { const e = Reflect.get(calEvents, k); if (e) e.gp = 0; });
+        pilot.pts = 0;
+      }
+      if (mode === 'reset_xp') {
+        Object.keys(calEvents).forEach(function(k) { const e = Reflect.get(calEvents, k); if (e) e.xp = 0; });
+        Object.keys(schedule).forEach(function(k) {
+          const arr = Reflect.get(schedule, k) || [];
+          arr.forEach(function(it) { it.xp = 0; });
+        });
+        pilot.xp = 0;
+      }
+      if (mode === 'plus_pts' && ptsAmount !== 0) {
+        Reflect.set(calEvents, 'adm_gp_' + Date.now(), { lvl: 'gp', title: 'Race Control', gp: ptsAmount, xp: 0, done: true, hidden: true });
+      }
+      if (mode === 'plus_xp' && xpAmount !== 0) {
+        const today = toIsoDate(new Date());
+        const arr = Reflect.get(schedule, today) || [];
+        arr.push({ id: Date.now(), time: '00:00', type: 'gp', title: 'Бонус XP Race Control', xp: xpAmount, done: true });
+        Reflect.set(schedule, today, arr);
+      }
+      await saveAll();
+      refreshAdminUsers();
+      return;
+    }
+
+    const res = await sb.from('pilots').select('*').eq('id', targetId).maybeSingle();
+    if (!res.data) return;
+    const row = res.data;
+    const cEv = row.cal_events || {};
+    const sch = row.schedule || {};
+    let newPts = row.pts || 0;
+
+    if (mode === 'reset_pts') {
+      Object.keys(cEv).forEach(function(k) { const e = Reflect.get(cEv, k); if (e) e.gp = 0; });
+      newPts = 0;
+    }
+    if (mode === 'reset_xp') {
+      Object.keys(cEv).forEach(function(k) { const e = Reflect.get(cEv, k); if (e) e.xp = 0; });
+      Object.keys(sch).forEach(function(k) {
+        const arr = Reflect.get(sch, k) || [];
+        arr.forEach(function(it) { it.xp = 0; });
+      });
+    }
+    if (mode === 'plus_pts' && ptsAmount !== 0) {
+      Reflect.set(cEv, 'adm_gp_' + Date.now(), { lvl: 'gp', title: 'Race Control', gp: ptsAmount, xp: 0, done: true, hidden: true });
+      newPts += ptsAmount;
+    }
+    if (mode === 'plus_xp' && xpAmount !== 0) {
+      const today = toIsoDate(new Date());
+      const arr = Reflect.get(sch, today) || [];
+      arr.push({ id: Date.now(), time: '00:00', type: 'gp', title: 'Бонус XP Race Control', xp: xpAmount, done: true });
+      Reflect.set(sch, today, arr);
+    }
+    await sb.from('pilots').update({ pts: newPts, cal_events: cEv, schedule: sch }).eq('id', targetId);
+    await loadLeaderboard();
+    await refreshAdminUsers();
+    alert('Баланс пилота обновлён!');
+  }
+
+  onTap('adminPlusPts', function() { modifyTargetPilot('plus_pts'); });
+  onTap('adminPlusXp', function() { modifyTargetPilot('plus_xp'); });
+  onTap('adminResetPts', function() { modifyTargetPilot('reset_pts'); });
+  onTap('adminResetXp', function() { modifyTargetPilot('reset_xp'); });
 }
 
-onTap('adminPlusPts', async function() {
-  pilot.pts += 25;
-  document.getElementById('dPts').textContent = pilot.pts;
-  await sb.from('pilots').update({ pts: pilot.pts }).eq('id', authUser.id);
-  loadLeaderboard();
-});
-
-onTap('adminResetPts', async function() {
-  pilot.pts = 0;
-  document.getElementById('dPts').textContent = 0;
-  await sb.from('pilots').update({ pts: 0 }).eq('id', authUser.id);
-  loadLeaderboard();
-});
 function updateProfileCard() {
   const profBox = document.getElementById('profCardInfo');
   if (!profBox) return;
