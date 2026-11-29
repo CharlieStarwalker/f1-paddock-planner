@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F1 Paddock 2026</title>
+<style>
+  :root { --team: #e10600; --bg: #0f0f13; --card: #18181f; --inp: #24242f; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
+  body { background: var(--bg); color: #fff; padding: 14px; max-width: 500px; margin: 0 auto; padding-bottom: 40px; }
+  header { border-bottom: 3px solid var(--team); padding-bottom: 10px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+  h1 { font-size: 20px; font-style: italic; font-weight: 900; }
+  h1 span { color: var(--team); }
+  .box { background: var(--card); padding: 16px; border-radius: 16px; margin-bottom: 14px; border: 1px solid #2b2b36; }
+  .title { font-size: 12px; color: #9494a3; font-weight: 800; text-transform: uppercase; margin-bottom: 12px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  label { display: block; font-size: 12px; color: #9494a3; margin-bottom: 5px; }
+  input, select, textarea { width: 100%; background: var(--inp); border: 1px solid #383848; color: #fff; padding: 11px; border-radius: 10px; font-size: 14px; outline: none; font-family: inherit; }
+  .btn { width: 100%; background: var(--team); color: #fff; border: none; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 800; text-transform: uppercase; cursor: pointer; margin-top: 6px; }
+  .btn-sec { width: 100%; background: #2a2a36; color: #fff; border: none; padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+  .btn-danger { width: 100%; background: #3b181c; color: #ff6b78; border: 1px solid #6b242c; padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 800; cursor: pointer; margin-top: 8px; }
+  .btn-mini { background: var(--team); color: #fff; border: none; padding: 8px 12px; border-radius: 8px; font-size: 12px; font-weight: 800; cursor: pointer; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .t-card { background: var(--inp); border: 2px solid transparent; border-radius: 12px; padding: 12px 4px; text-align: center; cursor: pointer; }
+  .t-card.sel { border-color: var(--team); background: #2e2e3d; }
+  .t-logo { width: 42px; height: 42px; border-radius: 10px; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; font-weight: 900; font-style: italic; font-size: 13px; color: #fff; text-shadow: 0 1px 2px #000; }
+  .t-name { font-size: 11px; font-weight: 700; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); align-items: center; justify-content: center; padding: 16px; z-index: 99; overflow-y: auto; }
+  .m-box { background: #1c1c26; border-top: 5px solid var(--team); border-radius: 16px; padding: 20px; width: 100%; max-width: 400px; }
+  .paper { background: #f4f4f6; color: #111; border-radius: 14px; padding: 18px; border-top: 8px solid var(--team); margin-bottom: 14px; }
+  .tag-inp { width: 100%; background: #fff; border: 2px dashed #999; color: #111; padding: 12px; border-radius: 10px; font-size: 16px; font-weight: 800; text-align: center; margin-top: 6px; }
+  .scr { display: none; }
+  .scr.act { display: block; }
+  .driver-banner { background: linear-gradient(135deg, #1b1b24 65%, var(--team) 190%); border: 1px solid #323242; border-left: 5px solid var(--team); border-radius: 14px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .pts-badge { background: #111116; border: 1px solid var(--team); border-radius: 10px; padding: 6px 14px; text-align: center; }
+  .nav-cal { background: var(--inp); border: none; color: #fff; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+  .cal-days-hdr { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 10px; color: #9494a3; font-weight: 800; margin-bottom: 6px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .cal-cell { background: var(--inp); border-radius: 8px; padding: 9px 2px; text-align: center; font-size: 13px; font-weight: 700; cursor: pointer; border: 2px solid transparent; }
+  .cal-cell.empty { background: transparent; cursor: default; }
+  .cal-cell.selected { border-color: #fff; background: #2f2f3f; }
+  .cal-cell.has-gp { border-bottom: 3px solid var(--team); background: #2a1d22; }
+  .cal-cell.has-quali { border-bottom: 3px solid #b138dd; }
+  .cal-cell.has-practice { border-bottom: 3px solid #ffd100; }
+  .year-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .month-card { background: var(--inp); border: 1px solid #383848; border-radius: 10px; padding: 14px 8px; text-align: center; font-weight: 800; font-size: 13px; cursor: pointer; }
+  .month-card.past { opacity: 0.35; border-color: transparent; }
+  .month-card.current { border: 2px solid var(--team); }
+  .lvl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .lvl-btn { background: var(--inp); border: 2px solid transparent; border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 12px; font-weight: 800; cursor: pointer; line-height: 1.3; }
+  .lvl-btn small { color: #9494a3; font-size: 10px; }
+  .lvl-btn.active { border-color: var(--team); background: #2d2d3d; }
+  .week-item { background: var(--inp); padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; border-left: 4px solid var(--team); cursor: pointer; }
+  .new-block-form { background: #1f1f29; padding: 12px; border-radius: 12px; margin-bottom: 14px; border: 1px solid #353545; }
+  .notion-block { background: var(--inp); border-radius: 12px; padding: 12px; margin-bottom: 10px; display: flex; gap: 10px; align-items: flex-start; border-left: 4px solid #ffd100; }
+  .notion-block.gp { border-left-color: var(--team); }
+  .notion-block.quali { border-left-color: #b138dd; }
+  .notion-block.done { opacity: 0.5; }
+  .notion-block.done .nb-title { text-decoration: line-through; }
+  .chk-btn { width: 26px; height: 26px; border-radius: 7px; border: 2px solid #555; background: transparent; color: #fff; font-size: 14px; cursor: pointer; flex-shrink: 0; margin-top: 2px; }
+  .notion-block.done .chk-btn { background: var(--team); border-color: var(--team); }
+  .nb-content { flex: 1; }
+  .nb-meta { font-size: 11px; font-weight: 800; color: #9494a3; margin-bottom: 3px; }
+  .nb-title { font-size: 15px; font-weight: 700; outline: none; }
+  .nb-note { font-size: 12px; color: #b0b0c0; margin-top: 4px; outline: none; }
+  .del-btn { background: transparent; border: none; color: #777; font-size: 16px; cursor: pointer; padding: 2px 6px; }
+  .lb-row { display: flex; justify-content: space-between; align-items: center; background: var(--inp); padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; border-left: 4px solid #555; }
+  .err-msg { color: #ff6b78; font-size: 12px; margin-top: 8px; text-align: center; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>F1 <span id="hdrSpan">PADDOCK</span></h1>
+  <span id="stLbl" style="font-size:12px;color:#9494a3;font-weight:bold;">АВТОРИЗАЦИЯ</span>
+</header>
+
+<div id="s0" class="scr act">
+  <div class="box">
+    <div class="title">Вход в паддок сезона 2026</div>
+    <div style="margin-bottom:10px;"><label>Твой Email</label><input type="email" id="authEmail" placeholder="pilot@mail.ru"></div>
+    <div style="margin-bottom:14px;"><label>Пароль (минимум 6 символов)</label><input type="password" id="authPass" placeholder="••••••"></div>
+    <button type="button" class="btn" id="btnLogin">Войти в аккаунт 🏁</button>
+    <button type="button" class="btn-sec" id="btnRegister">Создать нового пилота +</button>
+    <div id="authStatus" class="err-msg"></div>
+  </div>
+</div>
+
+<div id="s1" class="scr">
+  <div class="box">
+    <div class="title">1. Карточка пилота</div>
+    <div class="row">
+      <div><label>Имя пилота</label><input type="text" id="pName" placeholder="Введи имя"></div>
+      <div><label>Номер гонщика</label><input type="text" id="pNum" inputmode="numeric" value="16" maxlength="2" oninput="this.value=this.value.replace(/\D/g,'')"></div>
+    </div>
+    <div>
+      <label>Страна выступления</label>
+      <select id="pCountry">
+        <option value="🇷🇺 Россия">🇷🇺 Россия</option><option value="🇮🇹 Италия">🇮🇹 Италия</option>
+        <option value="🇬🇧 Великобритания">🇬🇧 Великобритания</option><option value="🇲🇨 Монако">🇲🇨 Монако</option>
+        <option value="🇳🇱 Нидерланды">🇳🇱 Нидерланды</option><option value="🇪🇸 Испания">🇪🇸 Испания</option>
+        <option value="🇫🇷 Франция">🇫🇷 Франция</option><option value="🇯🇵 Япония">🇯🇵 Япония</option>
+      </select>
+    </div>
+  </div>
+  <button type="button" class="btn" id="btnTo2">Выбрать команду →</button>
+</div>
+
+<div id="s2" class="scr">
+  <div class="box"><div class="title">2. Паддок 2026 (нажми на команду)</div><div class="grid" id="tGrid"></div></div>
+  <button type="button" class="btn" id="b2" style="display:none">Перейти к контракту →</button>
+  <button type="button" class="btn-sec" id="btnBack1">← Назад</button>
+</div>
+<div id="s3" class="scr">
+  <div class="paper">
+    <div style="display:flex;justify-content:space-between;border-bottom:1px solid #ccc;padding-bottom:8px;margin-bottom:12px;">
+      <b id="cTeam" style="font-size:16px;">TEAM</b><b id="cNum" style="font-size:20px;font-style:italic;">#16</b>
+    </div>
+    <div style="margin-bottom:12px;"><div id="cName" style="font-weight:900;font-size:18px;">ПИЛОТ</div><div id="cCnt" style="font-size:13px;color:#555;">🇷🇺 Россия</div></div>
+    <p style="font-size:13px;color:#333;line-height:1.4;">Настоящим контрактом пилот обязуется выходить на старт каждого дня и бороться за очки PTS в личном зачете 2026.</p>
+    <div style="font-size:11px;font-weight:bold;color:#555;margin-top:14px;">ПРИДУМАЙ ИНДИВИДУАЛЬНЫЙ ТЕГ ПИЛОТА (ПОДПИСЬ):</div>
+    <input type="text" id="tagInput" class="tag-inp" placeholder="@твой_тег">
+  </div>
+  <button type="button" class="btn" id="btnFin">Подписать контракт 🏁</button>
+  <button type="button" class="btn-sec" id="btnBack2">← Сменить команду</button>
+  <div id="regStatus" class="err-msg"></div>
+</div>
+
+<div id="s4" class="scr">
+  <div class="driver-banner">
+    <div>
+      <div id="dTeam" style="font-size:11px;font-weight:800;color:var(--team);text-transform:uppercase;">TEAM</div>
+      <div id="dName" style="font-size:18px;font-weight:900;">ПИЛОТ #16</div>
+      <div id="dTag" style="font-size:12px;color:#9494a3;font-weight:700;">@tag • 🇷🇺 Россия</div>
+    </div>
+    <div class="pts-badge"><div id="dPts" style="font-size:22px;font-weight:900;color:#fff;">0</div><div style="font-size:10px;font-weight:800;color:var(--team);">PTS</div></div>
+  </div>
+
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <button type="button" class="nav-cal" id="prevM">◀</button>
+        <div id="calTitle" style="font-weight:900;font-size:13px;text-transform:uppercase;min-width:105px;text-align:center;">НОЯБРЬ 2026</div>
+        <button type="button" class="nav-cal" id="nextM">▶</button>
+      </div>
+      <button type="button" class="btn-mini" id="toggleYearBtn">Весь год 🗓️</button>
+    </div>
+    <div id="monthView">
+      <div class="cal-days-hdr"><span>ПН</span><span>ВТ</span><span>СР</span><span>ЧТ</span><span>ПТ</span><span>СБ</span><span>ВС</span></div>
+      <div class="cal-grid" id="calGrid"></div>
+      <div style="font-size:11px;color:#9494a3;margin-top:10px;text-align:center;">Нажми на число, чтобы запланировать событие или открыть расписание</div>
+    </div>
+    <div id="yearView" style="display:none;">
+      <div class="year-grid" id="yearGrid"></div>
+      <div style="font-size:11px;color:#9494a3;margin-top:10px;text-align:center;">Бледные месяцы уже прошли. Нажми на месяц, чтобы открыть его.</div>
+    </div>
+  </div>
+
+  <div class="box"><div class="title">📅 Календарь важных ивентов</div><div id="weekSummary"></div></div>
+
+  <div class="box" style="border-top:3px solid var(--team);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div><div style="font-size:11px;color:var(--team);font-weight:800;">РАСПИСАНИЕ ДНЯ</div><div id="selDateTitle" style="font-size:16px;font-weight:900;">29.11.2026</div></div>
+      <button type="button" class="btn-mini" id="addBlockBtn">+ Пункт дня</button>
+    </div>
+    <div id="newBlockForm" class="new-block-form" style="display:none;">
+      <div class="row" style="margin-bottom:8px;">
+        <input type="time" id="nbTime" value="09:00">
+        <select id="nbType"><option value="practice">🔧 Сессия (+2 PTS)</option><option value="quali">⏱️ Важное (+12 PTS)</option><option value="gp">🏁 Цель (+25 PTS)</option></select>
+      </div>
+      <input type="text" id="nbTitle" placeholder="Название (Подъем, Бассейн, Завтрак...)" style="margin-bottom:8px;">
+      <input type="text" id="nbNote" placeholder="Заметка (как в Notion)..." style="margin-bottom:8px;">
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn" style="padding:10px;font-size:13px;" id="saveBlockBtn">Добавить</button>
+        <button type="button" class="btn-sec" style="margin-top:6px;padding:10px;font-size:13px;" id="cancelBlockBtn">Отмена</button>
+      </div>
+    </div>
+    <div id="dayBlocksList"></div>
+  </div>
+
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div class="title" style="margin:0;">🏆 Личный зачет пилотов</div>
+      <button type="button" class="btn-mini" id="refreshLbBtn">Обновить ↻</button>
+    </div>
+    <div id="leaderboardList"></div>
+  </div>
+
+  <button type="button" class="btn-sec" id="btnLogout">Выйти из аккаунта</button>
+</div>
+
+<div class="modal" id="mod">
+  <div class="m-box" id="mBox">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;"><div class="t-logo" id="mLogo" style="margin:0;"></div><div><div id="mTitle" style="font-weight:900;font-size:17px;"></div><div id="mBase" style="font-size:12px;color:#9494a3;"></div></div></div>
+    <p id="mDesc" style="font-size:14px;color:#ddd;line-height:1.4;margin-bottom:16px;"></p>
+    <button type="button" class="btn" id="mSel">Выбрать команду ✓</button>
+    <button type="button" class="btn-sec" id="mCls">Посмотреть другие</button>
+  </div>
+</div>
+
+<div class="modal" id="evCreateModal">
+  <div class="m-box" style="border-top-color:var(--team);">
+    <div style="font-size:11px;color:var(--team);font-weight:800;">КАЛЕНДАРЬ СЕЗОНА • <span id="evModalDateLbl"></span></div>
+    <h3 style="font-size:17px;font-weight:900;margin:4px 0 12px;">Запланировать важное событие</h3>
+    <label>Уровень сложности ивента</label>
+    <div class="lvl-grid" id="lvlGrid">
+      <div class="lvl-btn active" data-lvl="gp">🏁 Гонка<br><small>+25 PTS</small></div>
+      <div class="lvl-btn" data-lvl="quali">⏱️ Квалификация<br><small>+12 PTS</small></div>
+      <div class="lvl-btn" data-lvl="practice">🔧 Практика<br><small>+5 PTS</small></div>
+    </div>
+    <div id="trackSelectWrap" style="margin-bottom:10px;">
+      <label>Выбор трассы Гран-при</label>
+      <select id="evTrack">
+        <option value="🇲🇨 Монте-Карло (Монако)">🇲🇨 Монте-Карло (Монако)</option><option value="🇮🇹 Монца (Италия)">🇮🇹 Монца (Италия)</option>
+        <option value="🇬🇧 Сильверстоун (Британия)">🇬🇧 Сильверстоун (Британия)</option><option value="🇧🇪 Спа-Франкоршам (Бельгия)">🇧🇪 Спа-Франкоршам (Бельгия)</option>
+        <option value="🇯🇵 Сузука (Япония)">🇯🇵 Сузука (Япония)</option><option value="🇧🇷 Интерлагос (Бразилия)">🇧🇷 Интерлагос (Бразилия)</option>
+        <option value="🇦🇪 Яс Марина (Абу-Даби)">🇦🇪 Яс Марина (Абу-Даби)</option><option value="🇸🇬 Марина-Бэй (Сингапур)">🇸🇬 Марина-Бэй (Сингапур)</option>
+      </select>
+    </div>
+    <div style="margin-bottom:10px;"><label>Название события</label><input type="text" id="evTitleInp" placeholder="Например: ГП Сдача проекта"></div>
+    <div class="row" style="margin-bottom:10px;">
+      <div><label>Время: С</label><input type="time" id="evTimeStart" value="14:00"></div>
+      <div><label>Время: По</label><input type="time" id="evTimeEnd" value="16:00"></div>
+    </div>
+    <div style="margin-bottom:12px;"><label>Описание события</label><textarea id="evDescInp" rows="2" placeholder="Детали события..."></textarea></div>
+    <button type="button" class="btn" id="saveCalEvBtn">Сохранить ивент 🏁</button>
+    <button type="button" class="btn-sec" id="closeEvCreateBtn">Закрыть</button>
+  </div>
+</div>
+
+<div class="modal" id="evViewModal">
+  <div class="m-box" style="border-top-color:var(--team);">
+    <div id="viewEvBadge" style="font-size:11px;font-weight:800;color:var(--team);margin-bottom:4px;"></div>
+    <h3 id="viewEvTitle" style="font-size:19px;font-weight:900;margin-bottom:8px;"></h3>
+    <div id="viewEvTrack" style="font-size:13px;font-weight:700;background:#24242f;padding:8px;border-radius:8px;margin-bottom:8px;"></div>
+    <div id="viewEvTime" style="font-size:13px;color:#9494a3;font-weight:700;margin-bottom:10px;"></div>
+    <p id="viewEvDesc" style="font-size:14px;color:#ddd;margin-bottom:16px;background:#15151c;padding:10px;border-radius:8px;"></p>
+    <button type="button" class="btn" id="completeCalEvBtn">Засчитать победу (+PTS) ✓</button>
+    <button type="button" class="btn-danger" id="cancelCalEvBtn">Отменить ивент ✕</button>
+    <button type="button" class="btn-sec" id="closeEvViewBtn">Назад к календарю</button>
+  </div>
+</div>
+<script>
+const URL_PART_1 = 'https://bcpzpjfkwncw';
+const URL_PART_2 = 'hslkhogs.supabase.co';
+const SUPABASE_URL = URL_PART_1 + URL_PART_2;
+const SUPABASE_KEY = 'sb_publishable_EtdCslkfQzcjiGq-yRi9BQ_hSswov9A';
+let sb = null;
+
+function loadSdkAndStart() {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.' + 'jsdelivr.net/npm/@supabase/' + 'supabase-js@2';
+  s.onload = function() {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    sb.auth.getSession().then(function(res) {
+      if (res.data && res.data.session) {
+        authUser = res.data.session.user;
+        loadPilotProfile();
+      }
+    });
+  };
+  document.head.appendChild(s);
+}
+
+const TEAMS = [
+  { id:'sf', s:'Ferrari', c:'SF', n:'Scuderia Ferrari', col:'#e10600', b:'Маранелло, Италия', d:'Легендарная итальянская команда. Страсть и скорость.' },
+  { id:'rb', s:'Red Bull', c:'RBR', n:'Oracle Red Bull Racing', col:'#3671C6', b:'Милтон-Кинс, Британия', d:'Агрессивная тактика и быстрые пит-стопы.' },
+  { id:'mc', s:'Mercedes', c:'AMG', n:'Mercedes-AMG F1', col:'#27F4D2', b:'Брэкли, Британия', d:'Немецкая точность и железная дисциплина.' },
+  { id:'ml', s:'McLaren', c:'MCL', n:'McLaren F1 Team', col:'#FF8000', b:'Уокинг, Британия', d:'Яркий характер и темп на быстрых кругах.' },
+  { id:'am', s:'Aston Martin', c:'AMR', n:'Aston Martin Aramco', col:'#229971', b:'Сильверстоун, Британия', d:'Британский стиль и амбициозные цели.' },
+  { id:'al', s:'Alpine', c:'ALP', n:'BWT Alpine F1 Team', col:'#FF87BC', b:'Энстоун, Британия', d:'Французский шарм и дерзкие обгоны.' },
+  { id:'wl', s:'Williams', c:'WIL', n:'Williams Racing', col:'#64C4FF', b:'Гроув, Британия', d:'Великое наследие и упорство.' },
+  { id:'vc', s:'Racing Bulls', c:'VCARB', n:'Visa Cash App Racing Bulls', col:'#6692FF', b:'Фаэнца, Италия', d:'Кузница молодых талантов и динамика.' },
+  { id:'hs', s:'Haas', c:'HAAS', n:'MoneyGram Haas F1 Team', col:'#B6BABD', b:'Каннаполис, США', d:'Американский прагматизм и борьба за очки.' },
+  { id:'au', s:'Audi F1', c:'AUDI', n:'Audi F1 Team', col:'#F50537', b:'Хинвиль / Нойбург', d:'Заводской дебютант 2026 года.' },
+  { id:'cd', s:'Cadillac', c:'CAD', n:'Cadillac F1 Team', col:'#D4AF37', b:'Фишерс / Сильверстоун', d:'Новый проект из США в чемпионате 2026.' }
+];
+
+const MONTHS_RU = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const PTS_CAL = { gp: 25, quali: 12, practice: 5 };
+const PTS_DAY = { gp: 25, quali: 12, practice: 2 };
+
+let authUser = null;
+let pilot = { name:'', num:'16', cnt:'🇷🇺 Россия', team:null, tag:'', pts:0 };
+let calEvents = {};
+let schedule = {};
+
+const CURRENT_MONTH_IDX = 10;
+let viewYear = 2026;
+let viewMonth = 10;
+let selectedDate = '2026-11-29';
+let activeLvl = 'gp';
+let isYearMode = false;
+
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function formatRuDate(str) {
+  return str.slice(8, 10) + '.' + str.slice(5, 7) + '.' + str.slice(0, 4);
+}
+
+function onTap(id, fn) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('click', fn);
+}
+
+function goStep(n) {
+  if (n === 2) {
+    const nm = document.getElementById('pName').value.trim();
+    if (!nm) { alert('Введи имя гонщика!'); return; }
+    pilot.name = nm;
+    pilot.num = document.getElementById('pNum').value || '16';
+    pilot.cnt = document.getElementById('pCountry').value;
+  }
+  if (n === 3) {
+    if (!pilot.team) { alert('Выбери команду!'); return; }
+    document.getElementById('cTeam').textContent = pilot.team.n;
+    document.getElementById('cNum').textContent = '#' + pilot.num;
+    document.getElementById('cName').textContent = pilot.name;
+    document.getElementById('cCnt').textContent = pilot.cnt;
+  }
+  document.querySelectorAll('.scr').forEach(function(el) { el.classList.remove('act'); });
+  const target = document.getElementById('s' + n);
+  if (target) target.classList.add('act');
+  const lbl = document.getElementById('stLbl');
+  if (lbl) lbl.textContent = n === 0 ? 'ВХОД' : (n < 4 ? ('ШАГ ' + n + ' / 3') : 'ПИТ-УОЛЛ 2026');
+}
+
+onTap('btnLogin', async function() {
+  const st = document.getElementById('authStatus');
+  if (!sb) { st.textContent = 'Подключаем базу, нажми ещё раз через секунду...'; return; }
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPass').value.trim();
+  if (!email || !password) { st.textContent = 'Введи email и пароль'; return; }
+  st.textContent = 'Вход в боксы...';
+  const res = await sb.auth.signInWithPassword({ email: email, password: password });
+  if (res.error) { st.textContent = 'Ошибка: ' + res.error.message; return; }
+  st.textContent = '';
+  authUser = res.data.user;
+  await loadPilotProfile();
+});
+
+onTap('btnRegister', async function() {
+  const st = document.getElementById('authStatus');
+  if (!sb) { st.textContent = 'Подключаем базу, нажми ещё раз через секунду...'; return; }
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPass').value.trim();
+  if (!email || password.length < 6) { st.textContent = 'Введи email и пароль от 6 символов'; return; }
+  st.textContent = 'Создаём аккаунт...';
+  const res = await sb.auth.signUp({ email: email, password: password });
+  if (res.error) { st.textContent = 'Ошибка: ' + res.error.message; return; }
+  st.textContent = '';
+  authUser = res.data.user;
+  goStep(1);
+});
+
+async function loadPilotProfile() {
+  const st = document.getElementById('authStatus');
+  const res = await sb.from('pilots').select('*').eq('id', authUser.id).maybeSingle();
+  if (res.error) {
+    if (st) st.textContent = 'Ошибка профиля: ' + res.error.message;
+    return;
+  }
+  if (res.data) {
+    pilot = { name: res.data.name, num: res.data.num, cnt: res.data.country, team: res.data.team, tag: res.data.tag, pts: res.data.pts || 0 };
+    calEvents = res.data.cal_events || {};
+    schedule = res.data.schedule || {};
+    openPlanner();
+    document.getElementById('s0').style.display = 'none';
+    document.getElementById('s4').style.display = 'block';
+  } else {
+    goStep(1);
+  }
+}
+
+function drawTeams() {
+  const g = document.getElementById('tGrid');
+  if (!g) return;
+  g.innerHTML = '';
+  TEAMS.forEach(function(t) {
+    const d = document.createElement('div');
+    d.className = 't-card' + (pilot.team && pilot.team.id === t.id ? ' sel' : '');
+    d.innerHTML = '<div class="t-logo" style="background:' + t.col + '">' + t.c + '</div><div class="t-name">' + t.s + '</div>';
+    d.addEventListener('click', function() {
+      document.getElementById('mBox').style.borderTopColor = t.col;
+      const lg = document.getElementById('mLogo');
+      lg.style.background = t.col; lg.textContent = t.c;
+      document.getElementById('mTitle').textContent = t.n;
+      document.getElementById('mBase').textContent = 'База: ' + t.b;
+      document.getElementById('mDesc').textContent = t.d;
+      const sbBtn = document.getElementById('mSel');
+      sbBtn.style.background = t.col;
+      sbBtn.onclick = function() {
+        pilot.team = t;
+        document.documentElement.style.setProperty('--team', t.col);
+        document.getElementById('mod').style.display = 'none';
+        document.getElementById('b2').style.display = 'block';
+        drawTeams();
+      };
+      document.getElementById('mod').style.display = 'flex';
+    });
+    g.appendChild(d);
+  });
+}
+onTap('btnTo2', function() { goStep(2); });
+onTap('btnBack1', function() { goStep(1); });
+onTap('b2', function() { goStep(3); });
+onTap('btnBack2', function() { goStep(2); });
+onTap('mCls', function() { document.getElementById('mod').style.display = 'none'; });
+
+onTap('btnFin', async function() {
+  let rawTag = document.getElementById('tagInput').value.trim();
+  const st = document.getElementById('regStatus');
+  if (!rawTag) { st.textContent = 'Придумай свой уникальный тег!'; return; }
+  if (!rawTag.startsWith('@')) rawTag = '@' + rawTag;
+  pilot.tag = rawTag;
+
+  st.textContent = 'Регистрация контракта в FIA...';
+  const res = await sb.from('pilots').insert({
+    id: authUser.id,
+    tag: pilot.tag,
+    name: pilot.name,
+    num: pilot.num,
+    country: pilot.cnt,
+    team: pilot.team,
+    pts: 0,
+    cal_events: {},
+    schedule: {}
+  });
+
+  if (res.error) {
+    st.textContent = res.error.message.includes('unique') ? 'Этот тег уже занят другим гонщиком!' : ('Ошибка: ' + res.error.message);
+    return;
+  }
+  st.textContent = '';
+  openPlanner();
+});
+
+function calcTotalPts() {
+  let total = 0;
+  Object.keys(calEvents).forEach(function(dt) {
+    const ev = Reflect.get(calEvents, dt);
+    if (ev && ev.done) total += (Reflect.get(PTS_CAL, ev.lvl) || 5);
+  });
+  Object.keys(schedule).forEach(function(dt) {
+    const arr = Reflect.get(schedule, dt) || [];
+    arr.forEach(function(item) {
+      if (item.done) total += (Reflect.get(PTS_DAY, item.type) || 2);
+    });
+  });
+  pilot.pts = total;
+  const ptsEl = document.getElementById('dPts');
+  if (ptsEl) ptsEl.textContent = total;
+}
+
+async function saveAll() {
+  calcTotalPts();
+  renderCalendar();
+  renderWeekSummary();
+  renderDayBlocks();
+  if (authUser && sb) {
+    await sb.from('pilots').update({
+      pts: pilot.pts,
+      cal_events: calEvents,
+      schedule: schedule
+    }).eq('id', authUser.id);
+    loadLeaderboard();
+  }
+}
+
+async function loadLeaderboard() {
+  const box = document.getElementById('leaderboardList');
+  if (!box || !sb) return;
+  const res = await sb.from('pilots').select('name, tag, num, team, pts').order('pts', { ascending: false });
+  if (!res.data) return;
+  box.innerHTML = '';
+  res.data.forEach(function(p, idx) {
+    const row = document.createElement('div');
+    row.className = 'lb-row';
+    row.style.borderLeftColor = p.team ? p.team.col : '#666';
+    row.innerHTML =
+      '<div><b>' + (idx + 1) + '. ' + p.name + ' #' + p.num + '</b> <span style="font-size:11px;color:#9494a3;">' + p.tag + '</span><br><small style="color:#aaa;">' + (p.team ? p.team.s : '') + '</small></div>' +
+      '<div style="font-weight:900;color:#fff;">' + p.pts + ' <span style="font-size:10px;color:var(--team);">PTS</span></div>';
+    box.appendChild(row);
+  });
+}
+
+onTap('refreshLbBtn', loadLeaderboard);
+
+onTap('toggleYearBtn', function() {
+  isYearMode = !isYearMode;
+  document.getElementById('monthView').style.display = isYearMode ? 'none' : 'block';
+  document.getElementById('yearView').style.display = isYearMode ? 'block' : 'none';
+  this.textContent = isYearMode ? 'К месяцу 📅' : 'Весь год 🗓️';
+  if (isYearMode) {
+    document.getElementById('calTitle').textContent = 'СЕЗОН 2026';
+    renderYearView();
+  } else {
+    renderCalendar();
+  }
+});
+
+function renderYearView() {
+  const yg = document.getElementById('yearGrid');
+  if (!yg) return;
+  yg.innerHTML = '';
+  MONTHS_RU.forEach(function(mName, idx) {
+    const card = document.createElement('div');
+    card.className = 'month-card';
+    if (idx < CURRENT_MONTH_IDX) card.classList.add('past');
+    if (idx === CURRENT_MONTH_IDX) card.classList.add('current');
+    card.textContent = mName;
+    card.addEventListener('click', function() {
+      viewMonth = idx;
+      isYearMode = false;
+      document.getElementById('monthView').style.display = 'block';
+      document.getElementById('yearView').style.display = 'none';
+      document.getElementById('toggleYearBtn').textContent = 'Весь год 🗓️';
+      renderCalendar();
+    });
+    yg.appendChild(card);
+  });
+}
+
+function renderCalendar() {
+  if (isYearMode) return;
+  const grid = document.getElementById('calGrid');
+  if (!grid) return;
+  document.getElementById('calTitle').textContent = MONTHS_RU.at(viewMonth) + ' ' + viewYear;
+  grid.innerHTML = '';
+  const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+  const offset = firstDay === 0 ? 6 : firstDay - 1;
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+
+  for (let i = 0; i < offset; i++) {
+    const emp = document.createElement('div');
+    emp.className = 'cal-cell empty';
+    grid.appendChild(emp);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = viewYear + '-' + pad(viewMonth + 1) + '-' + pad(d);
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell';
+    cell.textContent = d;
+    if (dateStr === selectedDate) cell.classList.add('selected');
+    const ev = Reflect.get(calEvents, dateStr);
+    if (ev) cell.classList.add('has-' + ev.lvl);
+    cell.addEventListener('click', function() {
+      selectedDate = dateStr;
+      renderCalendar();
+      renderDayBlocks();
+      if (Reflect.get(calEvents, dateStr)) openViewCalEvent(dateStr);
+      else openCreateCalEvent(dateStr);
+    });
+    grid.appendChild(cell);
+  }
+}
+document.querySelectorAll('.lvl-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.lvl-btn').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    activeLvl = btn.getAttribute('data-lvl');
+    document.getElementById('trackSelectWrap').style.display = (activeLvl === 'gp') ? 'block' : 'none';
+  });
+});
+
+function openCreateCalEvent(dateStr) {
+  document.getElementById('evModalDateLbl').textContent = formatRuDate(dateStr);
+  document.getElementById('evTitleInp').value = '';
+  document.getElementById('evDescInp').value = '';
+  document.getElementById('evCreateModal').style.display = 'flex';
+}
+
+onTap('closeEvCreateBtn', function() { document.getElementById('evCreateModal').style.display = 'none'; });
+
+onTap('saveCalEvBtn', function() {
+  const title = document.getElementById('evTitleInp').value.trim();
+  if (!title) { alert('Введи название события!'); return; }
+  Reflect.set(calEvents, selectedDate, {
+    lvl: activeLvl,
+    track: activeLvl === 'gp' ? document.getElementById('evTrack').value : '',
+    title: title,
+    start: document.getElementById('evTimeStart').value,
+    end: document.getElementById('evTimeEnd').value,
+    desc: document.getElementById('evDescInp').value.trim(),
+    done: false
+  });
+  document.getElementById('evCreateModal').style.display = 'none';
+  saveAll();
+});
+
+function openViewCalEvent(dateStr) {
+  const ev = Reflect.get(calEvents, dateStr);
+  if (!ev) return;
+  const lvlNames = { gp: '🏁 ГРАН-ПРИ (+25 PTS)', quali: '⏱️ КВАЛИФИКАЦИЯ (+12 PTS)', practice: '🔧 ПРАКТИКА (+5 PTS)' };
+  document.getElementById('viewEvBadge').textContent = formatRuDate(dateStr) + ' • ' + Reflect.get(lvlNames, ev.lvl);
+  document.getElementById('viewEvTitle').textContent = ev.title;
+  const trBox = document.getElementById('viewEvTrack');
+  if (ev.track) { trBox.textContent = 'Трасса: ' + ev.track; trBox.style.display = 'block'; }
+  else { trBox.style.display = 'none'; }
+  document.getElementById('viewEvTime').textContent = 'Время: с ' + ev.start + ' по ' + ev.end;
+  document.getElementById('viewEvDesc').textContent = ev.desc || 'Описание не добавлено.';
+
+  const compBtn = document.getElementById('completeCalEvBtn');
+  if (compBtn) {
+    compBtn.textContent = ev.done ? 'Победа уже засчитана ✓' : 'Засчитать победу (+' + Reflect.get(PTS_CAL, ev.lvl) + ' PTS) ✓';
+    compBtn.onclick = function() {
+      ev.done = !ev.done;
+      document.getElementById('evViewModal').style.display = 'none';
+      saveAll();
+    };
+  }
+  const cancBtn = document.getElementById('cancelCalEvBtn');
+  if (cancBtn) {
+    cancBtn.onclick = function() {
+      Reflect.deleteProperty(calEvents, dateStr);
+      document.getElementById('evViewModal').style.display = 'none';
+      saveAll();
+    };
+  }
+  document.getElementById('evViewModal').style.display = 'flex';
+}
+
+onTap('closeEvViewBtn', function() { document.getElementById('evViewModal').style.display = 'none'; });
+
+function renderWeekSummary() {
+  const box = document.getElementById('weekSummary');
+  if (!box) return;
+  box.innerHTML = '';
+  const dates = Object.keys(calEvents).sort();
+  if (dates.length === 0) {
+    box.innerHTML = '<div style="font-size:12px;color:#9494a3;">Нажми на дату в календаре, чтобы назначить Гонку, Квалификацию или Практику.</div>';
+    return;
+  }
+  dates.forEach(function(dt) {
+    const ev = Reflect.get(calEvents, dt);
+    const row = document.createElement('div');
+    row.className = 'week-item';
+    const icon = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
+    row.innerHTML = '<span>' + icon + ' <b>' + formatRuDate(dt).slice(0, 5) + '</b> • ' + ev.title + '</span><span style="color:var(--team);font-weight:800;">+' + Reflect.get(PTS_CAL, ev.lvl) + ' PTS</span>';
+    row.addEventListener('click', function() { selectedDate = dt; openViewCalEvent(dt); });
+    box.appendChild(row);
+  });
+}
+
+function renderDayBlocks() {
+  const titleEl = document.getElementById('selDateTitle');
+  if (titleEl) titleEl.textContent = formatRuDate(selectedDate);
+  const list = document.getElementById('dayBlocksList');
+  if (!list) return;
+  list.innerHTML = '';
+  const items = Reflect.get(schedule, selectedDate) || [];
+  if (items.length === 0) {
+    list.textContent = 'На этот день пунктов пока нет. Нажми «+ Пункт дня».';
+    return;
+  }
+  items.sort(function(a, b) { return a.time.localeCompare(b.time); });
+  items.forEach(function(item) {
+    const card = document.createElement('div');
+    card.className = 'notion-block ' + item.type + (item.done ? ' done' : '');
+    const badge = item.type === 'gp' ? '🏁 ЦЕЛЬ (+25 PTS)' : (item.type === 'quali' ? '⏱️ ВАЖНОЕ (+12 PTS)' : '🔧 СЕССИЯ (+2 PTS)');
+
+    const chk = document.createElement('button');
+    chk.type = 'button';
+    chk.className = 'chk-btn';
+    chk.textContent = item.done ? '✓' : '';
+    chk.addEventListener('click', function() { item.done = !item.done; saveAll(); });
+
+    const content = document.createElement('div');
+    content.className = 'nb-content';
+
+    const metaEl = document.createElement('div');
+    metaEl.className = 'nb-meta';
+    metaEl.textContent = item.time + ' • ' + badge;
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'nb-title';
+    titleEl.contentEditable = 'true';
+    titleEl.textContent = item.title;
+    titleEl.addEventListener('blur', function(e) {
+      item.title = e.target.textContent.trim() || 'Без названия';
+      saveAll();
+    });
+
+    const noteEl = document.createElement('div');
+    noteEl.className = 'nb-note';
+    noteEl.contentEditable = 'true';
+    noteEl.textContent = item.note || 'Добавить заметку...';
+    noteEl.addEventListener('blur', function(e) {
+      item.note = e.target.textContent.trim();
+      saveAll();
+    });
+
+    content.appendChild(metaEl);
+    content.appendChild(titleEl);
+    content.appendChild(noteEl);
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'del-btn';
+    del.textContent = '✕';
+    del.addEventListener('click', function() {
+      const filtered = (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return x.id !== item.id; });
+      Reflect.set(schedule, selectedDate, filtered);
+      saveAll();
+    });
+
+    card.appendChild(chk);
+    card.appendChild(content);
+    card.appendChild(del);
+    list.appendChild(card);
+  });
+}
+
+onTap('prevM', function() { if (isYearMode) return; viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); });
+onTap('nextM', function() { if (isYearMode) return; viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); });
+onTap('addBlockBtn', function() { document.getElementById('newBlockForm').style.display = 'block'; });
+onTap('cancelBlockBtn', function() { document.getElementById('newBlockForm').style.display = 'none'; });
+
+onTap('saveBlockBtn', function() {
+  const title = document.getElementById('nbTitle').value.trim();
+  if (!title) { alert('Введи название!'); return; }
+  const arr = Reflect.get(schedule, selectedDate) || [];
+  arr.push({
+    id: Date.now(), time: document.getElementById('nbTime').value || '09:00',
+    type: document.getElementById('nbType').value, title: title,
+    note: document.getElementById('nbNote').value.trim(), done: false
+  });
+  Reflect.set(schedule, selectedDate, arr);
+  document.getElementById('nbTitle').value = '';
+  document.getElementById('nbNote').value = '';
+  document.getElementById('newBlockForm').style.display = 'none';
+  saveAll();
+});
+
+function openPlanner() {
+  document.documentElement.style.setProperty('--team', pilot.team ? pilot.team.col : '#e10600');
+  document.getElementById('hdrSpan').textContent = 'PIT WALL';
+  document.getElementById('dTeam').textContent = pilot.team ? pilot.team.n : 'TEAM';
+  document.getElementById('dName').textContent = pilot.name + ' #' + pilot.num;
+  document.getElementById('dTag').textContent = pilot.tag + ' • ' + pilot.cnt;
+
+  document.querySelectorAll('.scr').forEach(function(el) { el.style.display = 'none'; el.classList.remove('act'); });
+  const pScreen = document.getElementById('s4');
+  if (pScreen) { pScreen.style.display = 'block'; pScreen.classList.add('act'); }
+  const lbl = document.getElementById('stLbl');
+  if (lbl) lbl.textContent = 'ПИТ-УОЛЛ 2026';
+
+  try {
+    calcTotalPts();
+    renderCalendar();
+    renderWeekSummary();
+    renderDayBlocks();
+    loadLeaderboard();
+  } catch (err) {
+    console.log('Ошибка отрисовки:', err);
+  }
+}
+
+onTap('btnLogout', async function() {
+  if (sb) await sb.auth.signOut();
+  location.reload();
+});
+
+drawTeams();
+loadSdkAndStart();
+</script>
+</body>
+</html>
+
