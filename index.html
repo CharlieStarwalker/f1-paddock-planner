@@ -133,8 +133,16 @@ body.light .pts-badge { background: #f4f6fa; }
     .wday-row .wday-btn { background: var(--inp); border: 1px solid var(--brd); color: var(--txt); padding: 8px 2px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; }
   .wday-row .wday-btn.act { border-color: var(--team); background: #2d2d3d; color: var(--team); }
   body.light .wday-row .wday-btn.act { background: #dce2f0; }
-  .sleep-warn { background: #3b181c; border: 1px solid #ff6b78; color: #ff8a95; padding: 10px; border-radius: 10px; font-size: 12px; font-weight: 700; margin-top: 8px; display: none; line-height: 1.4; }
+     .sleep-warn { background: #3b181c; border: 1px solid #ff6b78; color: #ff8a95; padding: 10px; border-radius: 10px; font-size: 12px; font-weight: 700; margin-top: 8px; display: none; line-height: 1.4; }
+  .mgr-card { background: var(--inp); border: 1px solid var(--brd); border-left: 4px solid var(--team); border-radius: 12px; padding: 12px; margin-bottom: 12px; display: flex; gap: 10px; align-items: flex-start; }
+  .mgr-ava { width: 36px; height: 36px; border-radius: 10px; background: var(--team); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .mgr-role { font-size: 10px; font-weight: 900; color: var(--team); text-transform: uppercase; margin-bottom: 3px; }
+  .mgr-txt { font-size: 13px; line-height: 1.45; color: var(--txt); }
+  @keyframes f1Flash { 0%,100% { border-color: #ff3b30; box-shadow: 0 0 14px rgba(255,59,48,0.45); } 50% { border-color: #ffd100; box-shadow: 0 0 18px rgba(255,209,0,0.65); } }
+  .alarm-banner { animation: f1Flash 1s infinite; border: 2px solid #ff3b30; background: #2b1216; color: #fff; padding: 12px; border-radius: 12px; margin-bottom: 12px; font-size: 12px; font-weight: 800; line-height: 1.4; }
   .sys-block { background: transparent; border: 1px dashed var(--brd); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--sub); }
+  .sleep-chk-card { background: var(--inp); border: 1px solid var(--brd); border-left: 4px solid #ffd100; border-radius: 12px; padding: 11px 12px; margin-bottom: 10px; }
+
   .free-gap { text-align: center; font-size: 11px; color: var(--sub); padding: 4px 0 10px; font-weight: 700; opacity: 0.8; }
 
 </style>
@@ -260,55 +268,67 @@ body.light .pts-badge { background: #f4f6fa; }
   <div class="box cal-full-span"><div class="title">📅 Календарь важных ивентов</div><div id="weekSummary"></div></div>
         </div>
 
-    <div id="tab-day" class="tab-pane">
+        <div id="tab-day" class="tab-pane">
     <div id="routineSetupBox" class="box" style="display:none;border-top:3px solid var(--team);">
       <div class="title" style="color:var(--team);">⚙️ Разработка персонального режима</div>
 
-      <div style="font-size:13px;font-weight:800;margin-bottom:6px;">1. Режим восстановления (сон пилота)</div>
-      <div class="row" style="margin-bottom:6px;">
-        <div><label>Отбой (ложусь)</label><input type="time" id="rtSleepTime" value="23:30"></div>
-        <div><label>Подъём (встаю)</label><input type="time" id="rtWakeTime" value="07:30"></div>
-      </div>
-      <div id="sleepCalcInfo" style="font-size:12px;color:var(--sub);font-weight:700;margin-bottom:6px;">Длительность сна: 8 ч 00 мин ✓</div>
-      <div id="sleepWarnBox" class="sleep-warn">⚠️ Невозможное расписание: ваш пилот помрёт от переутомления! Сон меньше 7 часов запрещён регламентом FIA и не принесёт XP.</div>
-
-      <div style="font-size:13px;font-weight:800;margin:14px 0 6px;">2. Регулярное расписание и дорога</div>
-      <div class="seg-row">
-        <button type="button" class="seg-btn act" id="wkMode1Btn">1 неделя (повтор)</button>
-        <button type="button" class="seg-btn" id="wkMode2Btn">2 недели (А / Б)</button>
+      <div id="rtStep0Wrap">
+        <div id="mgrMsgStep0"></div>
+        <button type="button" class="btn" id="rtGoStep1Btn">Окей, погнали 🏁</button>
       </div>
 
-      <div id="wkSwitchRow" class="seg-row" style="display:none;">
-        <button type="button" class="seg-btn act" id="selWk1Btn">Неделя А (нечёт.)</button>
-        <button type="button" class="seg-btn" id="selWk2Btn">Неделя Б (чёт.)</button>
-      </div>
-
-      <div class="wday-row" id="rtWdayRow">
-        <button type="button" class="wday-btn act" data-wd="1">ПН</button>
-        <button type="button" class="wday-btn" data-wd="2">ВТ</button>
-        <button type="button" class="wday-btn" data-wd="3">СР</button>
-        <button type="button" class="wday-btn" data-wd="4">ЧТ</button>
-        <button type="button" class="wday-btn" data-wd="5">ПТ</button>
-        <button type="button" class="wday-btn" data-wd="6">СБ</button>
-        <button type="button" class="wday-btn" data-wd="0">ВС</button>
-      </div>
-
-      <div class="new-block-form" style="margin-bottom:10px;">
-        <div class="row" style="margin-bottom:8px;">
-          <div><label>Начало</label><input type="time" id="rtStart" value="09:00"></div>
-          <div><label>Конец</label><input type="time" id="rtEnd" value="10:30"></div>
+      <div id="rtStep1Wrap" style="display:none;">
+        <div id="mgrMsgStep1"></div>
+        <div class="row" style="margin-bottom:6px;">
+          <div><label>Отбой (ложусь)</label><input type="time" id="rtSleepTime" value="23:30"></div>
+          <div><label>Подъём (встаю)</label><input type="time" id="rtWakeTime" value="07:30"></div>
         </div>
-        <input type="text" id="rtTitle" placeholder="Пара, работа, тренировка..." style="margin-bottom:8px;">
-        <div class="row" style="margin-bottom:8px;">
-          <div><label>Дорога (мин в одну сторону)</label><input type="number" id="rtCommute" value="0" min="0" max="240"></div>
-          <div><label>Награда XP</label><input type="number" id="rtXp" value="20" min="1" max="500"></div>
-        </div>
-        <button type="button" class="btn-mini" style="width:100%;" id="addRtItemBtn">+ Добавить в расписание дня</button>
+        <div id="sleepCalcInfo" style="font-size:12px;color:var(--sub);font-weight:700;margin-bottom:8px;">Длительность сна: 8 ч 00 мин</div>
+        <div id="mgrMsgSleepReact"></div>
+        <button type="button" class="btn" id="rtGoStep2Btn">Перейти к расписанию дня →</button>
       </div>
 
-      <div id="rtDayPreviewList" style="margin-bottom:12px;"></div>
+      <div id="rtStep2Wrap" style="display:none;">
+        <div id="mgrMsgStep2"></div>
+        <div class="seg-row">
+          <button type="button" class="seg-btn act" id="wkMode1Btn">1 неделя (повтор)</button>
+          <button type="button" class="seg-btn" id="wkMode2Btn">2 недели (А / Б)</button>
+        </div>
 
-      <button type="button" class="btn" id="saveRoutineBtn">Утвердить расписание пилота 🏁</button>
+        <div id="wkSwitchRow" class="seg-row" style="display:none;">
+          <button type="button" class="seg-btn act" id="selWk1Btn">Неделя А (нечёт.)</button>
+          <button type="button" class="seg-btn" id="selWk2Btn">Неделя Б (чёт.)</button>
+        </div>
+
+        <div class="wday-row" id="rtWdayRow">
+          <button type="button" class="wday-btn act" data-wd="1">ПН</button>
+          <button type="button" class="wday-btn" data-wd="2">ВТ</button>
+          <button type="button" class="wday-btn" data-wd="3">СР</button>
+          <button type="button" class="wday-btn" data-wd="4">ЧТ</button>
+          <button type="button" class="wday-btn" data-wd="5">ПТ</button>
+          <button type="button" class="wday-btn" data-wd="6">СБ</button>
+          <button type="button" class="wday-btn" data-wd="0">ВС</button>
+        </div>
+
+        <div class="new-block-form" style="margin-bottom:10px;">
+          <div class="row" style="margin-bottom:8px;">
+            <div><label>Начало</label><input type="time" id="rtStart" value="09:00"></div>
+            <div><label>Конец</label><input type="time" id="rtEnd" value="10:30"></div>
+          </div>
+          <input type="text" id="rtTitle" placeholder="Пара, работа, тренировка..." style="margin-bottom:8px;">
+          <div class="row" style="margin-bottom:8px;">
+            <div><label>Дорога (мин в одну сторону)</label><input type="number" id="rtCommute" value="0" min="0" max="240"></div>
+            <div><label>Награда XP</label><input type="number" id="rtXp" value="20" min="1" max="500"></div>
+          </div>
+          <button type="button" class="btn-mini" style="width:100%;" id="addRtItemBtn">+ Добавить в расписание дня</button>
+        </div>
+
+        <div id="rtDayPreviewList" style="margin-bottom:12px;"></div>
+
+        <button type="button" class="btn" id="saveRoutineBtn">Утвердить расписание пилота 🏁</button>
+        <button type="button" class="btn-sec" id="rtBackToSleepBtn">← Изменить время сна</button>
+      </div>
+
       <button type="button" class="btn-sec" id="cancelRoutineBtn" style="display:none;">Вернуться к расписанию дня</button>
     </div>
 
@@ -330,11 +350,21 @@ body.light .pts-badge { background: #f4f6fa; }
         <div id="selDateTitle" style="font-size:16px;font-weight:900;">29.11.2026</div>
       </div>
 
-        <div style="display:flex;gap:6px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          <button type="button" class="btn-mini" style="background:#3b181c;color:#ff6b78;border:1px solid #6b242c;" id="resetRoutineTopBtn">🗑️ Сброс</button>
           <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);" id="editRoutineBtn">⚙️ Режим</button>
           <button type="button" class="btn-mini" id="addBlockBtn">+ Дело</button>
         </div>
       </div>
+
+      <div id="resetConfirmBar" style="display:none;background:#2b1216;border:1px solid #ff6b78;border-radius:12px;padding:12px;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:800;color:#ff8a95;margin-bottom:8px;">⚠️ Точно сбросить? Весь текущий режим сна и регулярное расписание удалятся, и мы начнём настройку с Менеджером заново.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button type="button" class="btn-mini" id="doResetConfirmBtn" style="background:#ff3b30;">Да, точно сбросить</button>
+          <button type="button" class="btn-mini" id="cancelResetConfirmBtn" style="background:#2a2a36;">Отмена</button>
+        </div>
+      </div>
+
 
       <div id="newBlockForm" class="new-block-form" style="display:none;">
         <div class="row" style="margin-bottom:8px;">
@@ -682,11 +712,9 @@ function calcTotalPts() {
       totalXp += xpVal;
     }
   });
-   Object.keys(schedule).forEach(function(dt) {
+  Object.keys(schedule).forEach(function(dt) {
     if (dt.startsWith('_')) return;
     const arr = Reflect.get(schedule, dt) || [];
-
-
     arr.forEach(function(item) {
       if (item.done) {
         const itemXp = typeof item.xp === 'number' ? item.xp : 0;
@@ -694,6 +722,15 @@ function calcTotalPts() {
       }
     });
   });
+  const sLogs = Reflect.get(schedule, '_sleep_logs') || {};
+  Object.keys(sLogs).forEach(function(dt) {
+    const lg = Reflect.get(sLogs, dt);
+    if (lg) {
+      totalXp += (lg.wakeXp || 0) + (lg.sleepXp || 0);
+    }
+  });
+
+   
   pilot.pts = totalGp;
   pilot.xp = totalXp;
   const ptsEl = document.getElementById('dPts');
@@ -1260,6 +1297,40 @@ function getSleepDurationMin(sleepStr, wakeStr) {
   return w >= s ? (w - s) : (1440 - s + w);
 }
 
+const MANAGER_STYLES = {
+  standard: {
+    step0: 'Добро пожаловать в команду, {tag}! Я ваш менеджер и с сегодняшнего дня мы составим план, который поможет вам достичь побед в новом сезоне!',
+    step1: 'Для начала установите фиксированное время сна. Отдых – неотъемлемая составляющая любой серьёзной работы на пути к цели. От него будет зависит то, как строится ваше дальнейшее расписание.',
+    sleepUnder4: 'Я просто не смогу выпустить вас на трассу в таком состоянии!',
+    sleep4to6: 'Должен вас предупредить, что это небезопасно для здоровья и нарушает регламент. Нам стоит поработать над распорядком, если вы хотите остаться в команде.',
+    sleep6to7: 'Неплохо! Регламент почти соблюдён, но нам ещё будет над чем поработать.',
+    sleep7Plus: 'Вижу, вы настроены серьёзно и ответственно подходите к соблюдению регламента. Чувствую, вас ждёт успешная карьера!',
+    step2: 'лютик придумай шаг 2',
+    oversleepAsk: 'лютик напиши реакцию менеджера когда пилот проспал дольше нормы но никуда не опоздал',
+    alarm3Days: 'лютик напиши тревогу мигалки когда пилот спит меньше нормы 3 дня подряд'
+  }
+};
+
+function getMgrMsg(key) {
+  const dict = MANAGER_STYLES.standard;
+  const raw = Reflect.get(dict, key) || '';
+  return raw.replace('{tag}', pilot.tag || pilot.name || 'Пилот');
+}
+
+function renderMgrBubbleHtml(text, borderCol) {
+  const col = borderCol || 'var(--team)';
+  return '<div class="mgr-card" style="border-left-color:' + col + ';">' +
+    '<div class="mgr-ava" style="background:' + col + ';">🎧</div>' +
+    '<div><div class="mgr-role" style="color:' + col + ';">Менеджер пилота</div><div class="mgr-txt">' + text + '</div></div>' +
+  '</div>';
+}
+
+function showRoutineStep(stepNum) {
+  document.getElementById('rtStep0Wrap').style.display = stepNum === 0 ? 'block' : 'none';
+  document.getElementById('rtStep1Wrap').style.display = stepNum === 1 ? 'block' : 'none';
+  document.getElementById('rtStep2Wrap').style.display = stepNum === 2 ? 'block' : 'none';
+}
+
 function updateSleepCheckUI() {
   const sVal = document.getElementById('rtSleepTime').value || '23:30';
   const wVal = document.getElementById('rtWakeTime').value || '07:30';
@@ -1267,17 +1338,37 @@ function updateSleepCheckUI() {
   const h = Math.floor(dur / 60);
   const m = dur % 60;
   const info = document.getElementById('sleepCalcInfo');
-  const warn = document.getElementById('sleepWarnBox');
-  const saveBtn = document.getElementById('saveRoutineBtn');
-  const ok = dur >= 420;
-  if (info) {
-    info.textContent = 'Длительность сна: ' + h + ' ч ' + pad(m) + ' мин ' + (ok ? '✓' : '✕ (нужно минимум 7 ч)');
-    info.style.color = ok ? 'var(--sub)' : '#ff6b78';
+  const reactBox = document.getElementById('mgrMsgSleepReact');
+  const nextBtn = document.getElementById('rtGoStep2Btn');
+
+  let msgKey = 'sleep7Plus';
+  let col = '#4cd964';
+  let blocked = false;
+
+  if (dur < 240) {
+    msgKey = 'sleepUnder4';
+    col = '#ff3b30';
+    blocked = true;
+  } else if (dur < 360) {
+    msgKey = 'sleep4to6';
+    col = '#ff6b78';
+    blocked = true;
+  } else if (dur < 420) {
+    msgKey = 'sleep6to7';
+    col = '#ffd100';
+    blocked = false;
   }
-  if (warn) warn.style.display = ok ? 'none' : 'block';
-  if (saveBtn) {
-    saveBtn.disabled = !ok;
-    saveBtn.style.opacity = ok ? '1' : '0.45';
+
+  if (info) {
+    info.textContent = 'Длительность сна: ' + h + ' ч ' + pad(m) + ' мин';
+    info.style.color = col;
+  }
+  if (reactBox) {
+    reactBox.innerHTML = renderMgrBubbleHtml(getMgrMsg(msgKey), col);
+  }
+  if (nextBtn) {
+    nextBtn.disabled = blocked;
+    nextBtn.style.opacity = blocked ? '0.4' : '1';
   }
 }
 
@@ -1286,15 +1377,24 @@ function openRoutineSetup(canCancel) {
   draftRoutine = saved ? JSON.parse(JSON.stringify(saved)) : { sleep: '23:30', wake: '07:30', weeks: 1, w1: {}, w2: {} };
   document.getElementById('rtSleepTime').value = draftRoutine.sleep || '23:30';
   document.getElementById('rtWakeTime').value = draftRoutine.wake || '07:30';
+  document.getElementById('mgrMsgStep0').innerHTML = renderMgrBubbleHtml(getMgrMsg('step0'));
+  document.getElementById('mgrMsgStep1').innerHTML = renderMgrBubbleHtml(getMgrMsg('step1'));
+  document.getElementById('mgrMsgStep2').innerHTML = renderMgrBubbleHtml(getMgrMsg('step2'));
   editWkCount = draftRoutine.weeks || 1;
   editActiveWk = 1;
   editActiveWd = 1;
   updateSleepCheckUI();
   syncRoutineEditorUI();
+  showRoutineStep(saved ? 1 : 0);
   document.getElementById('routineSetupBox').style.display = 'block';
   document.getElementById('dayMainBox').style.display = 'none';
   document.getElementById('cancelRoutineBtn').style.display = canCancel ? 'block' : 'none';
 }
+
+onTap('rtGoStep1Btn', function() { showRoutineStep(1); });
+onTap('rtGoStep2Btn', function() { showRoutineStep(2); });
+onTap('rtBackToSleepBtn', function() { showRoutineStep(1); });
+
 
 function syncRoutineEditorUI() {
   document.getElementById('wkMode1Btn').classList.toggle('act', editWkCount === 1);
@@ -1370,8 +1470,8 @@ onTap('addRtItemBtn', function() {
 onTap('saveRoutineBtn', function() {
   const sVal = document.getElementById('rtSleepTime').value || '23:30';
   const wVal = document.getElementById('rtWakeTime').value || '07:30';
-  if (getSleepDurationMin(sVal, wVal) < 420) {
-    alert('Сон меньше 7 часов! Скорректируй время отбоя и подъёма.');
+  if (getSleepDurationMin(sVal, wVal) < 360) {
+    alert('Сон меньше 6 часов запрещён регламентом!');
     return;
   }
   draftRoutine.sleep = sVal;
@@ -1382,6 +1482,22 @@ onTap('saveRoutineBtn', function() {
   document.getElementById('dayMainBox').style.display = 'block';
   saveAll();
 });
+
+function checkThreeDaysSleepAlarm(dateStr) {
+  const sLogs = Reflect.get(schedule, '_sleep_logs') || {};
+  let lowStreak = 0;
+  for (let i = 0; i < 3; i++) {
+    const dt = shiftDateStr(dateStr, -i);
+    const prevDt = shiftDateStr(dt, -1);
+    const curLog = Reflect.get(sLogs, dt);
+    const prevLog = Reflect.get(sLogs, prevDt);
+    if (curLog && curLog.wakeFact && prevLog && prevLog.sleepFact) {
+      const dur = getSleepDurationMin(prevLog.sleepFact, curLog.wakeFact);
+      if (dur < 420) lowStreak++;
+    }
+  }
+  return lowStreak >= 3;
+}
 
 onTap('cancelRoutineBtn', function() {
   document.getElementById('routineSetupBox').style.display = 'none';
@@ -1414,6 +1530,22 @@ onTap('todayJumpBtn', function() {
 });
 
 onTap('editRoutineBtn', function() { openRoutineSetup(true); });
+onTap('resetRoutineTopBtn', function() {
+  const bar = document.getElementById('resetConfirmBar');
+  if (bar) bar.style.display = bar.style.display === 'none' ? 'block' : 'none';
+});
+onTap('cancelResetConfirmBtn', function() {
+  const bar = document.getElementById('resetConfirmBar');
+  if (bar) bar.style.display = 'none';
+});
+onTap('doResetConfirmBtn', function() {
+  const bar = document.getElementById('resetConfirmBar');
+  if (bar) bar.style.display = 'none';
+  Reflect.deleteProperty(schedule, '_routine');
+  Reflect.deleteProperty(schedule, '_sleep_logs');
+  saveAll();
+});
+
 function getWeekParity(dateStr) {
   const y = parseInt(dateStr.slice(0, 4), 10);
   const m = parseInt(dateStr.slice(5, 7), 10) - 1;
@@ -1499,8 +1631,26 @@ function renderDayBlocks() {
   const wkObj = wkNum === 1 ? rt.w1 : rt.w2;
   const regItems = Reflect.get(wkObj, '' + wd) || [];
 
+  if (checkThreeDaysSleepAlarm(selectedDate)) {
+    const al = document.createElement('div');
+    al.className = 'alarm-banner';
+    al.textContent = '🚨 ' + getMgrMsg('alarm3Days');
+    list.appendChild(al);
+  }
+
+  let firstEventStartMin = null;
+  regItems.forEach(function(r) {
+    const st = timeToMin(r.start) - (r.commute || 0);
+    if (firstEventStartMin === null || st < firstEventStartMin) firstEventStartMin = st;
+  });
+  dayArr.forEach(function(it) {
+    if (it.rtKey) return;
+    const st = timeToMin(it.time);
+    if (firstEventStartMin === null || st < firstEventStartMin) firstEventStartMin = st;
+  });
+
   const timeline = [];
-  timeline.push({ kind: 'sys', startMin: timeToMin(rt.wake), endMin: timeToMin(rt.wake), label: '☀️ Подъём по режиму (' + rt.wake + ')' });
+  timeline.push({ kind: 'sleep_chk', mode: 'wake', plan: rt.wake, startMin: timeToMin(rt.wake), endMin: timeToMin(rt.wake) });
 
   regItems.forEach(function(r) {
     const sMin = timeToMin(r.start);
@@ -1533,9 +1683,12 @@ function renderDayBlocks() {
 
   let sleepMin = timeToMin(rt.sleep);
   if (sleepMin < timeToMin(rt.wake)) sleepMin += 1440;
-  timeline.push({ kind: 'sys', startMin: sleepMin, endMin: sleepMin, label: '🌙 Отбой по режиму (' + rt.sleep + ')' });
+  timeline.push({ kind: 'sleep_chk', mode: 'sleep', plan: rt.sleep, startMin: sleepMin, endMin: sleepMin });
 
-   timeline.sort(function(a, b) { return a.startMin - b.startMin; });
+  timeline.sort(function(a, b) { return a.startMin - b.startMin; });
+
+  const sLogsDay = Reflect.get(schedule, '_sleep_logs') || {};
+  const daySLog = Reflect.get(sLogsDay, selectedDate) || {};
 
   const telBox = document.getElementById('dayTelemetryBox');
   if (telBox) {
@@ -1551,6 +1704,7 @@ function renderDayBlocks() {
         if (e.raw.done) doneTasks++;
       }
     });
+    totalDayXp += (daySLog.wakeXp || 0) + (daySLog.sleepXp || 0);
     telBox.innerHTML = '<div><div style="font-size:9px;color:var(--sub);font-weight:800;text-transform:uppercase;">Телеметрия</div><div style="font-size:12px;font-weight:900;margin-top:2px;">' + doneTasks + ' / ' + totalTasks + ' дел</div></div>' +
       '<div style="text-align:right;"><div style="font-size:13px;font-weight:900;color:#ffd100;">+' + totalDayXp + ' XP</div><div style="font-size:9px;color:var(--sub);">за день</div></div>';
   }
@@ -1570,12 +1724,96 @@ function renderDayBlocks() {
       }
     }
 
-    if (entry.kind === 'sys') {
+    if (entry.kind === 'sleep_chk') {
+      const isWake = entry.mode === 'wake';
+      const factVal = isWake ? daySLog.wakeFact : daySLog.sleepFact;
+      const xpVal = isWake ? daySLog.wakeXp : daySLog.sleepXp;
+      const isLogged = typeof xpVal === 'number';
+      const nowClock = pad(new Date().getHours()) + ':' + pad(new Date().getMinutes());
+
+      const card = document.createElement('div');
+      card.className = 'sleep-chk-card';
+      card.style.borderLeftColor = isLogged ? (xpVal > 0 ? '#4cd964' : '#ff6b78') : '#ffd100';
+
+      const statusHtml = isLogged
+        ? '<span style="font-weight:900;color:' + (xpVal > 0 ? '#4cd964' : '#ff6b78') + ';">' + factVal + ' • +' + xpVal + ' XP</span>'
+        : '<span style="font-size:11px;font-weight:800;color:#ffd100;">Отметить (+10 XP)</span>';
+
+      card.innerHTML =
+        '<div class="sc-hdr" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">' +
+          '<div><b style="font-size:13px;">' + (isWake ? '☀️ Подъём' : '🌙 Отбой') + ' (план ' + entry.plan + ')</b></div>' +
+          statusHtml +
+        '</div>' +
+        '<div class="sc-body" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">' +
+          '<div style="display:flex;gap:8px;align-items:center;">' +
+            '<input type="time" class="sc-inp" value="' + (factVal || nowClock) + '" style="flex:1;">' +
+            '<button type="button" class="btn-mini sc-btn">Зафиксировать</button>' +
+          '</div>' +
+          '<div class="sc-reply" style="margin-top:8px;"></div>' +
+        '</div>';
+
+      card.querySelector('.sc-hdr').onclick = function() {
+        const b = card.querySelector('.sc-body');
+        b.style.display = b.style.display === 'none' ? 'block' : 'none';
+      };
+
+      card.querySelector('.sc-btn').onclick = function() {
+        const chosen = card.querySelector('.sc-inp').value || entry.plan;
+        const planM = timeToMin(entry.plan);
+        const factM = timeToMin(chosen);
+        let signedDiff = factM - planM;
+        if (signedDiff > 720) signedDiff -= 1440;
+        if (signedDiff < -720) signedDiff += 1440;
+        const absDiff = Math.abs(signedDiff);
+
+        const allLogs = Reflect.get(schedule, '_sleep_logs') || {};
+        const curDay = Reflect.get(allLogs, selectedDate) || {};
+        const repBox = card.querySelector('.sc-reply');
+
+        const commitSleepLog = function(earnedXp) {
+          if (isWake) {
+            curDay.wakeFact = chosen;
+            curDay.wakeXp = earnedXp;
+          } else {
+            curDay.sleepFact = chosen;
+            curDay.sleepXp = earnedXp;
+          }
+          Reflect.set(allLogs, selectedDate, curDay);
+          Reflect.set(schedule, '_sleep_logs', allLogs);
+          saveAll();
+        };
+
+        if (absDiff <= 10) {
+          commitSleepLog(10);
+        } else if (absDiff <= 30) {
+          commitSleepLog(5);
+        } else {
+          const oversleptSafely = isWake && signedDiff > 30 && (firstEventStartMin === null || factM < firstEventStartMin);
+          if (oversleptSafely) {
+            const isFreeWeekend = (wd === 0 || wd === 6) && firstEventStartMin === null;
+            const excuseTxt = isFreeWeekend ? '😎 Йоу братан, так выходной же!! (+10 XP)' : '😎 Главное выспался и никуда не опоздал! (+10 XP)';
+            repBox.innerHTML = renderMgrBubbleHtml(getMgrMsg('oversleepAsk')) +
+              '<div style="display:grid;grid-template-columns:1fr;gap:6px;">' +
+                '<button type="button" class="btn-sec btn-sorry" style="margin:0;text-align:left;font-size:12px;">😔 Да брат, прости, мне жаль, я хочу соблюдать расписание (0 XP)</button>' +
+                '<button type="button" class="btn btn-wknd" style="margin:0;text-align:left;font-size:12px;">' + excuseTxt + '</button>' +
+              '</div>';
+            repBox.querySelector('.btn-sorry').onclick = function() { commitSleepLog(0); };
+            repBox.querySelector('.btn-wknd').onclick = function() { commitSleepLog(10); };
+          } else {
+            commitSleepLog(0);
+          }
+        }
+      };
+
+      list.appendChild(card);
+    } else if (entry.kind === 'sys') {
       const sbDiv = document.createElement('div');
       sbDiv.className = 'sys-block';
       sbDiv.textContent = entry.label;
       list.appendChild(sbDiv);
     } else if (entry.kind === 'reg') {
+
+   
       const card = document.createElement('div');
       card.className = 'notion-block quali' + (entry.done ? ' done' : '');
       const chk = document.createElement('button');
