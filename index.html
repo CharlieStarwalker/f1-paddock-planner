@@ -682,9 +682,10 @@ function calcTotalPts() {
       totalXp += xpVal;
     }
   });
-  Object.keys(schedule).forEach(function(dt) {
-    if (dt === '_routine' || dt === '_friends') return;
+   Object.keys(schedule).forEach(function(dt) {
+    if (dt.startsWith('_')) return;
     const arr = Reflect.get(schedule, dt) || [];
+
 
     arr.forEach(function(item) {
       if (item.done) {
@@ -727,12 +728,36 @@ function calcPilotXpFromRow(row) {
   });
   const sch = row.schedule || {};
   Object.keys(sch).forEach(function(k) {
-    if (k === '_routine' || k === '_friends') return;
+    if (k.startsWith('_')) return;
     (Reflect.get(sch, k) || []).forEach(function(it) {
+
       if (it.done) xp += (typeof it.xp === 'number' ? it.xp : 0);
     });
   });
   return xp;
+}
+async function syncTeamAction(targetTag, action) {
+  let mates = Reflect.get(schedule, '_friends') || [];
+  let sent = Reflect.get(schedule, '_invites_sent') || [];
+  let inc = Reflect.get(schedule, '_invites_in') || [];
+
+  if (action === 'send' && !sent.includes(targetTag)) sent.push(targetTag);
+  if (action === 'cancel') sent = sent.filter(function(t) { return t !== targetTag; });
+  if (action === 'decline') inc = inc.filter(function(t) { return t !== targetTag; });
+  if (action === 'accept') {
+    inc = inc.filter(function(t) { return t !== targetTag; });
+    if (!mates.includes(targetTag)) mates.push(targetTag);
+  }
+  if (action === 'remove') mates = mates.filter(function(t) { return t !== targetTag; });
+
+  Reflect.set(schedule, '_friends', mates);
+  Reflect.set(schedule, '_invites_sent', sent);
+  Reflect.set(schedule, '_invites_in', inc);
+  renderMyTeamBox();
+
+  if (authUser && sb) {
+    await sb.rpc('handle_team_invite', { target_tag: targetTag, action: action });
+  }
 }
 
 function openPeerLicenceModal(pObj) {
@@ -746,12 +771,28 @@ function openPeerLicenceModal(pObj) {
   }
   const isMe = authUser && pObj.id === authUser.id;
   const mates = Reflect.get(schedule, '_friends') || [];
+  const sent = Reflect.get(schedule, '_invites_sent') || [];
+  const inc = Reflect.get(schedule, '_invites_in') || [];
   const inTeam = mates.includes(pObj.tag);
+  const isSent = sent.includes(pObj.tag);
+  const isIncoming = inc.includes(pObj.tag);
+
   let btnHtml = '';
+  let nextAction = 'send';
   if (!isMe) {
-    btnHtml = inTeam
-      ? '<button type="button" id="inviteTeamBtn" class="btn-sec" style="margin:0;border:1px solid var(--brd);">✓ В твоей команде (исключить)</button>'
-      : '<button type="button" id="inviteTeamBtn" class="btn" style="margin:0;background:' + (pObj.team ? pObj.team.col : 'var(--team)') + ';">🤝 Позвать в команду</button>';
+    if (inTeam) {
+      nextAction = 'remove';
+      btnHtml = '<button type="button" id="inviteTeamBtn" class="btn-sec" style="margin:0;border:1px solid var(--brd);">✓ В твоей команде (исключить)</button>';
+    } else if (isSent) {
+      nextAction = 'cancel';
+      btnHtml = '<button type="button" id="inviteTeamBtn" class="btn-sec" style="margin:0;border:1px solid var(--brd);">⏳ Приглашение отправлено (отменить)</button>';
+    } else if (isIncoming) {
+      nextAction = 'accept';
+      btnHtml = '<button type="button" id="inviteTeamBtn" class="btn" style="margin:0;background:' + (pObj.team ? pObj.team.col : 'var(--team)') + ';">✓ Принять приглашение в команду</button>';
+    } else {
+      nextAction = 'send';
+      btnHtml = '<button type="button" id="inviteTeamBtn" class="btn" style="margin:0;background:' + (pObj.team ? pObj.team.col : 'var(--team)') + ';">🤝 Позвать в команду</button>';
+    }
   }
   ov.innerHTML = '<div style="width:100%;max-width:450px;display:flex;flex-direction:column;gap:10px;">' + buildFiaLicenceHtml(pObj, 'peer') + btnHtml + '</div>';
   ov.style.display = 'flex';
@@ -760,18 +801,8 @@ function openPeerLicenceModal(pObj) {
   if (ib) {
     ib.onclick = async function(e) {
       e.stopPropagation();
-      let cur = Reflect.get(schedule, '_friends') || [];
-      if (cur.includes(pObj.tag)) {
-        cur = cur.filter(function(t) { return t !== pObj.tag; });
-      } else {
-        cur.push(pObj.tag);
-      }
-      Reflect.set(schedule, '_friends', cur);
-      renderMyTeamBox();
+      await syncTeamAction(pObj.tag, nextAction);
       openPeerLicenceModal(pObj);
-      if (authUser && sb) {
-        await sb.from('pilots').update({ schedule: schedule }).eq('id', authUser.id);
-      }
     };
   }
 }
@@ -779,12 +810,33 @@ function openPeerLicenceModal(pObj) {
 function renderMyTeamBox() {
   const fBox = document.getElementById('friendsListBox');
   if (!fBox) return;
+  const incTags = Reflect.get(schedule, '_invites_in') || [];
   const matesTags = Reflect.get(schedule, '_friends') || [];
-  if (matesTags.length === 0) {
+  fBox.innerHTML = '';
+
+  incTags.forEach(function(tag) {
+    const inv = cachedPilotsList.find(function(x) { return x.tag === tag; });
+    const col = (inv && inv.team) ? inv.team.col : 'var(--team)';
+    const titleTxt = inv ? (inv.name + ' #' + inv.num + ' <span style="font-size:11px;color:var(--sub);">' + inv.tag + ' • ' + inv.team.s + '</span>') : tag;
+    const card = document.createElement('div');
+    card.style.cssText = 'background:var(--inp);border:1px solid var(--team);border-left:4px solid ' + col + ';border-radius:10px;padding:10px 12px;margin-bottom:8px;';
+    card.innerHTML =
+      '<div style="font-size:10px;font-weight:800;color:var(--team);text-transform:uppercase;margin-bottom:4px;">📩 Приглашение в команду</div>' +
+      '<div style="font-size:13px;font-weight:900;margin-bottom:8px;">' + titleTxt + '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+        '<button type="button" class="btn-mini acc-btn" style="background:' + col + ';">✓ Принять</button>' +
+        '<button type="button" class="btn-mini dec-btn" style="background:#3b181c;color:#ff6b78;border:1px solid #6b242c;">✕ Отклонить</button>' +
+      '</div>';
+    card.querySelector('.acc-btn').onclick = function() { syncTeamAction(tag, 'accept'); };
+    card.querySelector('.dec-btn').onclick = function() { syncTeamAction(tag, 'decline'); };
+    fBox.appendChild(card);
+  });
+
+  if (incTags.length === 0 && matesTags.length === 0) {
     fBox.innerHTML = '<div style="font-size:12px;color:var(--sub);">В твоей команде пока никого нет. Открой «Рейтинг», нажми на @тег пилота и позови его в команду.</div>';
     return;
   }
-  fBox.innerHTML = '';
+
   matesTags.forEach(function(tag) {
     const m = cachedPilotsList.find(function(x) { return x.tag === tag; });
     const row = document.createElement('div');
@@ -795,14 +847,9 @@ function renderMyTeamBox() {
       row.innerHTML =
         '<div><b>' + m.name + ' #' + m.num + '</b> <span style="font-size:11px;color:var(--team);font-weight:800;">' + m.tag + '</span><br><small style="color:var(--sub);">' + (m.team ? m.team.s : '') + '</small></div>' +
         '<div style="display:flex;align-items:center;gap:10px;"><div style="font-weight:900;color:var(--txt);">' + m.pts + ' <span style="font-size:10px;color:var(--team);">PTS</span></div><button type="button" class="del-btn" title="Убрать из команды">✕</button></div>';
-      row.querySelector('.del-btn').onclick = async function(e) {
+      row.querySelector('.del-btn').onclick = function(e) {
         e.stopPropagation();
-        const next = (Reflect.get(schedule, '_friends') || []).filter(function(t) { return t !== tag; });
-        Reflect.set(schedule, '_friends', next);
-        renderMyTeamBox();
-        if (authUser && sb) {
-          await sb.from('pilots').update({ schedule: schedule }).eq('id', authUser.id);
-        }
+        syncTeamAction(tag, 'remove');
       };
       row.onclick = function() { openPeerLicenceModal(m); };
     } else {
@@ -817,7 +864,16 @@ async function loadLeaderboard() {
   if (!box || !sb) return;
   const res = await sb.from('pilots').select('id, name, tag, num, country, team, pts, cal_events, schedule').order('pts', { ascending: false });
   if (!res.data) return;
+  if (authUser) {
+    const meRow = res.data.find(function(x) { return x.id === authUser.id; });
+    if (meRow && meRow.schedule) {
+      Reflect.set(schedule, '_friends', Reflect.get(meRow.schedule, '_friends') || []);
+      Reflect.set(schedule, '_invites_sent', Reflect.get(meRow.schedule, '_invites_sent') || []);
+      Reflect.set(schedule, '_invites_in', Reflect.get(meRow.schedule, '_invites_in') || []);
+    }
+  }
   cachedPilotsList = res.data.map(function(p) {
+
     return {
       id: p.id,
       name: p.name,
@@ -1894,8 +1950,9 @@ document.querySelectorAll('.nav-btn').forEach(function(btn) {
     if (pane) pane.classList.add('act');
     const banner = document.getElementById('topDriverBanner');
     if (banner) banner.style.display = (targetId === 'tab-cal' || targetId === 'tab-day') ? 'flex' : 'none';
-    if (targetId === 'tab-lb') loadLeaderboard();
-    if (targetId === 'tab-prof') updateProfileCard();
+        if (targetId === 'tab-lb') loadLeaderboard();
+    if (targetId === 'tab-prof') { updateProfileCard(); loadLeaderboard(); }
+
     window.scrollTo(0, 0);
   });
 });
