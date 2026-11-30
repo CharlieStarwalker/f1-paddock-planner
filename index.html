@@ -49,16 +49,20 @@
   .cal-cell { background: var(--inp); border-radius: 8px; padding: 9px 2px; text-align: center; font-size: 13px; font-weight: 700; cursor: pointer; border: 2px solid transparent; }
   .cal-cell.empty { background: transparent; cursor: default; }
   .cal-cell.selected { border-color: #fff; background: #2f2f3f; }
-     .week-strip { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
-  .week-nav { background: var(--inp); border: 1px solid var(--brd); color: var(--txt); border-radius: 8px; padding: 8px 6px; cursor: pointer; font-size: 11px; font-weight: 900; flex-shrink: 0; }
+  .day-top-bar { display: grid; grid-template-columns: 1fr; gap: 10px; border-bottom: 1px solid var(--brd); padding-bottom: 12px; margin-bottom: 14px; align-items: center; }
+  @media (min-width: 820px) { .day-top-bar { grid-template-columns: 3fr 1fr; gap: 14px; } }
+  .week-strip { display: flex; align-items: center; gap: 4px; width: 100%; }
+  .week-nav { background: var(--inp); border: 1px solid var(--brd); color: var(--txt); border-radius: 8px; padding: 7px 6px; cursor: pointer; font-size: 10px; font-weight: 900; flex-shrink: 0; }
   .week-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; flex: 1; }
-  .wday-btn { background: var(--inp); border: 1.5px solid transparent; border-radius: 10px; padding: 6px 2px; text-align: center; cursor: pointer; color: var(--txt); display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
-  .wday-btn.today { border-color: #888898; }
-  .wday-btn.act { background: var(--team); color: #fff; border-color: var(--team); }
-  .wday-name { font-size: 9px; font-weight: 800; opacity: 0.75; text-transform: uppercase; }
-  .wday-num { font-size: 13px; font-weight: 900; }
-  .wday-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--team); margin-top: 1px; }
-  .wday-btn.act .wday-dot { background: #fff; }
+  .week-days .wday-btn { background: var(--inp); border: 1.5px solid transparent; border-radius: 8px; padding: 5px 2px; text-align: center; cursor: pointer; color: var(--txt); display: flex; flex-direction: column; align-items: center; gap: 1px; }
+  .week-days .wday-btn.today { border-color: #888898; }
+  .week-days .wday-btn.act { background: var(--team); color: #fff; border-color: var(--team); }
+  .wday-name { font-size: 8px; font-weight: 800; opacity: 0.75; text-transform: uppercase; }
+  .wday-num { font-size: 12px; font-weight: 900; }
+  .wday-dot { width: 3px; height: 3px; border-radius: 50%; background: var(--team); margin-top: 1px; }
+  .week-days .wday-btn.act .wday-dot { background: #fff; }
+  .week-return-btn { display: none; width: 100%; margin-top: 6px; background: var(--inp); border: 1px solid var(--brd); color: var(--team); border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; }
+  .day-telemetry { background: var(--inp); border: 1px solid var(--brd); border-left: 3px solid var(--team); border-radius: 10px; padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .cal-cell.has-gp { border-bottom: 3px solid var(--team); background: color-mix(in srgb, var(--team) 18%, var(--inp)); }
   body.light .cal-cell.has-gp { background: color-mix(in srgb, var(--team) 14%, var(--inp)); color: var(--txt); }
   body.light .cal-cell.selected { border-color: var(--team); background: #d5dceb; color: var(--txt); }
@@ -295,19 +299,23 @@ body.light .pts-badge { background: #f4f6fa; }
     </div>
 
      <div id="dayMainBox" class="box" style="border-top:3px solid var(--team);">
-    <div class="week-strip">
-      <button type="button" class="week-nav" id="prevWeekBtn">◀</button>
-      <div class="week-days" id="weekDaysStrip"></div>
-      <button type="button" class="week-nav" id="nextWeekBtn">▶</button>
+       <div class="day-top-bar">
+      <div>
+        <div class="week-strip">
+          <button type="button" class="week-nav" id="prevWeekBtn">◀</button>
+          <div class="week-days" id="weekDaysStrip"></div>
+          <button type="button" class="week-nav" id="nextWeekBtn">▶</button>
+        </div>
+        <button type="button" class="week-return-btn" id="todayJumpBtn">↩ Вернуться на текущую неделю</button>
+      </div>
+      <div class="day-telemetry" id="dayTelemetryBox"></div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;">
       <div>
         <div style="font-size:11px;color:var(--team);font-weight:800;" id="dayWeekBadge">РАСПИСАНИЕ ДНЯ</div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div id="selDateTitle" style="font-size:16px;font-weight:900;">29.11.2026</div>
-          <button type="button" class="btn-mini" id="todayJumpBtn" style="display:none;background:var(--inp);border:1px solid var(--team);color:var(--team);padding:3px 8px;font-size:10px;">Сегодня</button>
-        </div>
+        <div id="selDateTitle" style="font-size:16px;font-weight:900;">29.11.2026</div>
       </div>
+
         <div style="display:flex;gap:6px;">
           <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);" id="editRoutineBtn">⚙️ Режим</button>
           <button type="button" class="btn-mini" id="addBlockBtn">+ Дело</button>
@@ -1071,9 +1079,12 @@ function renderWeekStrip() {
   const cur = new Date(pts.at(0), pts.at(1) - 1, pts.at(2));
   const dow = (cur.getDay() + 6) % 7;
   const monday = new Date(pts.at(0), pts.at(1) - 1, pts.at(2) - dow);
-  const todayStr = _now.getFullYear() + '-' + pad(_now.getMonth() + 1) + '-' + pad(_now.getDate());
+   const todayStr = _now.getFullYear() + '-' + pad(_now.getMonth() + 1) + '-' + pad(_now.getDate());
+  const todayDow = (_now.getDay() + 6) % 7;
+  const curMonday = new Date(_now.getFullYear(), _now.getMonth(), _now.getDate() - todayDow);
+  const isCurrentWeek = monday.getFullYear() === curMonday.getFullYear() && monday.getMonth() === curMonday.getMonth() && monday.getDate() === curMonday.getDate();
   const jumpBtn = document.getElementById('todayJumpBtn');
-  if (jumpBtn) jumpBtn.style.display = (selectedDate === todayStr) ? 'none' : 'inline-block';
+  if (jumpBtn) jumpBtn.style.display = isCurrentWeek ? 'none' : 'block';
 
   const names = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
   strip.innerHTML = '';
@@ -1166,7 +1177,25 @@ function renderDayBlocks() {
   if (sleepMin < timeToMin(rt.wake)) sleepMin += 1440;
   timeline.push({ kind: 'sys', startMin: sleepMin, endMin: sleepMin, label: '🌙 Отбой по режиму (' + rt.sleep + ')' });
 
-  timeline.sort(function(a, b) { return a.startMin - b.startMin; });
+   timeline.sort(function(a, b) { return a.startMin - b.startMin; });
+
+  const telBox = document.getElementById('dayTelemetryBox');
+  if (telBox) {
+    let totalTasks = 0, doneTasks = 0, totalDayXp = 0;
+    timeline.forEach(function(e) {
+      if (e.kind === 'reg') {
+        totalTasks++;
+        totalDayXp += (e.xp || 0);
+        if (e.done) doneTasks++;
+      } else if (e.kind === 'custom' && e.raw) {
+        totalTasks++;
+        totalDayXp += (typeof e.raw.xp === 'number' ? e.raw.xp : 10);
+        if (e.raw.done) doneTasks++;
+      }
+    });
+    telBox.innerHTML = '<div><div style="font-size:9px;color:var(--sub);font-weight:800;text-transform:uppercase;">Телеметрия</div><div style="font-size:12px;font-weight:900;margin-top:2px;">' + doneTasks + ' / ' + totalTasks + ' дел</div></div>' +
+      '<div style="text-align:right;"><div style="font-size:13px;font-weight:900;color:#ffd100;">+' + totalDayXp + ' XP</div><div style="font-size:9px;color:var(--sub);">за день</div></div>';
+  }
 
   for (let i = 0; i < timeline.length; i++) {
     const entry = timeline.at(i);
