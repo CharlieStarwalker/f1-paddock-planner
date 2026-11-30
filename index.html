@@ -49,7 +49,10 @@
   .cal-cell { background: var(--inp); border-radius: 8px; padding: 9px 2px; text-align: center; font-size: 13px; font-weight: 700; cursor: pointer; border: 2px solid transparent; }
   .cal-cell.empty { background: transparent; cursor: default; }
   .cal-cell.selected { border-color: #fff; background: #2f2f3f; }
-  .cal-cell.has-gp { border-bottom: 3px solid var(--team); background: #2a1d22; }
+    .cal-cell.has-gp { border-bottom: 3px solid var(--team); background: color-mix(in srgb, var(--team) 18%, var(--inp)); }
+  body.light .cal-cell.has-gp { background: color-mix(in srgb, var(--team) 14%, var(--inp)); color: var(--txt); }
+  body.light .cal-cell.selected { border-color: var(--team); background: #d5dceb; color: var(--txt); }
+  body.light .cal-cell.has-gp.selected { background: color-mix(in srgb, var(--team) 24%, var(--inp)); }
   .cal-cell.has-quali { border-bottom: 3px solid #b138dd; }
   .cal-cell.has-practice { border-bottom: 3px solid #ffd100; }
   .year-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
