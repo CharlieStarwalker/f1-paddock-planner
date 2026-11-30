@@ -77,7 +77,8 @@
   .lvl-btn { background: var(--inp); border: 2px solid transparent; border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 12px; font-weight: 800; cursor: pointer; line-height: 1.3; }
   .lvl-btn small { color: #9494a3; font-size: 10px; }
   .lvl-btn.active { border-color: var(--team); background: #2d2d3d; }
-  .week-item { background: var(--inp); padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; border-left: 4px solid var(--team); cursor: pointer; }
+    .week-item { background: var(--inp); padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; border-left: 4px solid var(--team); cursor: pointer; }
+  .ev-cd-pill { font-family: monospace; font-size: 12px; font-weight: 900; background: var(--card); border: 1px solid var(--brd); padding: 4px 10px; border-radius: 8px; color: var(--txt); }
   .new-block-form { background: #1f1f29; padding: 12px; border-radius: 12px; margin-bottom: 14px; border: 1px solid #353545; }
   .notion-block { background: var(--inp); border-radius: 12px; padding: 12px; margin-bottom: 10px; display: flex; gap: 10px; align-items: flex-start; border-left: 4px solid #ffd100; }
   .notion-block.gp { border-left-color: var(--team); }
@@ -1007,14 +1008,64 @@ function renderWeekSummary() {
     const row = document.createElement('div');
     row.className = 'week-item';
     const icon = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
-        const wGp = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
+    const wGp = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
     const wXp = typeof ev.xp === 'number' ? ev.xp : 25;
-    row.innerHTML = '<span>' + icon + ' <b>' + formatRuDate(dt).slice(0, 5) + '</b> • ' + ev.title + '</span><span style="color:var(--team);font-weight:800;">+' + wGp + ' PTS • +' + wXp + ' XP</span>';
+    row.innerHTML =
+      '<span>' + icon + ' <b>' + formatRuDate(dt).slice(0, 5) + '</b> • ' + ev.title + '</span>' +
+      '<span class="ev-cd-pill" data-dt="' + dt + '" data-st="' + (ev.start || '00:00') + '" data-en="' + (ev.end || '23:59') + '" data-done="' + (ev.done ? '1' : '0') + '">⏱️ ...</span>' +
+      '<span style="color:var(--team);font-weight:800;">+' + wGp + ' PTS • +' + wXp + ' XP</span>';
 
-    row.addEventListener('click', function() { selectedDate = dt; openViewCalEvent(dt); });
+    row.addEventListener('click', function() {
+      selectedDate = dt;
+      renderCalendar();
+      renderDayBlocks();
+      openDayPreview(dt, true);
+    });
     box.appendChild(row);
   });
+  updateEventCountdowns();
 }
+
+function parseEventMs(dateStr, timeStr) {
+  const y = parseInt(dateStr.slice(0, 4), 10);
+  const m = parseInt(dateStr.slice(5, 7), 10) - 1;
+  const d = parseInt(dateStr.slice(8, 10), 10);
+  const parts = (timeStr || '00:00').split(':');
+  const hh = parseInt(parts.at(0), 10) || 0;
+  const mm = parseInt(parts.at(1), 10) || 0;
+  return new Date(y, m, d, hh, mm, 0).getTime();
+}
+
+function updateEventCountdowns() {
+  const nowMs = Date.now();
+  document.querySelectorAll('.ev-cd-pill').forEach(function(el) {
+    const dt = el.getAttribute('data-dt');
+    const st = el.getAttribute('data-st');
+    const en = el.getAttribute('data-en');
+    const isDone = el.getAttribute('data-done') === '1';
+    if (isDone) {
+      el.innerHTML = '<span style="color:#4cd964;">✓ ФИНИШ</span>';
+      return;
+    }
+    const startMs = parseEventMs(dt, st);
+    const endMs = parseEventMs(dt, en);
+    if (nowMs >= startMs && nowMs <= endMs) {
+      el.innerHTML = '<span style="color:#4cd964;">🟢 ИДЁТ СЕЙЧАС</span>';
+      return;
+    }
+    if (nowMs > endMs) {
+      el.innerHTML = '<span style="color:var(--sub);">ЗАВЕРШЕНО</span>';
+      return;
+    }
+    const diff = startMs - nowMs;
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    el.innerHTML = '⏱️ ' + pad(d) + 'д ' + pad(h) + 'ч ' + pad(m) + 'м <span style="color:var(--team);">' + pad(s) + 'с</span>';
+  });
+}
+
 
 let editWkCount = 1;
 let editActiveWk = 1;
@@ -1677,6 +1728,7 @@ onTap('themeBtn', function() {
 
 drawTeams();
 loadSdkAndStart();
+   setInterval(updateEventCountdowns, 1000);
 </script>
 </body>
 </html>
