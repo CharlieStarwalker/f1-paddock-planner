@@ -108,7 +108,8 @@
     .grid { grid-template-columns: repeat(4, 1fr); gap: 12px; }
     .bottom-nav { position: fixed; top: 0; left: 0; bottom: 0; right: auto; width: 224px; border: none; border-right: 2px solid var(--brd); border-radius: 0; margin: 0; flex-direction: column; justify-content: flex-start; gap: 8px; padding: 24px 14px; }
     .nav-btn { flex: 0 0 auto; width: 100%; flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; font-size: 13px; text-transform: none; }
-    #tab-cal.act, #tab-prof.act { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start; }
+     #tab-cal.act, #tab-prof.act { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start; }
+    .cal-full-span { grid-column: 1 / -1; }
     .day-desk-grid { display: grid; grid-template-columns: 1.2fr 0.85fr; gap: 18px; align-items: start; }
   }
 
@@ -244,8 +245,20 @@ body.light .pts-badge { background: #f4f6fa; }
     </div>
   </div>
 
-  <div class="box"><div class="title">📅 Календарь важных ивентов</div><div id="weekSummary"></div></div>
+    <div id="dayPreviewCard" class="box" style="border-top:3px solid var(--team);">
+    <div style="font-size:11px;color:var(--team);font-weight:800;text-transform:uppercase;">ОБЗОР ДНЯ • <span id="dpModalDate"></span></div>
+    <div id="dpTopEventBox" style="display:none;background:var(--inp);border:1px solid var(--team);border-left:4px solid var(--team);border-radius:10px;padding:10px 12px;margin:8px 0 10px;"></div>
+    <div style="font-size:11px;color:var(--sub);font-weight:800;text-transform:uppercase;margin:8px 0 6px;">Предполагаемое расписание по режиму</div>
+    <div id="dpTimelineList" style="max-height:220px;overflow-y:auto;margin-bottom:12px;padding-right:2px;"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" class="btn" style="margin:0;padding:10px;font-size:12px;" id="dpActionEvBtn">🏁 Запланировать ивент</button>
+      <button type="button" class="btn-sec" style="margin:0;padding:10px;font-size:12px;" id="dpOpenDayBtn">📋 Перейти в этот день</button>
+    </div>
+  </div>
+
+  <div class="box cal-full-span"><div class="title">📅 Календарь важных ивентов</div><div id="weekSummary"></div></div>
         </div>
+
     <div id="tab-day" class="tab-pane">
     <div id="routineSetupBox" class="box" style="display:none;border-top:3px solid var(--team);">
       <div class="title" style="color:var(--team);">⚙️ Разработка персонального режима</div>
@@ -386,11 +399,10 @@ body.light .pts-badge { background: #f4f6fa; }
       <button type="button" class="btn-mini" style="width:100%;background:#2b2b3b;border:1px solid #ffd100;color:#ffd100;" id="adminPreviewNewBtn">👁️ Предпросмотр регистрации (s1–s3)</button>
     </div>
 
-
+  <button type="button" class="btn-sec" id="btnLogout" style="grid-column: 1 / -1;">Выйти из аккаунта</button>
 </div>
 
-  <button type="button" class="btn-sec" id="btnLogout">Выйти из аккаунта</button>
-    </div>
+
 </div>
 
 <div class="modal" id="mod">
@@ -431,10 +443,12 @@ body.light .pts-badge { background: #f4f6fa; }
       <div><label>Награда PTS (в рейтинг)</label><input type="number" id="evGpInp" value="10" min="0" max="100"></div>
       <div><label>Бонус XP (опыт)</label><input type="number" id="evXpInp" value="50" min="0" max="1000"></div>
     </div>
-    <button type="button" class="btn" id="saveCalEvBtn">Сохранить ивент 🏁</button>
+        <button type="button" class="btn" id="saveCalEvBtn">Сохранить ивент 🏁</button>
+    <button type="button" class="btn-danger" id="deleteCalEvBtn" style="display:none;">🗑️ Удалить ивент</button>
     <button type="button" class="btn-sec" id="closeEvCreateBtn">Закрыть</button>
   </div>
 </div>
+
 
 <div class="modal" id="evViewModal">
   <div class="m-box" style="border-top-color:var(--team);">
@@ -777,10 +791,10 @@ function renderCalendar() {
     cell.addEventListener('click', function() {
       selectedDate = dateStr;
       renderCalendar();
-      renderDayBlocks();
-      if (Reflect.get(calEvents, dateStr)) openViewCalEvent(dateStr);
-      else openCreateCalEvent(dateStr);
+           renderDayBlocks();
+      openDayPreview(dateStr, true);
     });
+
     grid.appendChild(cell);
   }
 }
@@ -793,12 +807,133 @@ document.querySelectorAll('.lvl-btn').forEach(function(btn) {
   });
 });
 
-function openCreateCalEvent(dateStr) {
+function buildDayTimelineItems(dateStr) {
+  const rt = Reflect.get(schedule, '_routine');
+  if (!rt) return null;
+  const y = parseInt(dateStr.slice(0, 4), 10);
+  const m = parseInt(dateStr.slice(5, 7), 10) - 1;
+  const d = parseInt(dateStr.slice(8, 10), 10);
+  const wd = new Date(y, m, d).getDay();
+  const wkNum = rt.weeks === 2 ? getWeekParity(dateStr) : 1;
+  const dayArr = Reflect.get(schedule, dateStr) || [];
+  const wkObj = wkNum === 1 ? rt.w1 : rt.w2;
+  const regItems = Reflect.get(wkObj, '' + wd) || [];
+
+  const items = [];
+  items.push({ startMin: timeToMin(rt.wake), txt: '☀️ Подъём (' + rt.wake + ')', sys: true });
+  regItems.forEach(function(r) {
+    const sMin = timeToMin(r.start);
+    const eMin = timeToMin(r.end);
+    if (r.commute > 0) items.push({ startMin: sMin - r.commute, txt: '🚗 Дорога туда (' + minToTime(sMin - r.commute) + '–' + r.start + ')', sys: true });
+    items.push({ startMin: sMin, txt: '📅 ' + r.start + '–' + r.end + ' • ' + r.title, sys: false });
+    if (r.commute > 0) items.push({ startMin: eMin, txt: '🚗 Дорога обратно (' + r.end + '–' + minToTime(eMin + r.commute) + ')', sys: true });
+  });
+  dayArr.forEach(function(it) {
+    if (!it.rtKey) items.push({ startMin: timeToMin(it.time), txt: '📌 ' + it.time + ' • ' + it.title, sys: false });
+  });
+  let sleepMin = timeToMin(rt.sleep);
+  if (sleepMin < timeToMin(rt.wake)) sleepMin += 1440;
+  items.push({ startMin: sleepMin, txt: '🌙 Отбой (' + rt.sleep + ')', sys: true });
+  items.sort(function(a, b) { return a.startMin - b.startMin; });
+  return items;
+}
+
+function openDayPreview(dateStr, scrollMobile) {
+  selectedDate = dateStr;
+  const dateEl = document.getElementById('dpModalDate');
+  if (!dateEl) return;
+  dateEl.textContent = formatRuDate(dateStr);
+  const ev = Reflect.get(calEvents, dateStr);
+  const topBox = document.getElementById('dpTopEventBox');
+  const actBtn = document.getElementById('dpActionEvBtn');
+
+  if (ev && !ev.hidden) {
+    const icon = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
+    const evGp = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
+    const evXp = typeof ev.xp === 'number' ? ev.xp : 25;
+    topBox.style.display = 'block';
+    topBox.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+        '<div><div style="font-size:10px;color:var(--team);font-weight:800;">' + icon + ' ИВЕНТ (' + ev.start + '–' + ev.end + ')</div>' +
+        '<div style="font-size:15px;font-weight:900;margin:2px 0;">' + ev.title + '</div>' +
+        (ev.track ? '<div style="font-size:11px;color:var(--sub);">' + ev.track + '</div>' : '') +
+        (ev.desc ? '<div style="font-size:12px;color:var(--txt);opacity:0.85;margin-top:4px;">' + ev.desc + '</div>' : '') + '</div>' +
+        '<div style="text-align:right;font-size:11px;font-weight:900;white-space:nowrap;"><span style="color:var(--team);">+' + evGp + ' PTS</span><br><span style="color:#ffd100;">+' + evXp + ' XP</span></div>' +
+      '</div>' +
+      '<button type="button" class="btn-mini" id="dpQuickWinBtn" style="width:100%;margin-top:8px;">' + (ev.done ? 'Победа засчитана ✓ (нажми для отмены)' : 'Засчитать победу (+' + evGp + ' PTS) ✓') + '</button>';
+    actBtn.textContent = '✏️ Редактировать ивент';
+    setTimeout(function() {
+      const wb = document.getElementById('dpQuickWinBtn');
+      if (wb) wb.onclick = function() {
+        ev.done = !ev.done;
+        saveAll();
+        openDayPreview(dateStr, false);
+      };
+    }, 0);
+  } else {
+    topBox.style.display = 'none';
+    actBtn.textContent = '🏁 Запланировать ивент';
+  }
+
+  const listBox = document.getElementById('dpTimelineList');
+  const items = buildDayTimelineItems(dateStr);
+  listBox.innerHTML = '';
+  if (!items) {
+    listBox.innerHTML = '<div style="font-size:12px;color:var(--sub);padding:10px;background:var(--inp);border-radius:8px;">Режим дня ещё не настроен. Нажми «Перейти в этот день», чтобы задать сон и регулярные дела.</div>';
+  } else {
+    items.forEach(function(it) {
+      const row = document.createElement('div');
+      row.style.cssText = it.sys
+        ? 'font-size:11px;color:var(--sub);padding:5px 8px;border:1px dashed var(--brd);border-radius:8px;margin-bottom:5px;'
+        : 'font-size:12px;font-weight:700;color:var(--txt);padding:7px 10px;background:var(--inp);border-left:3px solid var(--team);border-radius:8px;margin-bottom:5px;';
+      row.textContent = it.txt;
+      listBox.appendChild(row);
+    });
+  }
+
+  actBtn.onclick = function() { openCreateCalEvent(dateStr, Boolean(ev && !ev.hidden)); };
+  document.getElementById('dpOpenDayBtn').onclick = function() {
+    document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-tab') === 'tab-day'); });
+    document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.toggle('act', p.id === 'tab-day'); });
+    renderDayBlocks();
+  };
+  if (scrollMobile && window.innerWidth < 820) {
+    const card = document.getElementById('dayPreviewCard');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+function openCreateCalEvent(dateStr, isEdit) {
   document.getElementById('evModalDateLbl').textContent = formatRuDate(dateStr);
-  document.getElementById('evTitleInp').value = '';
-  document.getElementById('evDescInp').value = '';
+  const existing = isEdit ? Reflect.get(calEvents, dateStr) : null;
+  const delBtn = document.getElementById('deleteCalEvBtn');
+  if (existing) {
+    activeLvl = existing.lvl || 'gp';
+    document.querySelectorAll('.lvl-btn').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-lvl') === activeLvl); });
+    document.getElementById('trackSelectWrap').style.display = (activeLvl === 'gp') ? 'block' : 'none';
+    if (existing.track) document.getElementById('evTrack').value = existing.track;
+    document.getElementById('evTitleInp').value = existing.title || '';
+    document.getElementById('evTimeStart').value = existing.start || '14:00';
+    document.getElementById('evTimeEnd').value = existing.end || '16:00';
+    document.getElementById('evDescInp').value = existing.desc || '';
+    document.getElementById('evGpInp').value = typeof existing.gp === 'number' ? existing.gp : 10;
+    document.getElementById('evXpInp').value = typeof existing.xp === 'number' ? existing.xp : 50;
+    if (delBtn) delBtn.style.display = 'block';
+  } else {
+    document.getElementById('evTitleInp').value = '';
+    document.getElementById('evDescInp').value = '';
+    if (delBtn) delBtn.style.display = 'none';
+  }
   document.getElementById('evCreateModal').style.display = 'flex';
 }
+
+onTap('deleteCalEvBtn', function() {
+  Reflect.deleteProperty(calEvents, selectedDate);
+  document.getElementById('evCreateModal').style.display = 'none';
+  saveAll();
+  openDayPreview(selectedDate, false);
+});
+
 
 onTap('closeEvCreateBtn', function() { document.getElementById('evCreateModal').style.display = 'none'; });
 
@@ -812,10 +947,11 @@ onTap('saveCalEvBtn', function() {
     start: document.getElementById('evTimeStart').value,
     end: document.getElementById('evTimeEnd').value,
     desc: document.getElementById('evDescInp').value.trim(),
-         gp: Math.max(0, parseInt(document.getElementById('evGpInp').value, 10) || 0),
+             gp: Math.max(0, parseInt(document.getElementById('evGpInp').value, 10) || 0),
     xp: Math.max(0, parseInt(document.getElementById('evXpInp').value, 10) || 0),
-    done: false
+    done: (Reflect.get(calEvents, selectedDate) && Reflect.get(calEvents, selectedDate).done) || false
   });
+
   document.getElementById('evCreateModal').style.display = 'none';
   saveAll();
 });
@@ -1342,8 +1478,9 @@ function openPlanner() {
   if (lbl) lbl.textContent = 'ПИТ-УОЛЛ 2026';
 
   try {
-    calcTotalPts();
+       calcTotalPts();
     renderCalendar();
+    openDayPreview(selectedDate, false);
     renderWeekSummary();
     renderDayBlocks();
     checkAdminAccess();
