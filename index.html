@@ -467,10 +467,11 @@ let pilot = { name:'', num:'16', cnt:'🇷🇺 Россия', team:null, tag:'',
 let calEvents = {};
 let schedule = {};
 
-const CURRENT_MONTH_IDX = 10;
-let viewYear = 2026;
-let viewMonth = 10;
-let selectedDate = '2026-11-29';
+const _now = new Date();
+const CURRENT_MONTH_IDX = _now.getMonth();
+let viewYear = _now.getFullYear();
+let viewMonth = _now.getMonth();
+let selectedDate = viewYear + '-' + pad(viewMonth + 1) + '-' + pad(_now.getDate());
 let activeLvl = 'gp';
 let isYearMode = false;
 
@@ -1217,6 +1218,12 @@ function openPlanner() {
   const nav = document.getElementById('bottomNav');
   if (nav) nav.style.display = 'flex';
   updateProfileCard();
+     document.querySelectorAll('.nav-btn').forEach(function(b) {
+    b.classList.toggle('act', b.getAttribute('data-tab') === 'tab-day');
+  });
+  document.querySelectorAll('.tab-pane').forEach(function(p) {
+    p.classList.toggle('act', p.id === 'tab-day');
+  });
   const lbl = document.getElementById('stLbl');
   if (lbl) lbl.textContent = 'ПИТ-УОЛЛ 2026';
 
