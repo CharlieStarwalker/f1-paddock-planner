@@ -49,6 +49,16 @@
   .cal-cell { background: var(--inp); border-radius: 8px; padding: 9px 2px; text-align: center; font-size: 13px; font-weight: 700; cursor: pointer; border: 2px solid transparent; }
   .cal-cell.empty { background: transparent; cursor: default; }
   .cal-cell.selected { border-color: #fff; background: #2f2f3f; }
+     .week-strip { display: flex; align-items: center; gap: 4px; margin-bottom: 12px; }
+  .week-nav { background: var(--inp); border: 1px solid var(--brd); color: var(--txt); border-radius: 8px; padding: 8px 6px; cursor: pointer; font-size: 11px; font-weight: 900; flex-shrink: 0; }
+  .week-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; flex: 1; }
+  .wday-btn { background: var(--inp); border: 1.5px solid transparent; border-radius: 10px; padding: 6px 2px; text-align: center; cursor: pointer; color: var(--txt); display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
+  .wday-btn.today { border-color: #888898; }
+  .wday-btn.act { background: var(--team); color: #fff; border-color: var(--team); }
+  .wday-name { font-size: 9px; font-weight: 800; opacity: 0.75; text-transform: uppercase; }
+  .wday-num { font-size: 13px; font-weight: 900; }
+  .wday-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--team); margin-top: 1px; }
+  .wday-btn.act .wday-dot { background: #fff; }
     .cal-cell.has-gp { border-bottom: 3px solid var(--team); background: color-mix(in srgb, var(--team) 18%, var(--inp)); }
   body.light .cal-cell.has-gp { background: color-mix(in srgb, var(--team) 14%, var(--inp)); color: var(--txt); }
   body.light .cal-cell.selected { border-color: var(--team); background: #d5dceb; color: var(--txt); }
@@ -284,12 +294,20 @@ body.light .pts-badge { background: #f4f6fa; }
       <button type="button" class="btn-sec" id="cancelRoutineBtn" style="display:none;">Вернуться к расписанию дня</button>
     </div>
 
-    <div id="dayMainBox" class="box" style="border-top:3px solid var(--team);">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;">
-        <div>
-          <div style="font-size:11px;color:var(--team);font-weight:800;" id="dayWeekBadge">РАСПИСАНИЕ ДНЯ</div>
+     <div id="dayMainBox" class="box" style="border-top:3px solid var(--team);">
+    <div class="week-strip">
+      <button type="button" class="week-nav" id="prevWeekBtn">◀</button>
+      <div class="week-days" id="weekDaysStrip"></div>
+      <button type="button" class="week-nav" id="nextWeekBtn">▶</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;">
+      <div>
+        <div style="font-size:11px;color:var(--team);font-weight:800;" id="dayWeekBadge">РАСПИСАНИЕ ДНЯ</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <div id="selDateTitle" style="font-size:16px;font-weight:900;">29.11.2026</div>
+          <button type="button" class="btn-mini" id="todayJumpBtn" style="display:none;background:var(--inp);border:1px solid var(--team);color:var(--team);padding:3px 8px;font-size:10px;">Сегодня</button>
         </div>
+      </div>
         <div style="display:flex;gap:6px;">
           <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);" id="editRoutineBtn">⚙️ Режим</button>
           <button type="button" class="btn-mini" id="addBlockBtn">+ Дело</button>
