@@ -124,9 +124,9 @@ body.light .pts-badge { background: #f4f6fa; }
   .seg-btn { flex: 1; background: var(--inp); border: 1px solid var(--brd); color: var(--sub); padding: 8px 4px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; }
   .seg-btn.act { background: var(--team); color: #fff; border-color: var(--team); }
   .wday-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 10px; }
-  .wday-btn { background: var(--inp); border: 1px solid var(--brd); color: var(--txt); padding: 8px 2px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; }
-  .wday-btn.act { border-color: var(--team); background: #2d2d3d; color: var(--team); }
-  body.light .wday-btn.act { background: #dce2f0; }
+    .wday-row .wday-btn { background: var(--inp); border: 1px solid var(--brd); color: var(--txt); padding: 8px 2px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; }
+  .wday-row .wday-btn.act { border-color: var(--team); background: #2d2d3d; color: var(--team); }
+  body.light .wday-row .wday-btn.act { background: #dce2f0; }
   .sleep-warn { background: #3b181c; border: 1px solid #ff6b78; color: #ff8a95; padding: 10px; border-radius: 10px; font-size: 12px; font-weight: 700; margin-top: 8px; display: none; line-height: 1.4; }
   .sys-block { background: transparent; border: 1px dashed var(--brd); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--sub); }
   .free-gap { text-align: center; font-size: 11px; color: var(--sub); padding: 4px 0 10px; font-weight: 700; opacity: 0.8; }
@@ -1021,6 +1021,32 @@ onTap('cancelRoutineBtn', function() {
   document.getElementById('routineSetupBox').style.display = 'none';
   document.getElementById('dayMainBox').style.display = 'block';
 });
+onTap('prevWeekBtn', function() {
+  selectedDate = shiftDateStr(selectedDate, -7);
+  const pts = selectedDate.split('-').map(Number);
+  viewYear = pts.at(0);
+  viewMonth = pts.at(1) - 1;
+  renderCalendar();
+  renderDayBlocks();
+});
+
+onTap('nextWeekBtn', function() {
+  selectedDate = shiftDateStr(selectedDate, 7);
+  const pts = selectedDate.split('-').map(Number);
+  viewYear = pts.at(0);
+  viewMonth = pts.at(1) - 1;
+  renderCalendar();
+  renderDayBlocks();
+});
+
+onTap('todayJumpBtn', function() {
+  viewYear = _now.getFullYear();
+  viewMonth = _now.getMonth();
+  selectedDate = viewYear + '-' + pad(viewMonth + 1) + '-' + pad(_now.getDate());
+  renderCalendar();
+  renderDayBlocks();
+});
+
 onTap('editRoutineBtn', function() { openRoutineSetup(true); });
 function getWeekParity(dateStr) {
   const y = parseInt(dateStr.slice(0, 4), 10);
@@ -1032,7 +1058,48 @@ function getWeekParity(dateStr) {
   return Math.floor(diffDays / 7) % 2 === 0 ? 1 : 2;
 }
 
+function shiftDateStr(dateStr, deltaDays) {
+  const pts = dateStr.split('-').map(Number);
+  const d = new Date(pts.at(0), pts.at(1) - 1, pts.at(2) + deltaDays);
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+
+function renderWeekStrip() {
+  const strip = document.getElementById('weekDaysStrip');
+  if (!strip) return;
+  const pts = selectedDate.split('-').map(Number);
+  const cur = new Date(pts.at(0), pts.at(1) - 1, pts.at(2));
+  const dow = (cur.getDay() + 6) % 7;
+  const monday = new Date(pts.at(0), pts.at(1) - 1, pts.at(2) - dow);
+  const todayStr = _now.getFullYear() + '-' + pad(_now.getMonth() + 1) + '-' + pad(_now.getDate());
+  const jumpBtn = document.getElementById('todayJumpBtn');
+  if (jumpBtn) jumpBtn.style.display = (selectedDate === todayStr) ? 'none' : 'inline-block';
+
+  const names = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
+  strip.innerHTML = '';
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    const dStr = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    const hasCal = Boolean(Reflect.get(calEvents, dStr));
+    const hasDay = (Reflect.get(schedule, dStr) || []).length > 0;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'wday-btn' + (dStr === selectedDate ? ' act' : '') + (dStr === todayStr ? ' today' : '');
+    btn.innerHTML = '<span class="wday-name">' + names.at(i) + '</span><span class="wday-num">' + d.getDate() + '</span>' + ((hasCal || hasDay) ? '<span class="wday-dot"></span>' : '');
+    btn.onclick = function() {
+      selectedDate = dStr;
+      viewYear = d.getFullYear();
+      viewMonth = d.getMonth();
+      renderCalendar();
+      renderDayBlocks();
+    };
+    strip.appendChild(btn);
+  }
+}
+
 function renderDayBlocks() {
+  renderWeekStrip();
   const rt = Reflect.get(schedule, '_routine');
   if (!rt) {
     openRoutineSetup(false);
