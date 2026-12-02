@@ -382,8 +382,12 @@ body.light .pts-badge { background: #f4f6fa; }
         </div>
         <input type="text" id="nbTitle" placeholder="Название разового дела..." style="margin-bottom:8px;">
         <input type="text" id="nbNote" placeholder="Заметка (как в Notion)..." style="margin-bottom:8px;">
-        <div style="margin-bottom:8px;"><label>Награда за выполнение (только XP)</label><input type="number" id="nbXpInp" value="15" min="1" max="500"></div>
+        <div class="row" style="margin-bottom:8px;">
+          <div><label>Длительность (мин)</label><input type="number" id="nbDurInp" value="45" min="5" max="480"></div>
+          <div><label>Награда (только XP)</label><input type="number" id="nbXpInp" value="15" min="1" max="500"></div>
+        </div>
         <div style="display:flex;gap:8px;">
+
           <button type="button" class="btn" style="padding:10px;font-size:13px;" id="saveBlockBtn">Добавить</button>
           <button type="button" class="btn-sec" style="margin-top:6px;padding:10px;font-size:13px;" id="cancelBlockBtn">Отмена</button>
         </div>
@@ -1425,11 +1429,14 @@ const MANAGER_STYLES = {
     sleep4to6: 'Должен вас предупредить, что это небезопасно для здоровья и нарушает регламент. Нам стоит поработать над распорядком, если вы хотите остаться в команде.',
     sleep6to7: 'Неплохо! Регламент почти соблюдён, но нам ещё будет над чем поработать.',
     sleep7Plus: 'Вижу, вы настроены серьёзно и ответственно подходите к соблюдению регламента. Чувствую, вас ждёт успешная карьера!',
-    step2: 'лютик придумай шаг 2',
+     step2: 'лютик придумай шаг 2',
     oversleepAsk: 'лютик напиши реакцию менеджера когда пилот проспал дольше нормы но никуда не опоздал',
-    alarm3Days: 'лютик напиши тревогу мигалки когда пилот спит меньше нормы 3 дня подряд'
+    alarm3Days: 'лютик напиши тревогу мигалки когда пилот спит меньше нормы 3 дня подряд',
+    adaptLateTask: 'лютик напиши ругань менеджера когда пилот проспал дело и его нужно перенести на свободное окно',
+    adaptNoSlotsToday: 'лютик напиши фразу менеджера когда сегодня до отбоя свободных окон уже нет и он предлагает перенести на завтра'
   }
 };
+
 
 function getMgrMsg(key) {
   const dict = MANAGER_STYLES.standard;
@@ -1777,8 +1784,170 @@ function renderDayBlocks() {
     }
   });
 
+     const sLogsDay = Reflect.get(schedule, '_sleep_logs') || {};
+  const daySLog = Reflect.get(sLogsDay, selectedDate) || {};
+  const actualWakeMin = daySLog.wakeFact ? timeToMin(daySLog.wakeFact) : timeToMin(rt.wake);
+
+  function getBusyIntervalsForDate(dtStr, minStartFrom) {
+    const busy = [];
+    const yy = parseInt(dtStr.slice(0, 4), 10);
+    const mm = parseInt(dtStr.slice(5, 7), 10) - 1;
+    const dd = parseInt(dtStr.slice(8, 10), 10);
+    const wDay = new Date(yy, mm, dd).getDay();
+    const wNum = rt.weeks === 2 ? getWeekParity(dtStr) : 1;
+    const wObj = wNum === 1 ? rt.w1 : rt.w2;
+    const rList = Reflect.get(wObj, '' + wDay) || [];
+    const dList = Reflect.get(schedule, dtStr) || [];
+    const cList = getDayEventsList(dtStr);
+
+    rList.forEach(function(r) {
+      const rKey = 'rt_' + r.id;
+      const stObj = dList.find(function(x) { return x.rtKey === rKey; });
+      if (stObj && stObj.skipped) return;
+      const s = (stObj && stObj.customStart) ? timeToMin(stObj.customStart) : timeToMin(r.start);
+      const e = (stObj && stObj.customEnd) ? timeToMin(stObj.customEnd) : timeToMin(r.end);
+      const comm = r.commute || 0;
+      busy.push({ start: s - comm, end: e + comm });
+    });
+
+    dList.forEach(function(it) {
+      if (it.rtKey) return;
+      const s = timeToMin(it.time);
+      const dur = typeof it.dur === 'number' ? it.dur : 45;
+      busy.push({ start: s, end: s + dur });
+    });
+
+    cList.forEach(function(ev) {
+      if (ev && !ev.hidden) {
+        const s = timeToMin(ev.start || '12:00');
+        let e = timeToMin(ev.end || '13:00');
+        if (e <= s) e = s + 60;
+        busy.push({ start: s, end: e });
+      }
+    });
+
+    busy.sort(function(a, b) { return a.start - b.start; });
+    return busy.filter(function(b) { return b.end > minStartFrom; });
+  }
+
+  function findFreeSlotsForDate(dtStr, neededDur, earliestMin) {
+    const startBound = typeof earliestMin === 'number' ? earliestMin : timeToMin(rt.wake);
+    let endBound = timeToMin(rt.sleep);
+    if (endBound <= timeToMin(rt.wake)) endBound += 1440;
+    const busy = getBusyIntervalsForDate(dtStr, startBound);
+    const slots = [];
+    let cursor = startBound;
+
+    busy.forEach(function(b) {
+      if (b.start - cursor >= neededDur) {
+        slots.push({ start: cursor, end: cursor + neededDur, gap: b.start - cursor });
+      }
+      if (b.end > cursor) cursor = b.end;
+    });
+
+    if (endBound - cursor >= neededDur) {
+      slots.push({ start: cursor, end: cursor + neededDur, gap: endBound - cursor });
+    }
+    return slots;
+  }
+
+  if (daySLog.wakeFact && timeToMin(daySLog.wakeFact) > timeToMin(rt.wake)) {
+    const factWakeM = timeToMin(daySLog.wakeFact);
+    const missedTasks = [];
+    dayArr.forEach(function(it) {
+      if (it.rtKey || it.done || it.adaptHandled) return;
+      const st = timeToMin(it.time);
+      if (st < factWakeM) missedTasks.push({ kind: 'custom', id: it.id, title: it.title, time: it.time, dur: typeof it.dur === 'number' ? it.dur : 45, raw: it });
+    });
+    regItems.forEach(function(r) {
+      const rKey = 'rt_' + r.id;
+      const savedState = dayArr.find(function(x) { return x.rtKey === rKey; });
+      if (savedState && (savedState.done || savedState.skipped || savedState.adaptHandled)) return;
+      const effStart = (savedState && savedState.customStart) ? savedState.customStart : r.start;
+      const effEnd = (savedState && savedState.customEnd) ? savedState.customEnd : r.end;
+      if (timeToMin(effStart) - (r.commute || 0) < factWakeM) {
+        missedTasks.push({ kind: 'reg', rKey: rKey, regObj: r, title: r.title, time: effStart, dur: Math.max(15, timeToMin(effEnd) - timeToMin(effStart)) });
+      }
+    });
+
+    missedTasks.forEach(function(mt) {
+      const todaySlots = findFreeSlotsForDate(selectedDate, mt.dur, factWakeM);
+      const tomorrowStr = shiftDateStr(selectedDate, 1);
+      const tomorrowSlots = findFreeSlotsForDate(tomorrowStr, mt.dur, timeToMin(rt.wake));
+      const bestDt = todaySlots.length > 0 ? selectedDate : tomorrowStr;
+      const bestSl = todaySlots.length > 0 ? todaySlots.at(0) : tomorrowSlots.at(0);
+      const slotDesc = bestSl ? ((bestDt === selectedDate ? '' : 'завтра (' + formatRuDate(bestDt).slice(0, 5) + ') в ') + minToTime(bestSl.start) + '–' + minToTime(bestSl.end)) : 'свободных окон нет';
+      const intro = todaySlots.length > 0 ? getMgrMsg('adaptLateTask') : getMgrMsg('adaptNoSlotsToday');
+
+      const adCard = document.createElement('div');
+      adCard.style.cssText = 'background:var(--inp);border:1px solid #ff6b78;border-left:4px solid #ff6b78;border-radius:12px;padding:12px;margin-bottom:12px;';
+      adCard.innerHTML =
+        '<div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;">' +
+          '<div style="width:36px;height:36px;border-radius:10px;background:#ff6b78;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🎧</div>' +
+          '<div><div style="font-size:10px;font-weight:900;color:#ff6b78;text-transform:uppercase;margin-bottom:3px;">Менеджер пилота • Адаптация графика</div>' +
+          '<div style="font-size:13px;line-height:1.45;color:var(--txt);">' + intro + '<br>Дело <b>«' + mt.title + ' (' + mt.time + ')»</b> не успеваем — переношу на <b>(' + slotDesc + ')</b>:</div></div>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr;gap:6px;">' +
+          (bestSl ? '<button type="button" class="btn ad-ok-btn" style="margin:0;padding:10px;font-size:12px;">✓ Подтвердить (' + slotDesc + ')</button>' : '') +
+          '<button type="button" class="btn-sec ad-pick-btn" style="margin:0;padding:10px;font-size:12px;">🕒 Назначить своё время</button>' +
+          '<button type="button" class="btn-danger ad-drop-btn" style="margin:0;padding:10px;font-size:12px;">✕ Отменить дело совсем</button>' +
+        '</div>' +
+        '<div class="ad-custom-box" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">' +
+          '<div class="row" style="margin-bottom:8px;"><div><label>Дата</label><input type="date" class="ad-date-inp" value="' + bestDt + '"></div><div><label>Свободные окна</label><select class="ad-slot-sel"></select></div></div>' +
+          '<button type="button" class="btn-mini ad-apply-btn" style="width:100%;">Перенести ✓</button>' +
+        '</div>';
+
+      const applyMove = function(tDt, nStart) {
+        const nEnd = minToTime(timeToMin(nStart) + mt.dur);
+        if (mt.kind === 'custom') {
+          Reflect.set(schedule, selectedDate, (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return x.id !== mt.id; }));
+          const dList = Reflect.get(schedule, tDt) || [];
+          mt.raw.time = nStart; mt.raw.adaptHandled = true; dList.push(mt.raw);
+          Reflect.set(schedule, tDt, dList);
+        } else {
+          const cList = Reflect.get(schedule, selectedDate) || [];
+          let stObj = cList.find(function(x) { return x.rtKey === mt.rKey; }) || { id: Date.now(), rtKey: mt.rKey, time: nStart, type: 'quali', title: mt.title, xp: mt.regObj.xp, done: false };
+          if (!cList.includes(stObj)) cList.push(stObj);
+          if (tDt === selectedDate) { stObj.customStart = nStart; stObj.customEnd = nEnd; stObj.adaptHandled = true; }
+          else {
+            stObj.skipped = true; stObj.adaptHandled = true;
+            const dList = Reflect.get(schedule, tDt) || [];
+            dList.push({ id: Date.now() + 1, time: nStart, type: 'quali', title: mt.title, dur: mt.dur, xp: mt.regObj.xp, done: false, adaptHandled: true });
+            Reflect.set(schedule, tDt, dList);
+          }
+          Reflect.set(schedule, selectedDate, cList);
+        }
+        saveAll();
+      };
+
+      if (bestSl && adCard.querySelector('.ad-ok-btn')) adCard.querySelector('.ad-ok-btn').onclick = function() { applyMove(bestDt, minToTime(bestSl.start)); };
+      const sSel = adCard.querySelector('.ad-slot-sel'), dInp = adCard.querySelector('.ad-date-inp');
+      const fillSlots = function(dtV) {
+        const free = findFreeSlotsForDate(dtV, mt.dur, dtV === selectedDate ? factWakeM : timeToMin(rt.wake));
+        sSel.innerHTML = free.length === 0 ? '<option value="">Нет свободных окон</option>' : free.map(function(sl) { return '<option value="' + minToTime(sl.start) + '">' + minToTime(sl.start) + '–' + minToTime(sl.end) + '</option>'; }).join('');
+      };
+      adCard.querySelector('.ad-pick-btn').onclick = function() { const b = adCard.querySelector('.ad-custom-box'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; if (b.style.display === 'block') fillSlots(dInp.value); };
+      dInp.onchange = function() { fillSlots(dInp.value); };
+      adCard.querySelector('.ad-apply-btn').onclick = function() { if (sSel.value) applyMove(dInp.value, sSel.value); };
+      adCard.querySelector('.ad-drop-btn').onclick = function() {
+        if (mt.kind === 'custom') Reflect.set(schedule, selectedDate, (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return x.id !== mt.id; }));
+        else {
+          const cList = Reflect.get(schedule, selectedDate) || [];
+          let stObj = cList.find(function(x) { return x.rtKey === mt.rKey; }) || { id: Date.now(), rtKey: mt.rKey, time: mt.time, type: 'quali', title: mt.title, xp: mt.regObj.xp, done: false };
+          if (!cList.includes(stObj)) cList.push(stObj);
+          stObj.skipped = true; stObj.adaptHandled = true;
+          Reflect.set(schedule, selectedDate, cList);
+        }
+        saveAll();
+      };
+      list.appendChild(adCard);
+    });
+  }
+
+
   const timeline = [];
-  timeline.push({ kind: 'sleep_chk', mode: 'wake', plan: rt.wake, startMin: timeToMin(rt.wake), endMin: timeToMin(rt.wake) });
+  timeline.push({ kind: 'sleep_chk', mode: 'wake', plan: rt.wake, startMin: actualWakeMin, endMin: actualWakeMin });
+
 
   calDayList.forEach(function(ev) {
     if (ev && !ev.hidden) {
@@ -1789,34 +1958,37 @@ function renderDayBlocks() {
     }
   });
 
-
   regItems.forEach(function(r) {
-    const sMin = timeToMin(r.start);
-    const eMin = timeToMin(r.end);
-    if (r.commute > 0) {
-      timeline.push({ kind: 'sys', startMin: sMin - r.commute, endMin: sMin, label: '🚗 Дорога туда (' + minToTime(sMin - r.commute) + ' – ' + r.start + ')' });
-    }
     const rKey = 'rt_' + r.id;
     const savedState = dayArr.find(function(x) { return x.rtKey === rKey; });
+    if (savedState && savedState.skipped) return;
+    const effStart = (savedState && savedState.customStart) ? savedState.customStart : r.start;
+    const effEnd = (savedState && savedState.customEnd) ? savedState.customEnd : r.end;
+    const sMin = timeToMin(effStart);
+    const eMin = timeToMin(effEnd);
+    if (r.commute > 0) {
+      timeline.push({ kind: 'sys', startMin: sMin - r.commute, endMin: sMin, label: '🚗 Дорога туда (' + minToTime(sMin - r.commute) + ' – ' + effStart + ')' });
+    }
     timeline.push({
       kind: 'reg',
       startMin: sMin,
       endMin: eMin,
-      time: r.start + '–' + r.end,
+      time: effStart + '–' + effEnd,
       title: r.title,
       xp: r.xp,
       rtKey: rKey,
       done: savedState ? savedState.done : false
     });
     if (r.commute > 0) {
-      timeline.push({ kind: 'sys', startMin: eMin, endMin: eMin + r.commute, label: '🚗 Дорога обратно (' + r.end + ' – ' + minToTime(eMin + r.commute) + ')' });
+      timeline.push({ kind: 'sys', startMin: eMin, endMin: eMin + r.commute, label: '🚗 Дорога обратно (' + effEnd + ' – ' + minToTime(eMin + r.commute) + ')' });
     }
   });
 
   dayArr.forEach(function(item) {
     if (item.rtKey) return;
     const sMin = timeToMin(item.time);
-    timeline.push({ kind: 'custom', startMin: sMin, endMin: sMin + 30, raw: item });
+    const dur = typeof item.dur === 'number' ? item.dur : 45;
+    timeline.push({ kind: 'custom', startMin: sMin, endMin: sMin + dur, raw: item });
   });
 
   let sleepMin = timeToMin(rt.sleep);
@@ -1825,8 +1997,6 @@ function renderDayBlocks() {
 
   timeline.sort(function(a, b) { return a.startMin - b.startMin; });
 
-  const sLogsDay = Reflect.get(schedule, '_sleep_logs') || {};
-  const daySLog = Reflect.get(sLogsDay, selectedDate) || {};
 
   const telBox = document.getElementById('dayTelemetryBox');
   if (telBox) {
