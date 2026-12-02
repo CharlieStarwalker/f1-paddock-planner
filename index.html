@@ -67,8 +67,17 @@
   body.light .cal-cell.has-gp { background: color-mix(in srgb, var(--team) 14%, var(--inp)); color: var(--txt); }
   body.light .cal-cell.selected { border-color: var(--team); background: #d5dceb; color: var(--txt); }
   body.light .cal-cell.has-gp.selected { background: color-mix(in srgb, var(--team) 24%, var(--inp)); }
+    .cal-cell { position: relative; }
+  .cal-ev-cnt { position: absolute; top: 2px; right: 4px; font-size: 9px; font-weight: 900; color: var(--team); line-height: 1; }
   .cal-cell.has-quali { border-bottom: 3px solid #b138dd; }
   .cal-cell.has-practice { border-bottom: 3px solid #ffd100; }
+  .ev-track-sub { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--sub); margin-top: 2px; font-weight: 600; }
+  @media (min-width: 820px) {
+    .week-item { display: grid; grid-template-columns: 1fr 165px 135px; align-items: center; gap: 10px; }
+    .week-item .ev-cd-pill { text-align: center; }
+    .week-item .ev-pts-col { text-align: right; }
+  }
+
   .year-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .month-card { background: var(--inp); border: 1px solid #383848; border-radius: 10px; padding: 14px 8px; text-align: center; font-weight: 800; font-size: 13px; cursor: pointer; }
   .month-card.past { opacity: 0.35; border-color: transparent; }
@@ -703,15 +712,44 @@ onTap('btnFin', async function() {
 function calcTotalPts() {
   let totalGp = 0;
   let totalXp = 0;
+function getDayEventsList(dateStr) {
+  const raw = Reflect.get(calEvents, dateStr);
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  return [raw];
+}
+
+function formatTrackShortHtml(trackStr) {
+  if (!trackStr) return '';
+  const cleanName = trackStr.replace(/^[^\wА-Яа-яЁё]+/, '').replace(/\s*\([^)]*\)/g, '').trim();
+  const flags = {
+    'Монте-Карло': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="5.5" fill="#ce1126"/><rect y="5.5" width="16" height="5.5" fill="#fff"/></svg>',
+    'Монца': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="5.3" height="11" fill="#009246"/><rect x="5.3" width="5.4" height="11" fill="#fff"/><rect x="10.7" width="5.3" height="11" fill="#ce2b37"/></svg>',
+    'Сильверстоун': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="11" fill="#012169"/><path d="M0,0 L16,11 M16,0 L0,11" stroke="#fff" stroke-width="2"/><path d="M8,0 V11 M0,5.5 H16" stroke="#fff" stroke-width="3"/><path d="M8,0 V11 M0,5.5 H16" stroke="#c8102e" stroke-width="1.8"/></svg>',
+    'Спа-Франкоршам': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="5.3" height="11" fill="#111"/><rect x="5.3" width="5.4" height="11" fill="#fdda24"/><rect x="10.7" width="5.3" height="11" fill="#ef3340"/></svg>',
+    'Сузука': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="11" fill="#fff"/><circle cx="8" cy="5.5" r="3" fill="#bc002d"/></svg>',
+    'Интерлагос': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="11" fill="#009c3b"/><polygon points="8,1.5 14.5,5.5 8,9.5 1.5,5.5" fill="#ffdf00"/><circle cx="8" cy="5.5" r="2.2" fill="#002776"/></svg>',
+    'Яс Марина': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="3.7" fill="#00732f"/><rect y="3.7" width="16" height="3.6" fill="#fff"/><rect y="7.3" width="16" height="3.7" fill="#111"/><rect width="4.5" height="11" fill="#ff0000"/></svg>',
+    'Марина-Бэй': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="5.5" fill="#ef3340"/><rect y="5.5" width="16" height="5.5" fill="#fff"/><circle cx="4.5" cy="2.8" r="1.6" fill="#fff"/></svg>'
+  };
+  const svg = Reflect.get(flags, cleanName) || '🏁';
+  return '<div class="ev-track-sub">' + svg + '<span>' + cleanName + '</span></div>';
+}
+
+function calcTotalPts() {
+  let totalGp = 0;
+  let totalXp = 0;
   Object.keys(calEvents).forEach(function(dt) {
-    const ev = Reflect.get(calEvents, dt);
-    if (ev && ev.done) {
-      const gpVal = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
-      const xpVal = typeof ev.xp === 'number' ? ev.xp : 25;
-      totalGp += gpVal;
-      totalXp += xpVal;
-    }
+    getDayEventsList(dt).forEach(function(ev) {
+      if (ev && ev.done) {
+        const gpVal = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
+        const xpVal = typeof ev.xp === 'number' ? ev.xp : 25;
+        totalGp += gpVal;
+        totalXp += xpVal;
+      }
+    });
   });
+
   Object.keys(schedule).forEach(function(dt) {
     if (dt.startsWith('_')) return;
     const arr = Reflect.get(schedule, dt) || [];
@@ -994,15 +1032,27 @@ function renderCalendar() {
     const cell = document.createElement('div');
     cell.className = 'cal-cell';
     cell.textContent = d;
-    if (dateStr === selectedDate) cell.classList.add('selected');
-    const ev = Reflect.get(calEvents, dateStr);
-    if (ev) cell.classList.add('has-' + ev.lvl);
+        if (dateStr === selectedDate) cell.classList.add('selected');
+    const evList = getDayEventsList(dateStr).filter(function(x) { return x && !x.hidden; });
+    if (evList.length > 0) {
+      const hasGp = evList.some(function(x) { return x.lvl === 'gp'; });
+      const hasQuali = evList.some(function(x) { return x.lvl === 'quali'; });
+      const topLvl = hasGp ? 'gp' : (hasQuali ? 'quali' : 'practice');
+      cell.classList.add('has-' + topLvl);
+      if (evList.length > 1) {
+        const cntEl = document.createElement('span');
+        cntEl.className = 'cal-ev-cnt';
+        cntEl.textContent = '•' + evList.length;
+        cell.appendChild(cntEl);
+      }
+    }
     cell.addEventListener('click', function() {
       selectedDate = dateStr;
       renderCalendar();
-           renderDayBlocks();
+      renderDayBlocks();
       openDayPreview(dateStr, true);
     });
+
 
     grid.appendChild(cell);
   }
@@ -1047,38 +1097,66 @@ function buildDayTimelineItems(dateStr) {
   return items;
 }
 
+let editingEventIdx = null;
+
 function openDayPreview(dateStr, scrollMobile) {
   selectedDate = dateStr;
   const dateEl = document.getElementById('dpModalDate');
   if (!dateEl) return;
   dateEl.textContent = formatRuDate(dateStr);
-  const ev = Reflect.get(calEvents, dateStr);
+  const rawList = getDayEventsList(dateStr);
+  const visibleEntries = [];
+  rawList.forEach(function(item, idx) {
+    if (item && !item.hidden) visibleEntries.push({ ev: item, idx: idx });
+  });
+  visibleEntries.sort(function(a, b) {
+    return (a.ev.start || '00:00').localeCompare(b.ev.start || '00:00');
+  });
+
   const topBox = document.getElementById('dpTopEventBox');
   const actBtn = document.getElementById('dpActionEvBtn');
 
-  if (ev && !ev.hidden) {
-    const icon = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
-    const evGp = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
-    const evXp = typeof ev.xp === 'number' ? ev.xp : 25;
+  if (visibleEntries.length > 0) {
     topBox.style.display = 'block';
-    topBox.innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
-        '<div><div style="font-size:10px;color:var(--team);font-weight:800;">' + icon + ' ИВЕНТ (' + ev.start + '–' + ev.end + ')</div>' +
-        '<div style="font-size:15px;font-weight:900;margin:2px 0;">' + ev.title + '</div>' +
-        (ev.track ? '<div style="font-size:11px;color:var(--sub);">' + ev.track + '</div>' : '') +
-        (ev.desc ? '<div style="font-size:12px;color:var(--txt);opacity:0.85;margin-top:4px;">' + ev.desc + '</div>' : '') + '</div>' +
-        '<div style="text-align:right;font-size:11px;font-weight:900;white-space:nowrap;"><span style="color:var(--team);">+' + evGp + ' PTS</span><br><span style="color:#ffd100;">+' + evXp + ' XP</span></div>' +
-      '</div>' +
-      '<button type="button" class="btn-mini" id="dpQuickWinBtn" style="width:100%;margin-top:8px;">' + (ev.done ? 'Победа засчитана ✓ (нажми для отмены)' : 'Засчитать победу (+' + evGp + ' PTS) ✓') + '</button>';
-    actBtn.textContent = '✏️ Редактировать ивент';
-    setTimeout(function() {
-      const wb = document.getElementById('dpQuickWinBtn');
-      if (wb) wb.onclick = function() {
+    topBox.style.background = 'transparent';
+    topBox.style.border = 'none';
+    topBox.style.padding = '0';
+    topBox.innerHTML = '';
+
+    visibleEntries.forEach(function(pair) {
+      const ev = pair.ev;
+      const icon = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
+      const gpPrefix = ev.lvl === 'gp' ? 'GP ' : '';
+      const evGp = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
+      const evXp = typeof ev.xp === 'number' ? ev.xp : 25;
+
+      const card = document.createElement('div');
+      card.style.cssText = 'background:var(--inp);border:1px solid var(--team);border-left:4px solid var(--team);border-radius:10px;padding:10px 12px;margin-bottom:8px;';
+      card.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+          '<div><div style="font-size:10px;color:var(--team);font-weight:800;">' + icon + ' ' + ev.start + '–' + ev.end + '</div>' +
+          '<div style="font-size:15px;font-weight:900;margin:2px 0;">' + gpPrefix + ev.title + '</div>' +
+          formatTrackShortHtml(ev.track) +
+          (ev.desc ? '<div style="font-size:12px;color:var(--txt);opacity:0.85;margin-top:4px;">' + ev.desc + '</div>' : '') + '</div>' +
+          '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' +
+            '<button type="button" class="btn-mini dp-edit-ev" style="background:var(--card);color:var(--txt);border:1px solid var(--brd);padding:3px 7px;font-size:10px;">✏️</button>' +
+            '<div style="text-align:right;font-size:11px;font-weight:900;white-space:nowrap;"><span style="color:var(--team);">+' + evGp + ' PTS</span><br><span style="color:#ffd100;">+' + evXp + ' XP</span></div>' +
+          '</div>' +
+        '</div>' +
+        '<button type="button" class="btn-mini dp-win-ev" style="width:100%;margin-top:8px;' + (ev.done ? 'background:#2a2a36;' : '') + '">' + (ev.done ? 'Победа засчитана ✓ (нажми для отмены)' : 'Засчитать победу (+' + evGp + ' PTS) ✓') + '</button>';
+
+      card.querySelector('.dp-edit-ev').onclick = function() {
+        openCreateCalEvent(dateStr, pair.idx);
+      };
+      card.querySelector('.dp-win-ev').onclick = function() {
         ev.done = !ev.done;
+        Reflect.set(calEvents, dateStr, rawList);
         saveAll();
         openDayPreview(dateStr, false);
       };
-    }, 0);
+      topBox.appendChild(card);
+    });
+    actBtn.textContent = '🏁 + Добавить ивент';
   } else {
     topBox.style.display = 'none';
     actBtn.textContent = '🏁 Запланировать ивент';
@@ -1100,7 +1178,7 @@ function openDayPreview(dateStr, scrollMobile) {
     });
   }
 
-  actBtn.onclick = function() { openCreateCalEvent(dateStr, Boolean(ev && !ev.hidden)); };
+  actBtn.onclick = function() { openCreateCalEvent(dateStr, null); };
   document.getElementById('dpOpenDayBtn').onclick = function() {
     document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-tab') === 'tab-day'); });
     document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.toggle('act', p.id === 'tab-day'); });
@@ -1112,9 +1190,11 @@ function openDayPreview(dateStr, scrollMobile) {
   }
 }
 
-function openCreateCalEvent(dateStr, isEdit) {
+function openCreateCalEvent(dateStr, editIdx) {
   document.getElementById('evModalDateLbl').textContent = formatRuDate(dateStr);
-  const existing = isEdit ? Reflect.get(calEvents, dateStr) : null;
+  editingEventIdx = typeof editIdx === 'number' ? editIdx : null;
+  const list = getDayEventsList(dateStr);
+  const existing = editingEventIdx !== null ? list.at(editingEventIdx) : null;
   const delBtn = document.getElementById('deleteCalEvBtn');
   if (existing) {
     activeLvl = existing.lvl || 'gp';
@@ -1137,33 +1217,54 @@ function openCreateCalEvent(dateStr, isEdit) {
 }
 
 onTap('deleteCalEvBtn', function() {
-  Reflect.deleteProperty(calEvents, selectedDate);
+  const list = getDayEventsList(selectedDate);
+  if (editingEventIdx !== null) {
+    const next = list.filter(function(_, idx) { return idx !== editingEventIdx; });
+    if (next.length > 0) Reflect.set(calEvents, selectedDate, next);
+    else Reflect.deleteProperty(calEvents, selectedDate);
+  }
+  editingEventIdx = null;
   document.getElementById('evCreateModal').style.display = 'none';
   saveAll();
   openDayPreview(selectedDate, false);
 });
 
-
-onTap('closeEvCreateBtn', function() { document.getElementById('evCreateModal').style.display = 'none'; });
+onTap('closeEvCreateBtn', function() {
+  editingEventIdx = null;
+  document.getElementById('evCreateModal').style.display = 'none';
+});
 
 onTap('saveCalEvBtn', function() {
   const title = document.getElementById('evTitleInp').value.trim();
   if (!title) { alert('Введи название события!'); return; }
-  Reflect.set(calEvents, selectedDate, {
+  const list = getDayEventsList(selectedDate);
+  const prevObj = editingEventIdx !== null ? list.at(editingEventIdx) : null;
+  const evObj = {
     lvl: activeLvl,
     track: activeLvl === 'gp' ? document.getElementById('evTrack').value : '',
     title: title,
     start: document.getElementById('evTimeStart').value,
     end: document.getElementById('evTimeEnd').value,
     desc: document.getElementById('evDescInp').value.trim(),
-             gp: Math.max(0, parseInt(document.getElementById('evGpInp').value, 10) || 0),
+    gp: Math.max(0, parseInt(document.getElementById('evGpInp').value, 10) || 0),
     xp: Math.max(0, parseInt(document.getElementById('evXpInp').value, 10) || 0),
-    done: (Reflect.get(calEvents, selectedDate) && Reflect.get(calEvents, selectedDate).done) || false
-  });
+    done: prevObj ? Boolean(prevObj.done) : false
+  };
 
+  if (editingEventIdx !== null) {
+    const updated = list.map(function(item, idx) { return idx === editingEventIdx ? evObj : item; });
+    Reflect.set(calEvents, selectedDate, updated);
+  } else {
+    list.push(evObj);
+    Reflect.set(calEvents, selectedDate, list);
+  }
+
+  editingEventIdx = null;
   document.getElementById('evCreateModal').style.display = 'none';
   saveAll();
+  openDayPreview(selectedDate, false);
 });
+
 
 function openViewCalEvent(dateStr) {
   const ev = Reflect.get(calEvents, dateStr);
@@ -1200,28 +1301,41 @@ function openViewCalEvent(dateStr) {
 }
 
 onTap('closeEvViewBtn', function() { document.getElementById('evViewModal').style.display = 'none'; });
-
 function renderWeekSummary() {
   const box = document.getElementById('weekSummary');
   if (!box) return;
   box.innerHTML = '';
   const dates = Object.keys(calEvents).sort();
-  if (dates.length === 0) {
+  const flatItems = [];
+  dates.forEach(function(dt) {
+    getDayEventsList(dt).forEach(function(ev) {
+      if (ev && !ev.hidden) flatItems.push({ dt: dt, ev: ev });
+    });
+  });
+
+  if (flatItems.length === 0) {
     box.innerHTML = '<div style="font-size:12px;color:#9494a3;">Нажми на дату в календаре, чтобы назначить Гонку, Квалификацию или Практику.</div>';
     return;
   }
-  dates.forEach(function(dt) {
-    const ev = Reflect.get(calEvents, dt);
-     if (!ev || ev.hidden) return;
+
+  flatItems.sort(function(a, b) {
+    if (a.dt !== b.dt) return a.dt.localeCompare(b.dt);
+    return (a.ev.start || '00:00').localeCompare(b.ev.start || '00:00');
+  });
+
+  flatItems.forEach(function(pair) {
+    const dt = pair.dt;
+    const ev = pair.ev;
     const row = document.createElement('div');
     row.className = 'week-item';
     const icon = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
+    const gpPrefix = ev.lvl === 'gp' ? 'GP ' : '';
     const wGp = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
     const wXp = typeof ev.xp === 'number' ? ev.xp : 25;
     row.innerHTML =
-      '<span>' + icon + ' <b>' + formatRuDate(dt).slice(0, 5) + '</b> • ' + ev.title + '</span>' +
+      '<div><div>' + icon + ' <b>' + formatRuDate(dt).slice(0, 5) + '</b> • ' + gpPrefix + ev.title + '</div>' + formatTrackShortHtml(ev.track) + '</div>' +
       '<span class="ev-cd-pill" data-dt="' + dt + '" data-st="' + (ev.start || '00:00') + '" data-en="' + (ev.end || '23:59') + '" data-done="' + (ev.done ? '1' : '0') + '">⏱️ ...</span>' +
-      '<span style="color:var(--team);font-weight:800;">+' + wGp + ' PTS • +' + wXp + ' XP</span>';
+      '<span class="ev-pts-col" style="color:var(--team);font-weight:800;">+' + wGp + ' PTS • +' + wXp + ' XP</span>';
 
     row.addEventListener('click', function() {
       selectedDate = dt;
@@ -1233,6 +1347,7 @@ function renderWeekSummary() {
   });
   updateEventCountdowns();
 }
+
 
 function parseEventMs(dateStr, timeStr) {
   const y = parseInt(dateStr.slice(0, 4), 10);
