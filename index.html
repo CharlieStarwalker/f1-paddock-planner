@@ -709,9 +709,6 @@ onTap('btnFin', async function() {
   openPlanner();
 });
 
-function calcTotalPts() {
-  let totalGp = 0;
-  let totalXp = 0;
 function getDayEventsList(dateStr) {
   const raw = Reflect.get(calEvents, dateStr);
   if (!raw) return [];
