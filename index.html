@@ -1087,7 +1087,15 @@ function buildDayTimelineItems(dateStr) {
   dayArr.forEach(function(it) {
     if (!it.rtKey) items.push({ startMin: timeToMin(it.time), txt: '📌 ' + it.time + ' • ' + it.title, sys: false });
   });
+  getDayEventsList(dateStr).forEach(function(ev) {
+    if (ev && !ev.hidden) {
+      const ico = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
+      const gpPref = ev.lvl === 'gp' ? 'GP ' : '';
+      items.push({ startMin: timeToMin(ev.start || '12:00'), txt: ico + ' ' + (ev.start || '') + '–' + (ev.end || '') + ' • ' + gpPref + ev.title, sys: false });
+    }
+  });
   let sleepMin = timeToMin(rt.sleep);
+
   if (sleepMin < timeToMin(rt.wake)) sleepMin += 1440;
   items.push({ startMin: sleepMin, txt: '🌙 Отбой (' + rt.sleep + ')', sys: true });
   items.sort(function(a, b) { return a.startMin - b.startMin; });
@@ -1755,14 +1763,32 @@ function renderDayBlocks() {
     const st = timeToMin(r.start) - (r.commute || 0);
     if (firstEventStartMin === null || st < firstEventStartMin) firstEventStartMin = st;
   });
-  dayArr.forEach(function(it) {
+    dayArr.forEach(function(it) {
     if (it.rtKey) return;
     const st = timeToMin(it.time);
     if (firstEventStartMin === null || st < firstEventStartMin) firstEventStartMin = st;
   });
 
+  const calDayList = getDayEventsList(selectedDate);
+  calDayList.forEach(function(ev) {
+    if (ev && !ev.hidden) {
+      const st = timeToMin(ev.start || '12:00');
+      if (firstEventStartMin === null || st < firstEventStartMin) firstEventStartMin = st;
+    }
+  });
+
   const timeline = [];
   timeline.push({ kind: 'sleep_chk', mode: 'wake', plan: rt.wake, startMin: timeToMin(rt.wake), endMin: timeToMin(rt.wake) });
+
+  calDayList.forEach(function(ev) {
+    if (ev && !ev.hidden) {
+      const sMin = timeToMin(ev.start || '12:00');
+      let eMin = timeToMin(ev.end || '13:00');
+      if (eMin < sMin) eMin = sMin + 60;
+      timeline.push({ kind: 'cal_ev', startMin: sMin, endMin: eMin, ev: ev, allList: calDayList });
+    }
+  });
+
 
   regItems.forEach(function(r) {
     const sMin = timeToMin(r.start);
@@ -1810,12 +1836,17 @@ function renderDayBlocks() {
         totalTasks++;
         totalDayXp += (e.xp || 0);
         if (e.done) doneTasks++;
-      } else if (e.kind === 'custom' && e.raw) {
+            } else if (e.kind === 'custom' && e.raw) {
         totalTasks++;
         totalDayXp += (typeof e.raw.xp === 'number' ? e.raw.xp : 10);
         if (e.raw.done) doneTasks++;
+      } else if (e.kind === 'cal_ev' && e.ev) {
+        totalTasks++;
+        totalDayXp += (typeof e.ev.xp === 'number' ? e.ev.xp : 25);
+        if (e.ev.done) doneTasks++;
       }
     });
+
     totalDayXp += (daySLog.wakeXp || 0) + (daySLog.sleepXp || 0);
     telBox.innerHTML = '<div><div style="font-size:9px;color:var(--sub);font-weight:800;text-transform:uppercase;">Телеметрия</div><div style="font-size:12px;font-weight:900;margin-top:2px;">' + doneTasks + ' / ' + totalTasks + ' дел</div></div>' +
       '<div style="text-align:right;"><div style="font-size:13px;font-weight:900;color:#ffd100;">+' + totalDayXp + ' XP</div><div style="font-size:9px;color:var(--sub);">за день</div></div>';
@@ -1918,12 +1949,45 @@ function renderDayBlocks() {
       };
 
       list.appendChild(card);
+      } else if (entry.kind === 'cal_ev') {
+      const ev = entry.ev;
+      const card = document.createElement('div');
+      card.className = 'notion-block ' + (ev.lvl || 'gp') + (ev.done ? ' done' : '');
+      card.style.background = 'color-mix(in srgb, var(--team) 12%, var(--inp))';
+
+      const chk = document.createElement('button');
+      chk.type = 'button';
+      chk.className = 'chk-btn';
+      chk.textContent = ev.done ? '✓' : '';
+      chk.onclick = function() {
+        ev.done = !ev.done;
+        Reflect.set(calEvents, selectedDate, entry.allList);
+        saveAll();
+      };
+
+      const icon = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
+      const gpPref = ev.lvl === 'gp' ? 'GP ' : '';
+      const evGp = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
+      const evXp = typeof ev.xp === 'number' ? ev.xp : 25;
+      const cleanTrack = ev.track ? ev.track.replace(/^[^\wА-Яа-яЁё]+/, '').replace(/\s*\([^)]*\)/g, '').trim() : '';
+
+      const content = document.createElement('div');
+      content.className = 'nb-content';
+      content.innerHTML =
+        '<div class="nb-meta" style="color:var(--team);">' + (ev.start || '') + '–' + (ev.end || '') + ' • ' + icon + ' ИВЕНТ СЕЗОНА (+' + evGp + ' PTS • +' + evXp + ' XP)</div>' +
+        '<div class="nb-title">' + gpPref + ev.title + '</div>' +
+        ((cleanTrack || ev.desc) ? '<div class="nb-note">' + [cleanTrack, ev.desc].filter(Boolean).join(' • ') + '</div>' : '');
+
+      card.appendChild(chk);
+      card.appendChild(content);
+      list.appendChild(card);
     } else if (entry.kind === 'sys') {
       const sbDiv = document.createElement('div');
       sbDiv.className = 'sys-block';
       sbDiv.textContent = entry.label;
       list.appendChild(sbDiv);
     } else if (entry.kind === 'reg') {
+
 
    
       const card = document.createElement('div');
