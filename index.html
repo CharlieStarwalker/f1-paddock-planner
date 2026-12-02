@@ -886,9 +886,12 @@ function openPeerLicenceModal(pObj) {
 function renderMyTeamBox() {
   const fBox = document.getElementById('friendsListBox');
   if (!fBox) return;
-  const incTags = Reflect.get(schedule, '_invites_in') || [];
-  const matesTags = Reflect.get(schedule, '_friends') || [];
+  const incTags = Array.from(new Set(Reflect.get(schedule, '_invites_in') || []));
+  const matesTags = Array.from(new Set(Reflect.get(schedule, '_friends') || []));
+  Reflect.set(schedule, '_invites_in', incTags);
+  Reflect.set(schedule, '_friends', matesTags);
   fBox.innerHTML = '';
+
 
   incTags.forEach(function(tag) {
     const inv = cachedPilotsList.find(function(x) { return x.tag === tag; });
