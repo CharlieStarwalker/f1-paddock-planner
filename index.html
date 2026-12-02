@@ -153,8 +153,25 @@ body.light .pts-badge { background: #f4f6fa; }
   .sleep-chk-card { background: var(--inp); border: 1px solid var(--brd); border-left: 4px solid #ffd100; border-radius: 12px; padding: 11px 12px; margin-bottom: 10px; }
 
   .free-gap { text-align: center; font-size: 11px; color: var(--sub); padding: 4px 0 10px; font-weight: 700; opacity: 0.8; }
+  #dayBlocksList.has-f1-track { position: relative; padding-left: 60px; }
+  .f1-day-rail { position: absolute; left: 10px; top: 4px; bottom: 4px; width: 32px; background: #181922; border-radius: 6px; box-shadow: inset 0 0 8px rgba(0,0,0,0.75); overflow: visible; }
+  .f1-kerb-l { position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 3px 0 0 3px; background: repeating-linear-gradient(to bottom, #e10600 0 7px, #ffffff 7px 14px); opacity: 0.9; }
+  .f1-kerb-r { position: absolute; right: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 0 3px 3px 0; background: repeating-linear-gradient(to bottom, #e10600 0 7px, #ffffff 7px 14px); opacity: 0.9; }
+  .f1-start-grid { position: absolute; top: 5px; left: 4px; right: 4px; height: 28px; pointer-events: none; }
+  .f1-finish-line { position: absolute; bottom: 4px; left: 4px; right: 4px; height: 10px; background-image: conic-gradient(#fff 90deg, #111 90deg 180deg, #fff 180deg 270deg, #111 270deg); background-size: 6px 6px; border-radius: 2px; }
+  .f1-car-wrap { position: absolute; left: 50%; transform: translate(-50%, -50%); z-index: 6; display: flex; flex-direction: column; align-items: center; pointer-events: none; transition: top 0.4s ease; }
+  .f1-car-time { background: #111116; color: #fff; border: 1.5px solid var(--team); font-family: monospace; font-size: 9px; font-weight: 900; padding: 1px 4px; border-radius: 4px; margin-bottom: 3px; box-shadow: 0 2px 5px rgba(0,0,0,0.7); }
+  .f1-sector-line { position: absolute; left: 42px; width: 14px; height: 2px; background: var(--team); border-radius: 2px; pointer-events: none; transition: top 0.4s ease; }
+  @keyframes fwBurst {
+    0% { transform: translate(0, 0) scale(0.25); opacity: 1; }
+    75% { opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; }
+  }
+  .fw-spark { position: absolute; width: 4.5px; height: 4.5px; border-radius: 50%; pointer-events: none; animation: fwBurst var(--dur, 1.35s) ease-out infinite; }
 
 </style>
+
+   
 </head>
 <body>
 
@@ -2231,13 +2248,139 @@ function renderDayBlocks() {
         saveAll();
       };
 
-      card.appendChild(chk);
+            card.appendChild(chk);
       card.appendChild(content);
       card.appendChild(del);
       list.appendChild(card);
     }
   }
+  renderF1DayTrack();
 }
+
+let f1FireworksTimer = null;
+
+function renderF1DayTrack() {
+  const list = document.getElementById('dayBlocksList');
+  if (!list) return;
+  if (f1FireworksTimer) {
+    clearInterval(f1FireworksTimer);
+    f1FireworksTimer = null;
+  }
+  const oldRail = document.getElementById('f1DayTrackRail');
+  if (oldRail) oldRail.remove();
+  list.querySelectorAll('.f1-sector-line').forEach(function(el) { el.remove(); });
+  list.classList.remove('has-f1-track');
+
+  const rt = Reflect.get(schedule, '_routine');
+  if (!rt) return;
+
+  const now = new Date();
+  const todayStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  if (selectedDate !== todayStr) return;
+
+  list.classList.add('has-f1-track');
+
+  const sLogs = Reflect.get(schedule, '_sleep_logs') || {};
+  const dayLog = Reflect.get(sLogs, selectedDate) || {};
+  const startM = dayLog.wakeFact ? timeToMin(dayLog.wakeFact) : timeToMin(rt.wake);
+  let endM = timeToMin(rt.sleep);
+  if (endM <= startM) endM += 1440;
+
+  let curM = now.getHours() * 60 + now.getMinutes();
+  if (curM < startM && (startM - curM) > 720) curM += 1440;
+
+  const isFinished = Boolean(dayLog.sleepFact) || curM >= endM;
+  const rawPct = endM > startM ? ((curM - startM) / (endM - startM)) * 100 : 50;
+  const pct = isFinished ? 93 : Math.max(12, Math.min(91, Math.round(rawPct)));
+  const nowStr = pad(now.getHours()) + ':' + pad(now.getMinutes());
+
+  const rail = document.createElement('div');
+  rail.id = 'f1DayTrackRail';
+  rail.className = 'f1-day-rail';
+  rail.innerHTML =
+    '<div class="f1-kerb-l"></div>' +
+    '<div class="f1-kerb-r"></div>' +
+    '<div class="f1-start-grid">' +
+      '<svg viewBox="0 0 24 28" style="width:100%;height:100%;">' +
+        '<path d="M3,2 V5 H10 V2 M14,6 V9 H21 V6 M3,11 V14 H10 V11 M14,15 V18 H21 V15 M3,20 V23 H10 V20 M14,24 V27 H21 V24" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.4"/>' +
+      '</svg>' +
+    '</div>' +
+    '<div class="f1-finish-line"></div>';
+
+  const carWrap = document.createElement('div');
+  carWrap.className = 'f1-car-wrap';
+  carWrap.style.top = pct + '%';
+  carWrap.innerHTML =
+    '<div class="f1-car-time">' + nowStr + '</div>' +
+    '<svg viewBox="0 0 24 38" style="width:19px;height:31px;transform:rotate(180deg);filter:drop-shadow(0 0 3.5px rgba(255,255,255,0.48));">' +
+      '<rect x="3.5" y="1.5" width="17" height="4" rx="1" fill="var(--team)"/>' +
+      '<rect x="6" y="2" width="12" height="1.2" fill="#fff" opacity="0.85"/>' +
+      '<rect x="1" y="8" width="4.5" height="6.5" rx="1" fill="#09090c"/>' +
+      '<rect x="18.5" y="8" width="4.5" height="6.5" rx="1" fill="#09090c"/>' +
+      '<path d="M9.5,5 L14.5,5 L16.5,16 L15.5,31.5 L8.5,31.5 L7.5,16 Z" fill="var(--team)"/>' +
+      '<path d="M10.5,7 L13.5,7 L14,15 L10,15 Z" fill="#fff" opacity="0.8"/>' +
+      '<ellipse cx="12" cy="19.5" rx="2.3" ry="3.5" fill="#111"/>' +
+      '<circle cx="12" cy="19" r="1.6" fill="#ffd100"/>' +
+      '<rect x="0.8" y="24" width="5" height="7.5" rx="1" fill="#09090c"/>' +
+      '<rect x="18.2" y="24" width="5" height="7.5" rx="1" fill="#09090c"/>' +
+      '<rect x="4.5" y="33" width="15" height="4" rx="1" fill="var(--team)"/>' +
+    '</svg>';
+  rail.appendChild(carWrap);
+
+  if (isFinished) {
+    const spawnRandomSalute = function() {
+      const activeRail = document.getElementById('f1DayTrackRail');
+      if (!activeRail) return;
+      const oldFw = document.getElementById('f1FinishFireworks');
+      if (oldFw) oldFw.remove();
+
+      const fwWrap = document.createElement('div');
+      fwWrap.id = 'f1FinishFireworks';
+      fwWrap.style.cssText = 'position:absolute;bottom:0;left:-18px;right:-34px;height:95px;pointer-events:none;z-index:8;';
+
+      const colors = ['#ff2a2a', '#ff8c00', '#ffd700', '#2ecc71', '#00d2ff', '#2962ff', '#9b59b6'];
+
+      for (let c = 0; c < 5; c++) {
+        const cx = Math.floor(4 + Math.random() * 52);
+        const cy = Math.floor(10 + Math.random() * 68);
+        const del = (Math.random() * 0.9).toFixed(2);
+        const dur = (1.15 + Math.random() * 0.45).toFixed(2);
+
+        for (let d = 0; d < 7; d++) {
+          const angle = (Math.PI * 2 * d) / 7 + (Math.random() * 0.4 - 0.2);
+          const dist = 16 + Math.random() * 14;
+          const dx = Math.round(Math.cos(angle) * dist) + 'px';
+          const dy = Math.round(Math.sin(angle) * dist) + 'px';
+
+          const dot = document.createElement('div');
+          dot.className = 'fw-spark';
+          dot.style.left = cx + 'px';
+          dot.style.top = cy + 'px';
+          const col = colors.at((c + d) % colors.length);
+          dot.style.background = col;
+          dot.style.boxShadow = '0 0 6px ' + col;
+          dot.style.setProperty('--dx', dx);
+          dot.style.setProperty('--dy', dy);
+          dot.style.setProperty('--dur', dur + 's');
+          dot.style.animationDelay = del + 's';
+          fwWrap.appendChild(dot);
+        }
+      }
+      activeRail.appendChild(fwWrap);
+    };
+
+    spawnRandomSalute();
+    f1FireworksTimer = setInterval(spawnRandomSalute, 2200);
+  }
+
+  const line = document.createElement('div');
+  line.className = 'f1-sector-line';
+  line.style.top = pct + '%';
+
+  list.appendChild(rail);
+  list.appendChild(line);
+}
+
 
 onTap('prevM', function() { if (isYearMode) return; viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); });
 onTap('nextM', function() { if (isYearMode) return; viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); });
@@ -2560,6 +2703,7 @@ onTap('themeBtn', function() {
 drawTeams();
 loadSdkAndStart();
    setInterval(updateEventCountdowns, 1000);
+   setInterval(renderF1DayTrack, 30000);
 </script>
 </body>
 </html>
