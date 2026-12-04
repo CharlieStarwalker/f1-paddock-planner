@@ -291,12 +291,34 @@ body.light .pts-badge { background: #f4f6fa; }
     </div>
   </div>
 
-  <div class="box cal-full-span"><div class="title">📅 Календарь важных ивентов</div><div id="weekSummary"></div></div>
+  <div class="box cal-full-span">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;flex-wrap:wrap;">
+      <div class="title" style="margin:0;">📅 Календарь важных ивентов</div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);" id="openTplCatalogCalBtn">📦 Шаблоны</button>
+        <button type="button" class="btn-mini" id="shareCalEventsBtn">📤 Поделиться</button>
+      </div>
+    </div>
+    <div id="weekSummary"></div>
+  </div>
         </div>
 
+
         <div id="tab-day" class="tab-pane">
-    <div id="routineSetupBox" class="box" style="display:none;border-top:3px solid var(--team);">
-      <div class="title" style="color:var(--team);">⚙️ Разработка персонального режима</div>
+      <div id="routineSetupBox" class="box" style="display:none;border-top:3px solid var(--team);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;flex-wrap:wrap;">
+        <div class="title" style="color:var(--team);margin:0;">⚙️ Разработка персонального режима</div>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);" id="openTplCatalogDayBtn">📦 Шаблоны</button>
+          <button type="button" class="btn-mini" style="background:var(--inp);color:var(--team);border:1px solid var(--team);" id="shareRoutineTplBtn">📤 Выложить</button>
+        </div>
+      </div>
+
+      <div id="rtEditTabs" class="seg-row" style="display:none;">
+        <button type="button" class="seg-btn" id="rtTabSleepBtn">😴 Время сна</button>
+        <button type="button" class="seg-btn act" id="rtTabSchedBtn">📅 Регулярные дела</button>
+      </div>
+
 
       <div id="rtStep0Wrap">
         <div id="mgrMsgStep0"></div>
@@ -1519,9 +1541,14 @@ function updateSleepCheckUI() {
   }
 }
 
+let editingRtItemId = null;
+
 function openRoutineSetup(canCancel) {
   const saved = Reflect.get(schedule, '_routine');
   draftRoutine = saved ? JSON.parse(JSON.stringify(saved)) : { sleep: '23:30', wake: '07:30', weeks: 1, w1: {}, w2: {} };
+  editingRtItemId = null;
+  document.getElementById('addRtItemBtn').textContent = '+ Добавить в расписание дня';
+  document.getElementById('rtTitle').value = '';
   document.getElementById('rtSleepTime').value = draftRoutine.sleep || '23:30';
   document.getElementById('rtWakeTime').value = draftRoutine.wake || '07:30';
   document.getElementById('mgrMsgStep0').innerHTML = renderMgrBubbleHtml(getMgrMsg('step0'));
@@ -1532,7 +1559,18 @@ function openRoutineSetup(canCancel) {
   editActiveWd = 1;
   updateSleepCheckUI();
   syncRoutineEditorUI();
-  showRoutineStep(saved ? 1 : 0);
+
+  const editTabs = document.getElementById('rtEditTabs');
+  if (saved) {
+    if (editTabs) editTabs.style.display = 'flex';
+    document.getElementById('rtTabSleepBtn').classList.remove('act');
+    document.getElementById('rtTabSchedBtn').classList.add('act');
+    showRoutineStep(2);
+  } else {
+    if (editTabs) editTabs.style.display = 'none';
+    showRoutineStep(0);
+  }
+
   document.getElementById('routineSetupBox').style.display = 'block';
   document.getElementById('dayMainBox').style.display = 'none';
   document.getElementById('cancelRoutineBtn').style.display = canCancel ? 'block' : 'none';
@@ -1541,6 +1579,17 @@ function openRoutineSetup(canCancel) {
 onTap('rtGoStep1Btn', function() { showRoutineStep(1); });
 onTap('rtGoStep2Btn', function() { showRoutineStep(2); });
 onTap('rtBackToSleepBtn', function() { showRoutineStep(1); });
+onTap('rtTabSleepBtn', function() {
+  document.getElementById('rtTabSleepBtn').classList.add('act');
+  document.getElementById('rtTabSchedBtn').classList.remove('act');
+  showRoutineStep(1);
+});
+onTap('rtTabSchedBtn', function() {
+  document.getElementById('rtTabSchedBtn').classList.add('act');
+  document.getElementById('rtTabSleepBtn').classList.remove('act');
+  showRoutineStep(2);
+});
+
 
 
 function syncRoutineEditorUI() {
@@ -1572,18 +1621,44 @@ function renderRoutinePreview() {
     row.style.cursor = 'default';
     const roadTxt = it.commute > 0 ? (' • 🚗 дорога ' + it.commute + ' мин') : '';
     row.innerHTML = '<div><b>' + it.start + '–' + it.end + '</b> ' + it.title + '<br><small style="color:var(--sub);">+' + it.xp + ' XP' + roadTxt + '</small></div>';
+
+    const acts = document.createElement('div');
+    acts.style.cssText = 'display:flex;align-items:center;gap:6px;';
+
+    const edBtn = document.createElement('button');
+    edBtn.type = 'button';
+    edBtn.className = 'del-btn';
+    edBtn.textContent = '✏️';
+    edBtn.onclick = function() {
+      editingRtItemId = it.id;
+      document.getElementById('rtStart').value = it.start;
+      document.getElementById('rtEnd').value = it.end;
+      document.getElementById('rtTitle').value = it.title;
+      document.getElementById('rtCommute').value = it.commute || 0;
+      document.getElementById('rtXp').value = it.xp || 20;
+      document.getElementById('addRtItemBtn').textContent = 'Сохранить изменения ✓';
+    };
+
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'del-btn';
     del.textContent = '✕';
     del.onclick = function() {
+      if (editingRtItemId === it.id) {
+        editingRtItemId = null;
+        document.getElementById('addRtItemBtn').textContent = '+ Добавить в расписание дня';
+      }
       Reflect.set(wkObj, '' + editActiveWd, list.filter(function(x) { return x.id !== it.id; }));
       renderRoutinePreview();
     };
-    row.appendChild(del);
+
+    acts.appendChild(edBtn);
+    acts.appendChild(del);
+    row.appendChild(acts);
     box.appendChild(row);
   });
 }
+
 
 document.getElementById('rtSleepTime').addEventListener('input', updateSleepCheckUI);
 document.getElementById('rtWakeTime').addEventListener('input', updateSleepCheckUI);
@@ -1607,12 +1682,25 @@ onTap('addRtItemBtn', function() {
   const commute = Math.max(0, parseInt(document.getElementById('rtCommute').value, 10) || 0);
   const xp = Math.max(1, parseInt(document.getElementById('rtXp').value, 10) || 20);
   const wkObj = editActiveWk === 1 ? draftRoutine.w1 : draftRoutine.w2;
-  const list = Reflect.get(wkObj, '' + editActiveWd) || [];
-  list.push({ id: Date.now(), start: start, end: end, title: title, commute: commute, xp: xp });
+  let list = Reflect.get(wkObj, '' + editActiveWd) || [];
+
+  if (editingRtItemId !== null) {
+    list = list.map(function(item) {
+      return item.id === editingRtItemId
+        ? { id: item.id, start: start, end: end, title: title, commute: commute, xp: xp }
+        : item;
+    });
+    editingRtItemId = null;
+    document.getElementById('addRtItemBtn').textContent = '+ Добавить в расписание дня';
+  } else {
+    list.push({ id: Date.now(), start: start, end: end, title: title, commute: commute, xp: xp });
+  }
+
   Reflect.set(wkObj, '' + editActiveWd, list);
   document.getElementById('rtTitle').value = '';
   renderRoutinePreview();
 });
+
 
 onTap('saveRoutineBtn', function() {
   const sVal = document.getElementById('rtSleepTime').value || '23:30';
@@ -2700,10 +2788,167 @@ onTap('themeBtn', function() {
   applyTheme(next);
 });
 
+function getOrCreateTplOverlay() {
+  let ov = document.getElementById('paddockTplOv');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'paddockTplOv';
+    ov.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:125;align-items:center;justify-content:center;padding:16px;';
+    ov.onclick = function(e) { if (e.target === ov) ov.style.display = 'none'; };
+    document.body.appendChild(ov);
+  }
+  return ov;
+}
+
+function openShareEventsModal() {
+  const ov = getOrCreateTplOverlay();
+  const flat = [];
+  Object.keys(calEvents).sort().forEach(function(dt) {
+    getDayEventsList(dt).forEach(function(ev) {
+      if (ev && !ev.hidden) flat.push({ dt: dt, ev: ev });
+    });
+  });
+  if (flat.length === 0) { alert('У тебя пока нет запланированных ивентов!'); return; }
+
+  let checksHtml = '';
+  flat.forEach(function(pair, idx) {
+    const ico = pair.ev.lvl === 'gp' ? '🏁' : (pair.ev.lvl === 'quali' ? '⏱️' : '🔧');
+    const gpPref = pair.ev.lvl === 'gp' ? 'GP ' : '';
+    checksHtml +=
+      '<label style="display:flex;align-items:center;gap:10px;background:var(--inp);padding:9px 11px;border-radius:10px;margin-bottom:6px;cursor:pointer;color:var(--txt);">' +
+        '<input type="checkbox" class="sh-ev-chk" data-idx="' + idx + '" checked style="width:18px;height:18px;accent-color:var(--team);flex-shrink:0;">' +
+        '<span>' + ico + ' <b>' + formatRuDate(pair.dt).slice(0, 5) + '</b> • ' + gpPref + pair.ev.title + '</span>' +
+      '</label>';
+  });
+
+  ov.innerHTML =
+    '<div style="background:var(--card);border:2px solid var(--team);border-radius:16px;padding:18px;width:100%;max-width:440px;">' +
+      '<div style="font-size:10px;color:var(--team);font-weight:900;text-transform:uppercase;">Экспорт в шаблоны паддока</div>' +
+      '<div style="font-size:16px;font-weight:900;margin:2px 0 12px;">📤 Поделиться ивентами</div>' +
+      '<label>Название подборки ивентов</label>' +
+      '<input type="text" id="sharePackTitleInp" placeholder="Например: Зимняя сессия" style="margin-bottom:10px;">' +
+      '<div style="font-size:11px;color:var(--sub);font-weight:800;margin-bottom:6px;">ВЫБЕРИ ИВЕНТЫ ГАЛОЧКАМИ:</div>' +
+      '<div style="max-height:200px;overflow-y:auto;margin-bottom:12px;">' + checksHtml + '</div>' +
+      '<button type="button" class="btn" id="confirmSharePackBtn" style="margin:0;">Опубликовать подборку 🏁</button>' +
+    '</div>';
+  ov.style.display = 'flex';
+
+  document.getElementById('confirmSharePackBtn').onclick = async function() {
+    const title = document.getElementById('sharePackTitleInp').value.trim();
+    if (!title) { alert('Введи название подборки!'); return; }
+    const picked = [];
+    ov.querySelectorAll('.sh-ev-chk').forEach(function(cb) {
+      if (cb.checked) {
+        const item = flat.at(parseInt(cb.getAttribute('data-idx'), 10));
+        if (item) picked.push({ dt: item.dt, lvl: item.ev.lvl, track: item.ev.track || '', title: item.ev.title, start: item.ev.start || '14:00', end: item.ev.end || '16:00', desc: item.ev.desc || '', gp: item.ev.gp || 10, xp: item.ev.xp || 50 });
+      }
+    });
+    if (picked.length === 0) { alert('Отметь хотя бы один ивент!'); return; }
+    if (!sb) return;
+    await sb.from('paddock_templates').insert({ author_tag: pilot.tag || '@pilot', author_team: pilot.team || null, kind: 'events', title: title, payload: picked });
+    ov.style.display = 'none';
+    alert('Подборка ивентов опубликована! 🏁');
+  };
+}
+
+function openShareRoutineModal() {
+  const ov = getOrCreateTplOverlay();
+  const sVal = document.getElementById('rtSleepTime').value || '23:30';
+  const wVal = document.getElementById('rtWakeTime').value || '07:30';
+  const snap = { sleep: sVal, wake: wVal, weeks: editWkCount, w1: draftRoutine.w1 || {}, w2: draftRoutine.w2 || {} };
+
+  ov.innerHTML =
+    '<div style="background:var(--card);border:2px solid var(--team);border-radius:16px;padding:18px;width:100%;max-width:420px;">' +
+      '<div style="font-size:10px;color:var(--team);font-weight:900;text-transform:uppercase;">Paddock Setups</div>' +
+      '<div style="font-size:16px;font-weight:900;margin:2px 0 12px;">📤 Выложить свой режим дня</div>' +
+      '<label>Название шаблона режима</label>' +
+      '<input type="text" id="shareRtTitleInp" placeholder="Например: Универ + вечерний спортзал" style="margin-bottom:12px;">' +
+      '<button type="button" class="btn" id="confirmShareRtBtn" style="margin:0;">Опубликовать режим 🏁</button>' +
+    '</div>';
+  ov.style.display = 'flex';
+
+  document.getElementById('confirmShareRtBtn').onclick = async function() {
+    const title = document.getElementById('shareRtTitleInp').value.trim();
+    if (!title) { alert('Введи название шаблона!'); return; }
+    if (!sb) return;
+    await sb.from('paddock_templates').insert({ author_tag: pilot.tag || '@pilot', author_team: pilot.team || null, kind: 'routine', title: title, payload: snap });
+    ov.style.display = 'none';
+    alert('Твой режим опубликован в шаблонах паддока! 🏁');
+  };
+}
+
+async function openTemplatesCatalog(filterKind) {
+  const ov = getOrCreateTplOverlay();
+  ov.innerHTML =
+    '<div style="background:var(--card);border:2px solid var(--team);border-radius:16px;padding:18px;width:100%;max-width:460px;max-height:85vh;overflow-y:auto;">' +
+      '<div style="font-size:10px;color:var(--team);font-weight:900;">PADDOCK SETUPS</div>' +
+      '<div style="font-size:16px;font-weight:900;margin-bottom:12px;">📦 Шаблоны от пилотов</div>' +
+      '<div id="tplCatalogList" style="font-size:12px;color:var(--sub);">Загрузка сетапов...</div>' +
+    '</div>';
+  ov.style.display = 'flex';
+  if (!sb) return;
+
+  let query = sb.from('paddock_templates').select('*').order('created_at', { ascending: false }).limit(30);
+  if (filterKind) query = query.eq('kind', filterKind);
+  const res = await query;
+  const listBox = document.getElementById('tplCatalogList');
+  const rows = res.data || [];
+  if (rows.length === 0) { listBox.innerHTML = 'Шаблонов пока нет. Будь первым — нажми «📤 Поделиться»!'; return; }
+
+  listBox.innerHTML = '';
+  rows.forEach(function(tpl) {
+    const col = (tpl.author_team && tpl.author_team.col) ? tpl.author_team.col : 'var(--team)';
+    const isRt = tpl.kind === 'routine';
+    const desc = isRt ? ('Сон ' + tpl.payload.sleep + '–' + tpl.payload.wake) : ('Ивентов в подборке: ' + (Array.isArray(tpl.payload) ? tpl.payload.length : 1));
+    const card = document.createElement('div');
+    card.style.cssText = 'background:var(--inp);border-left:4px solid ' + col + ';border-radius:10px;padding:12px;margin-bottom:10px;';
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:10px;font-weight:800;color:' + col + ';">' + (isRt ? '⚙️ РЕЖИМ' : '🏁 ИВЕНТЫ') + '</span><span style="font-size:11px;color:var(--sub);">' + tpl.author_tag + ' • ' + (tpl.uses_count || 0) + ' исп.</span></div>' +
+      '<div style="font-size:14px;font-weight:900;color:var(--txt);margin-bottom:4px;">' + tpl.title + '</div>' +
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">' + desc + '</div>' +
+      '<button type="button" class="btn-mini use-tpl-btn" style="width:100%;background:' + col + ';">Применить себе 🏁</button>';
+
+    card.querySelector('.use-tpl-btn').onclick = async function() {
+      if (isRt) {
+        draftRoutine = JSON.parse(JSON.stringify(tpl.payload));
+        document.getElementById('rtSleepTime').value = draftRoutine.sleep || '23:30';
+        document.getElementById('rtWakeTime').value = draftRoutine.wake || '07:30';
+        editWkCount = draftRoutine.weeks || 1;
+        updateSleepCheckUI();
+        syncRoutineEditorUI();
+        showRoutineStep(2);
+        ov.style.display = 'none';
+        alert('Режим загружен в конструктор! Нажми «Утвердить расписание пилота».');
+      } else {
+        (Array.isArray(tpl.payload) ? tpl.payload : []).forEach(function(ev) {
+          const dt = ev.dt || selectedDate;
+          const dList = getDayEventsList(dt);
+          dList.push({ lvl: ev.lvl || 'gp', track: ev.track || '', title: ev.title, start: ev.start || '14:00', end: ev.end || '16:00', desc: ev.desc || '', gp: ev.gp || 10, xp: ev.xp || 50, done: false });
+          Reflect.set(calEvents, dt, dList);
+        });
+        ov.style.display = 'none';
+        await saveAll();
+        openDayPreview(selectedDate, false);
+        alert('Подборка ивентов добавлена в календарь! 🏁');
+      }
+      await sb.from('paddock_templates').update({ uses_count: (tpl.uses_count || 0) + 1 }).eq('id', tpl.id);
+    };
+    listBox.appendChild(card);
+  });
+}
+
+onTap('shareCalEventsBtn', openShareEventsModal);
+onTap('openTplCatalogCalBtn', function() { openTemplatesCatalog('events'); });
+onTap('shareRoutineTplBtn', openShareRoutineModal);
+onTap('openTplCatalogDayBtn', function() { openTemplatesCatalog('routine'); });
+
+
+
 drawTeams();
 loadSdkAndStart();
-   setInterval(updateEventCountdowns, 1000);
-   setInterval(renderF1DayTrack, 30000);
+setInterval(updateEventCountdowns, 1000);
+setInterval(renderF1DayTrack, 30000);
+
 </script>
 </body>
 </html>
