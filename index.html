@@ -1171,19 +1171,21 @@ async function fetchRealF1Drivers(forceRefresh) {
     haas: '#B6BABD', audi: '#F50537', sauber: '#F50537', cadillac: '#D4AF37'
   };
 
-     try {
-    let res = await fetch('https://jolpi.ca');
+       const JOLPI_BASE = 'https://jolpi.ca' + '/ergast/f1/';
+  try {
+    let res = await fetch(JOLPI_BASE + 'current/driverstandings.json');
     let data = await res.json();
     let stList = data && data.MRData && data.MRData.StandingsTable && data.MRData.StandingsTable.StandingsLists
       ? data.MRData.StandingsTable.StandingsLists.at(0)
       : null;
     if (!stList || !stList.DriverStandings || stList.DriverStandings.length === 0) {
-      res = await fetch('https://jolpi.ca');
+      res = await fetch(JOLPI_BASE + '2026/driverstandings.json');
       data = await res.json();
       stList = data && data.MRData && data.MRData.StandingsTable && data.MRData.StandingsTable.StandingsLists
         ? data.MRData.StandingsTable.StandingsLists.at(0)
         : null;
     }
+
     const rawDrivers = stList && stList.DriverStandings ? stList.DriverStandings : [];
     cachedF1Drivers = rawDrivers.map(function(d) {
       const cObj = d.Constructors ? d.Constructors.at(0) : null;
