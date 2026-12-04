@@ -2,7 +2,13 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f0f13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="F1 Paddock">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon.jpg">
 <title>F1 Paddock 2026</title>
 <style>
    :root {
@@ -568,16 +574,13 @@ body.light .pts-badge { background: #f4f6fa; }
     </div>
 
     <div id="stP3" class="st-pane" style="display:none;">
-      <label>Язык приложения</label>
-      <div class="seg-row">
-        <button type="button" class="seg-btn m-lang" data-l="ru">🇷🇺 Русский</button>
-        <button type="button" class="seg-btn m-lang" data-l="en">🇬🇧 English</button>
-      </div>
       <label>Тема оформления</label>
-      <div class="seg-row" style="margin-bottom:14px;">
+      <div class="seg-row" style="margin-bottom:12px;">
         <button type="button" class="seg-btn m-thm" data-t="dark">🌙 Тёмная</button>
         <button type="button" class="seg-btn m-thm" data-t="light">☀️ Светлая</button>
       </div>
+      <button type="button" class="btn-sec" id="pwaInstallBtn" style="margin-bottom:12px;border:1px solid var(--team);">📲 Установить на экран телефона</button>
+
 
       <div id="adminPanel" class="box" style="display:none;border:1px solid #ffd100;background:#1e1a18;margin-bottom:10px;">
         <div class="title" style="color:#ffd100;">⚡ RACE CONTROL (ПАНЕЛЬ РАЗРАБОТЧИКА)</div>
@@ -3102,12 +3105,7 @@ if (setOv) {
       setOv.querySelectorAll('.st-pane').forEach(function(p) { p.style.display = p.id === targetP ? 'block' : 'none'; });
     });
   });
-  setOv.querySelectorAll('.m-lang').forEach(function(b) {
-    b.addEventListener('click', function() {
-      localStorage.setItem('f1_lang', b.getAttribute('data-l'));
-      setOv.querySelectorAll('.m-lang').forEach(function(x) { x.classList.toggle('act', x === b); });
-    });
-  });
+
   setOv.querySelectorAll('.m-thm').forEach(function(b) {
     b.addEventListener('click', function() {
       const thm = b.getAttribute('data-t');
@@ -3128,11 +3126,25 @@ onTap('openSetModalBtn', function() {
   }).join('');
   document.getElementById('mSetTeam').value = pilot.team ? pilot.team.n : 'Без контракта';
   document.getElementById('mSetTag').value = pilot.tag || '';
-  const curL = localStorage.getItem('f1_lang') || 'ru';
   const curT = document.body.classList.contains('light') ? 'light' : 'dark';
-  setOv.querySelectorAll('.m-lang').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-l') === curL); });
   setOv.querySelectorAll('.m-thm').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-t') === curT); });
   setOv.style.display = 'flex';
+});
+
+let deferredPwaPrompt = null;
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+});
+
+onTap('pwaInstallBtn', async function() {
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    await deferredPwaPrompt.userChoice;
+    deferredPwaPrompt = null;
+  } else {
+    alert('Чтобы установить приложение:\n\n• На iPhone (Safari): нажми «Поделиться» (квадрат со стрелкой вверх) → «На экран «Домой»».\n• На Android (Chrome): нажми три точки в углу браузера → «Установить приложение».');
+  }
 });
 
 onTap('clsSetModBtn', function() {
@@ -3633,10 +3645,15 @@ onTap('adminViewFbBtn', async function() {
   });
 });
 
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(function() {});
+}
+
 drawTeams();
 loadSdkAndStart();
 setInterval(updateEventCountdowns, 1000);
 setInterval(renderF1DayTrack, 30000);
+
 
 </script>
 </body>
