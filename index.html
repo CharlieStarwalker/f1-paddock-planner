@@ -176,7 +176,17 @@ body.light .pts-badge { background: #f4f6fa; }
   .nav-btn.beta-nav.act { background: var(--beta-bg); border: 1px solid var(--beta); }
   .beta-box { border: 1px solid var(--beta) !important; border-top: 4px solid #ffd100 !important; background: linear-gradient(160deg, var(--card) 60%, var(--beta-bg) 140%) !important; }
   .beta-btn { width: 100%; background: #ffd100; color: #111; border: none; padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 900; text-transform: uppercase; cursor: pointer; display: block; text-align: center; text-decoration: none; }
+  @media (max-width: 819px) {
+    #dayPreviewOverlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); z-index: 90; align-items: center; justify-content: center; padding: 16px; }
+    #dayPreviewOverlay.open { display: flex; }
+    #dayPreviewOverlay #dayPreviewCard { width: 100%; max-width: 440px; margin: 0; max-height: 85vh; overflow-y: auto; }
+  }
+  @media (min-width: 820px) {
+    #dayPreviewOverlay { display: contents; }
+    #closeDpMobileBtn { display: none; }
+  }
 </style>
+
    
 </head>
 <body>
@@ -278,22 +288,29 @@ body.light .pts-badge { background: #f4f6fa; }
       <div class="cal-grid" id="calGrid"></div>
       <div style="font-size:11px;color:#9494a3;margin-top:10px;text-align:center;">Нажми на число, чтобы запланировать событие или открыть расписание</div>
     </div>
-    <div id="yearView" style="display:none;">
+        <div id="yearView" style="display:none;">
       <div class="year-grid" id="yearGrid"></div>
+      <button type="button" class="week-return-btn" id="yearJumpBtn" style="margin-top:10px;"></button>
       <div style="font-size:11px;color:#9494a3;margin-top:10px;text-align:center;">Бледные месяцы уже прошли. Нажми на месяц, чтобы открыть его.</div>
     </div>
   </div>
 
+      <div id="dayPreviewOverlay">
     <div id="dayPreviewCard" class="box" style="border-top:3px solid var(--team);">
-    <div style="font-size:11px;color:var(--team);font-weight:800;text-transform:uppercase;">ОБЗОР ДНЯ • <span id="dpModalDate"></span></div>
-    <div id="dpTopEventBox" style="display:none;background:var(--inp);border:1px solid var(--team);border-left:4px solid var(--team);border-radius:10px;padding:10px 12px;margin:8px 0 10px;"></div>
-    <div style="font-size:11px;color:var(--sub);font-weight:800;text-transform:uppercase;margin:8px 0 6px;">Предполагаемое расписание по режиму</div>
-    <div id="dpTimelineList" style="max-height:220px;overflow-y:auto;margin-bottom:12px;padding-right:2px;"></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <button type="button" class="btn" style="margin:0;padding:10px;font-size:12px;" id="dpActionEvBtn">🏁 Запланировать ивент</button>
-      <button type="button" class="btn-sec" style="margin:0;padding:10px;font-size:12px;" id="dpOpenDayBtn">📋 Перейти в этот день</button>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--team);font-weight:800;text-transform:uppercase;">
+        <span>ОБЗОР ДНЯ • <span id="dpModalDate"></span></span>
+        <button type="button" class="del-btn" id="closeDpMobileBtn">✕</button>
+      </div>
+      <div id="dpTopEventBox" style="display:none;background:var(--inp);border:1px solid var(--team);border-left:4px solid var(--team);border-radius:10px;padding:10px 12px;margin:8px 0 10px;"></div>
+      <div style="font-size:11px;color:var(--sub);font-weight:800;text-transform:uppercase;margin:8px 0 6px;">Предполагаемое расписание по режиму</div>
+      <div id="dpTimelineList" style="max-height:220px;overflow-y:auto;margin-bottom:12px;padding-right:2px;"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="btn" style="margin:0;padding:10px;font-size:12px;" id="dpActionEvBtn">🏁 Запланировать ивент</button>
+        <button type="button" class="btn-sec" style="margin:0;padding:10px;font-size:12px;" id="dpOpenDayBtn">📋 Перейти в этот день</button>
+      </div>
     </div>
   </div>
+
 
   <div class="box cal-full-span">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;flex-wrap:wrap;">
@@ -1303,22 +1320,33 @@ onTap('toggleYearBtn', function() {
   document.getElementById('yearView').style.display = isYearMode ? 'block' : 'none';
   this.textContent = isYearMode ? 'К месяцу 📅' : 'Весь год 🗓️';
   if (isYearMode) {
-    document.getElementById('calTitle').textContent = 'СЕЗОН 2026';
     renderYearView();
   } else {
     renderCalendar();
   }
 });
 
+onTap('yearJumpBtn', function() {
+  viewYear = _now.getFullYear();
+  renderYearView();
+});
+
 function renderYearView() {
   const yg = document.getElementById('yearGrid');
   if (!yg) return;
+  const curY = _now.getFullYear();
+  document.getElementById('calTitle').textContent = 'СЕЗОН ' + viewYear;
+  const jBtn = document.getElementById('yearJumpBtn');
+  if (jBtn) {
+    jBtn.textContent = '↩ Вернуться в ' + curY;
+    jBtn.style.display = viewYear === curY ? 'none' : 'block';
+  }
   yg.innerHTML = '';
   MONTHS_RU.forEach(function(mName, idx) {
     const card = document.createElement('div');
     card.className = 'month-card';
-    if (idx < CURRENT_MONTH_IDX) card.classList.add('past');
-    if (idx === CURRENT_MONTH_IDX) card.classList.add('current');
+    if (viewYear < curY || (viewYear === curY && idx < CURRENT_MONTH_IDX)) card.classList.add('past');
+    if (viewYear === curY && idx === CURRENT_MONTH_IDX) card.classList.add('current');
     card.textContent = mName;
     card.addEventListener('click', function() {
       viewMonth = idx;
@@ -1331,6 +1359,7 @@ function renderYearView() {
     yg.appendChild(card);
   });
 }
+
 
 function renderCalendar() {
   if (isYearMode) return;
@@ -1507,16 +1536,30 @@ function openDayPreview(dateStr, scrollMobile) {
   }
 
   actBtn.onclick = function() { openCreateCalEvent(dateStr, null); };
+   const dpOv = document.getElementById('dayPreviewOverlay');
   document.getElementById('dpOpenDayBtn').onclick = function() {
+    if (dpOv) dpOv.classList.remove('open');
     document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-tab') === 'tab-day'); });
     document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.toggle('act', p.id === 'tab-day'); });
     renderDayBlocks();
   };
-  if (scrollMobile && window.innerWidth < 820) {
-    const card = document.getElementById('dayPreviewCard');
-    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (scrollMobile && window.innerWidth < 820 && dpOv) {
+    dpOv.classList.add('open');
   }
 }
+
+onTap('closeDpMobileBtn', function() {
+  const dpOv = document.getElementById('dayPreviewOverlay');
+  if (dpOv) dpOv.classList.remove('open');
+});
+
+const dpOvEl = document.getElementById('dayPreviewOverlay');
+if (dpOvEl) {
+  dpOvEl.addEventListener('click', function(e) {
+    if (e.target === dpOvEl) dpOvEl.classList.remove('open');
+  });
+}
+
 
 function openCreateCalEvent(dateStr, editIdx) {
   document.getElementById('evModalDateLbl').textContent = formatRuDate(dateStr);
@@ -2862,9 +2905,8 @@ function renderF1DayTrack() {
   list.appendChild(line);
 }
 
-
-onTap('prevM', function() { if (isYearMode) return; viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); });
-onTap('nextM', function() { if (isYearMode) return; viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); });
+onTap('prevM', function() { if (isYearMode) { viewYear--; renderYearView(); return; } viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); });
+onTap('nextM', function() { if (isYearMode) { viewYear++; renderYearView(); return; } viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); });
 onTap('addBlockBtn', function() { document.getElementById('newBlockForm').style.display = 'block'; });
 onTap('cancelBlockBtn', function() { document.getElementById('newBlockForm').style.display = 'none'; });
 
