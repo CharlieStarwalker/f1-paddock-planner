@@ -10,11 +10,21 @@
     --txt: #fff; --sub: #9494a3; --brd: #2b2b36; --nav: #14141a;
     --banner: linear-gradient(135deg, #1b1b24 65%, var(--team) 190%);
   }
+  :root { --beta: #ffd100; --beta-bg: rgba(255, 209, 0, 0.08); }
   body.light {
     --bg: #f0f2f6; --card: #ffffff; --inp: #e4e7ee;
     --txt: #14141c; --sub: #5c6070; --brd: #d0d4e0; --nav: #ffffff;
     --banner: linear-gradient(135deg, #ffffff 65%, var(--team) 210%);
+    --beta: #c98a00; --beta-bg: #fff9db;
   }
+  .nav-btn.beta-nav { color: var(--beta); }
+  .nav-btn.beta-nav.act { background: var(--beta-bg); border: 1px solid var(--beta); }
+  .beta-box { border: 1px solid var(--beta); border-top: 4px solid #ffd100; background: linear-gradient(160deg, var(--card) 60%, var(--beta-bg) 140%); }
+  .beta-btn { width: 100%; background: #ffd100; color: #111; border: none; padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 900; text-transform: uppercase; cursor: pointer; display: block; text-align: center; text-decoration: none; }
+  @media (min-width: 820px) {
+    #tab-dev.act { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
   body { background: var(--bg); color: var(--txt); padding: 14px; max-width: 500px; margin: 0 auto; padding-bottom: 40px; transition: background 0.2s, color 0.2s; }
 
@@ -186,9 +196,11 @@ body.light .pts-badge { background: #f4f6fa; }
    <nav class="bottom-nav" id="bottomNav">
 <button type="button" class="nav-btn act" data-tab="tab-cal"><span class="ico">📅</span>Календарь</button>
   <button type="button" class="nav-btn" data-tab="tab-day"><span class="ico">📋</span>Мой день</button>
-  <button type="button" class="nav-btn" data-tab="tab-lb"><span class="ico">🏆</span>Рейтинг</button>
+    <button type="button" class="nav-btn" data-tab="tab-lb"><span class="ico">🏆</span>Рейтинг</button>
   <button type="button" class="nav-btn" data-tab="tab-prof"><span class="ico">👤</span>Профиль</button>
+  <button type="button" class="nav-btn beta-nav" data-tab="tab-dev"><span class="ico">📡</span>Бета</button>
 </nav>
+
 
 <div id="devPreviewBar" class="dev-preview-bar">
   <span>👁️ РЕЖИМ ПРЕДПРОСМОТРА НОВИЧКА</span>
@@ -483,10 +495,58 @@ body.light .pts-badge { background: #f4f6fa; }
         <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetPts">Сбросить PTS в 0</button>
         <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetXp">Сбросить XP в 0</button>
       </div>
-      <button type="button" class="btn-mini" style="width:100%;background:#2b2b3b;border:1px solid #ffd100;color:#ffd100;" id="adminPreviewNewBtn">👁️ Предпросмотр новичка (всё с нуля)</button>
+            <button type="button" class="btn-mini" style="width:100%;background:#2b2b3b;border:1px solid #ffd100;color:#ffd100;margin-bottom:8px;" id="adminPreviewNewBtn">👁️ Предпросмотр новичка (всё с нуля)</button>
+      <button type="button" class="btn-mini" style="width:100%;background:#ffd100;color:#111;" id="adminViewFbBtn">📬 Посмотреть идеи и баги пилотов</button>
     </div>
 
+
   <button type="button" class="btn-sec" id="btnLogout" style="grid-column: 1 / -1;">Выйти из аккаунта</button>
+</div>
+
+<div id="tab-dev" class="tab-pane">
+  <div class="box beta-box">
+    <div class="title" style="color:var(--beta);">📡 Связь с командой разработки</div>
+    <p style="font-size:13px;color:var(--sub);line-height:1.45;margin-bottom:12px;">Ты участвуешь в закрытом бета-тесте <b>F1 Paddock 2026 (v0.1)</b>. Следи за апдейтами и общайся с авторами:</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <a href="https://t.me/RacingPlaner" target="_blank" style="text-decoration:none;background:var(--inp);border:1px solid var(--brd);color:var(--txt);padding:10px;border-radius:10px;text-align:center;font-size:12px;font-weight:800;">✈️ Telegram-канал</a>
+      <a href="https://t.me/+tZmZg1hhifwxNTY6" target="_blank" style="text-decoration:none;background:var(--inp);border:1px solid var(--brd);color:var(--txt);padding:10px;border-radius:10px;text-align:center;font-size:12px;font-weight:800;">💬 Чат пилотов</a>
+    </div>
+  </div>
+
+    <div class="box beta-box">
+    <div class="title" style="color:var(--beta);">💛 Поддержать проект</div>
+    <p style="font-size:13px;color:var(--sub);line-height:1.45;margin-bottom:10px;">Проект развивается силами двух энтузиастов без рекламы. Твоя поддержка идёт на серверы и новые фичи!</p>
+    <a href="https://tips.tips/000495029" target="_blank" id="betaDonateBtn" class="beta-btn">☕ Заправить болид разработчиков</a>
+    <div style="margin-top:12px;text-align:center;">
+      <div style="display:inline-block;background:#fff;padding:8px;border-radius:12px;border:2px solid #ffd100;">
+        <img src="https://qrserver.com" alt="QR для доната" style="width:130px;height:130px;display:block;">
+      </div>
+      <div style="font-size:11px;color:var(--sub);margin-top:5px;">Наведи камеру телефона для быстрого перевода по СБП</div>
+    </div>
+  </div>
+
+
+  <div class="box beta-box">
+    <div class="title" style="color:var(--beta);">🚀 В следующем обновлении (v0.2)</div>
+    <div style="font-size:12px;line-height:1.7;color:var(--txt);">
+      • 📸 Своё фото на Суперлицензию FIA<br>
+      • 📱 Установка на экран телефона как приложение (PWA)<br>
+      • 🏆 Кубок конструкторов для команд друзей<br>
+      • 🌐 Переключатель языка интерфейса RU / EN
+    </div>
+  </div>
+
+  <div class="box beta-box">
+    <div class="title" style="color:var(--beta);">📬 Коробка идей и багов</div>
+    <div class="seg-row" style="margin-bottom:8px;">
+      <button type="button" class="seg-btn fb-kind act" data-k="💡 Идея">💡 Идея / фича</button>
+      <button type="button" class="seg-btn fb-kind" data-k="🐞 Баг">🐞 Нашёл баг</button>
+    </div>
+    <textarea id="fbTextInp" rows="3" placeholder="Опиши свою идею или проблему..." style="margin-bottom:10px;"></textarea>
+    <button type="button" class="beta-btn" id="sendFbBtn">Отправить в боксы разработки 📨</button>
+  </div>
+</div>
+
 </div>
 
 
@@ -3087,7 +3147,7 @@ async function openTemplatesCatalog(filterKind) {
   ov.style.display = 'flex';
   if (!sb) return;
 
-  let query = sb.from('paddock_templates').select('*').order('created_at', { ascending: false }).limit(30);
+    let query = sb.from('paddock_templates').select('*').neq('kind', 'feedback').order('created_at', { ascending: false }).limit(30);
   if (filterKind) query = query.eq('kind', filterKind);
   const res = await query;
   const listBox = document.getElementById('tplCatalogList');
@@ -3141,7 +3201,63 @@ onTap('openTplCatalogCalBtn', function() { openTemplatesCatalog('events'); });
 onTap('shareRoutineTplBtn', openShareRoutineModal);
 onTap('openTplCatalogDayBtn', function() { openTemplatesCatalog('routine'); });
 
+let activeFbKind = '💡 Идея';
+document.querySelectorAll('.fb-kind').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    document.querySelectorAll('.fb-kind').forEach(function(b) { b.classList.remove('act'); });
+    btn.classList.add('act');
+    activeFbKind = btn.getAttribute('data-k');
+  });
+});
 
+onTap('betaDonateBtn', function(e) {
+  e.preventDefault();
+  window.open('https://tips.tips', '_blank');
+});
+
+onTap('sendFbBtn', async function() {
+  const inp = document.getElementById('fbTextInp');
+  const txt = inp ? inp.value.trim() : '';
+  if (!txt) { alert('Напиши сообщение!'); return; }
+  if (!sb) return;
+  await sb.from('paddock_templates').insert({
+    author_tag: pilot.tag || '@pilot',
+    author_team: pilot.team || null,
+    kind: 'feedback',
+    title: activeFbKind,
+    payload: { text: txt, date: new Date().toLocaleString('ru-RU') }
+  });
+  inp.value = '';
+  alert('Спасибо! Сообщение доставлено команде разработки 🏁');
+});
+
+onTap('adminViewFbBtn', async function() {
+  const ov = getOrCreateTplOverlay();
+  ov.innerHTML =
+    '<div style="background:var(--card);border:2px solid #ffd100;border-radius:16px;padding:18px;width:100%;max-width:460px;max-height:85vh;overflow-y:auto;">' +
+      '<div style="font-size:10px;color:var(--beta);font-weight:900;">RACE CONTROL • FEEDBACK</div>' +
+      '<div style="font-size:16px;font-weight:900;margin-bottom:12px;">📬 Идеи и баги от пилотов</div>' +
+      '<div id="adminFbList" style="font-size:12px;color:var(--sub);">Загрузка сообщений...</div>' +
+    '</div>';
+  ov.style.display = 'flex';
+  if (!sb) return;
+  const res = await sb.from('paddock_templates').select('*').eq('kind', 'feedback').order('created_at', { ascending: false }).limit(50);
+  const box = document.getElementById('adminFbList');
+  const rows = res.data || [];
+  if (rows.length === 0) { box.textContent = 'Сообщений пока нет.'; return; }
+  box.innerHTML = '';
+  rows.forEach(function(r) {
+    const col = (r.author_team && r.author_team.col) ? r.author_team.col : '#ffd100';
+    const dTxt = (r.payload && r.payload.date) ? r.payload.date : '';
+    const mTxt = (r.payload && r.payload.text) ? r.payload.text : '';
+    const card = document.createElement('div');
+    card.style.cssText = 'background:var(--inp);border-left:4px solid ' + col + ';border-radius:10px;padding:10px 12px;margin-bottom:8px;';
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:4px;"><b style="color:var(--beta);">' + r.title + '</b><span style="color:var(--sub);">' + r.author_tag + ' • ' + dTxt + '</span></div>' +
+      '<div style="font-size:13px;color:var(--txt);line-height:1.4;white-space:pre-wrap;">' + mTxt + '</div>';
+    box.appendChild(card);
+  });
+});
 
 drawTeams();
 loadSdkAndStart();
