@@ -479,51 +479,20 @@ body.light .pts-badge { background: #f4f6fa; }
     </div>
   </div>
 
-
   <div id="tab-prof" class="tab-pane">
+    <div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <div class="title" style="margin:0;">👤 Личное дело пилота</div>
+      <button type="button" id="openSetModalBtn" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);">⚙️ Настройки</button>
+    </div>
+
     <div id="fiaLicenceCard" class="box" style="padding:0;overflow:hidden;border-radius:16px;border:2px solid var(--team);box-shadow:0 10px 28px rgba(0,0,0,0.35);max-width:450px;width:100%;"></div>
 
-           <div class="box">
+    <div class="box">
       <div class="title">🏎️ Моя команда</div>
       <div id="friendsListBox"></div>
     </div>
+  </div>
 
-    <div id="mgrProfSettingsBox" class="box" style="grid-column: 1 / -1;"></div>
-
-      <div id="adminPanel" class="box" style="display:none;grid-column:1 / -1;border:1px solid #ffd100;background:#1e1a18;">
-
-
-      <div class="title" style="color:#ffd100;">⚡ RACE CONTROL (ПАНЕЛЬ РАЗРАБОТЧИКА)</div>
-      <label>Быстро сменить свою команду (для теста):</label>
-      <select id="adminTeamSel" style="margin-bottom:12px;"></select>
-
-      <label style="color:#ffd100;">Выбор пилота для управления балансом:</label>
-      <select id="adminUserSel" style="margin-bottom:10px;"></select>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-        <div>
-          <label>Сколько PTS:</label>
-          <input type="number" id="adminPtsVal" value="25" style="padding:8px;margin-bottom:6px;">
-          <button type="button" class="btn-mini" style="width:100%;" id="adminPlusPts">Выдать PTS</button>
-        </div>
-        <div>
-          <label>Сколько XP:</label>
-          <input type="number" id="adminXpVal" value="50" style="padding:8px;margin-bottom:6px;">
-          <button type="button" class="btn-mini" style="width:100%;background:#b8860b;" id="adminPlusXp">Выдать XP</button>
-        </div>
-      </div>
-
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-        <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetPts">Сбросить PTS в 0</button>
-        <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetXp">Сбросить XP в 0</button>
-      </div>
-            <button type="button" class="btn-mini" style="width:100%;background:#2b2b3b;border:1px solid #ffd100;color:#ffd100;margin-bottom:8px;" id="adminPreviewNewBtn">👁️ Предпросмотр новичка (всё с нуля)</button>
-      <button type="button" class="btn-mini" style="width:100%;background:#ffd100;color:#111;" id="adminViewFbBtn">📬 Посмотреть идеи и баги пилотов</button>
-    </div>
-
-
-  <button type="button" class="btn-sec" id="btnLogout" style="grid-column: 1 / -1;">Выйти из аккаунта</button>
-</div>
 
 <div id="tab-dev" class="tab-pane">
   <div class="box beta-box">
@@ -567,7 +536,82 @@ body.light .pts-badge { background: #f4f6fa; }
 
 </div>
 
+<div class="modal" id="settingsModalOv" style="z-index:110;">
+  <div style="background:var(--card);border:1px solid var(--brd);border-top:4px solid var(--team);border-radius:18px;padding:18px;width:100%;max-width:440px;max-height:86vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <div class="title" style="margin:0;color:var(--txt);">⚙️ Настройки паддока</div>
+      <button type="button" id="clsSetModBtn" class="del-btn">✕</button>
+    </div>
+
+    <div style="display:flex;background:var(--inp);border:1px solid var(--brd);border-radius:10px;padding:3px;gap:4px;margin-bottom:14px;">
+      <button type="button" class="seg-btn st-tab act" data-p="stP1" style="border:none;">🪪 Пилот</button>
+      <button type="button" class="seg-btn st-tab" data-p="stP2" style="border:none;">🎧 Менеджер</button>
+      <button type="button" class="seg-btn st-tab" data-p="stP3" style="border:none;">🌐 Система</button>
+    </div>
+
+    <div id="stP1" class="st-pane">
+      <div class="row">
+        <div><label>Имя пилота</label><input type="text" id="mSetName"></div>
+        <div><label>Номер</label><input type="text" id="mSetNum" maxlength="2" oninput="this.value=this.value.replace(/\D/g,'')"></div>
+      </div>
+      <div style="margin-bottom:10px;"><label>Страна выступления</label><select id="mSetCnt"></select></div>
+      <div class="row" style="margin-bottom:6px;">
+        <div><label>Команда 🔒</label><input type="text" id="mSetTeam" disabled style="opacity:0.55;"></div>
+        <div><label>Тег пилота 🔒</label><input type="text" id="mSetTag" disabled style="opacity:0.55;"></div>
+      </div>
+      <div style="font-size:11px;color:var(--sub);margin-bottom:12px;line-height:1.35;">🔒 Команда и @тег закреплены подписанным контрактом на сезон 2026.</div>
+      <button type="button" class="btn" id="mSavePilotBtn">Сохранить карточку ✓</button>
+    </div>
+
+    <div id="stP2" class="st-pane" style="display:none;">
+      <div id="mgrProfSettingsBox"></div>
+    </div>
+
+    <div id="stP3" class="st-pane" style="display:none;">
+      <label>Язык приложения</label>
+      <div class="seg-row">
+        <button type="button" class="seg-btn m-lang" data-l="ru">🇷🇺 Русский</button>
+        <button type="button" class="seg-btn m-lang" data-l="en">🇬🇧 English</button>
+      </div>
+      <label>Тема оформления</label>
+      <div class="seg-row" style="margin-bottom:14px;">
+        <button type="button" class="seg-btn m-thm" data-t="dark">🌙 Тёмная</button>
+        <button type="button" class="seg-btn m-thm" data-t="light">☀️ Светлая</button>
+      </div>
+
+      <div id="adminPanel" class="box" style="display:none;border:1px solid #ffd100;background:#1e1a18;margin-bottom:10px;">
+        <div class="title" style="color:#ffd100;">⚡ RACE CONTROL (ПАНЕЛЬ РАЗРАБОТЧИКА)</div>
+        <label>Быстро сменить свою команду (для теста):</label>
+        <select id="adminTeamSel" style="margin-bottom:12px;"></select>
+        <label style="color:#ffd100;">Выбор пилота для управления балансом:</label>
+        <select id="adminUserSel" style="margin-bottom:10px;"></select>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <div>
+            <label>Сколько PTS:</label>
+            <input type="number" id="adminPtsVal" value="25" style="padding:8px;margin-bottom:6px;">
+            <button type="button" class="btn-mini" style="width:100%;" id="adminPlusPts">Выдать PTS</button>
+          </div>
+          <div>
+            <label>Сколько XP:</label>
+            <input type="number" id="adminXpVal" value="50" style="padding:8px;margin-bottom:6px;">
+            <button type="button" class="btn-mini" style="width:100%;background:#b8860b;" id="adminPlusXp">Выдать XP</button>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetPts">Сбросить PTS в 0</button>
+          <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetXp">Сбросить XP в 0</button>
+        </div>
+        <button type="button" class="btn-mini" style="width:100%;background:#2b2b3b;border:1px solid #ffd100;color:#ffd100;margin-bottom:8px;" id="adminPreviewNewBtn">👁️ Предпросмотр новичка (всё с нуля)</button>
+        <button type="button" class="btn-mini" style="width:100%;background:#ffd100;color:#111;" id="adminViewFbBtn">📬 Посмотреть идеи и баги пилотов</button>
+      </div>
+
+      <button type="button" class="btn-danger" id="btnLogout">Выйти из аккаунта</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="mod">
+
   <div class="m-box" id="mBox">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;"><div class="t-logo" id="mLogo" style="margin:0;"></div><div><div id="mTitle" style="font-weight:900;font-size:17px;"></div><div id="mBase" style="font-size:12px;color:#9494a3;"></div></div></div>
     <p id="mDesc" style="font-size:14px;color:#ddd;line-height:1.4;margin-bottom:16px;"></p>
@@ -1174,14 +1218,8 @@ async function fetchRealF1Drivers(forceRefresh) {
     aston_martin: '#229971', alpine: '#FF87BC', williams: '#64C4FF', rb: '#6692FF',
     haas: '#B6BABD', audi: '#F50537', sauber: '#F50537', cadillac: '#D4AF37'
   };
-  const F1_RU_NAMES = {
-    VER: 'Макс Ферстаппен', LEC: 'Шарль Леклер', HAM: 'Льюис Хэмилтон', NOR: 'Ландо Норрис',
-    PIA: 'Оскар Пиастри', RUS: 'Джордж Расселл', ANT: 'Кими Антонелли', HAD: 'Изак Хаджар',
-    ALO: 'Фернандо Алонсо', STR: 'Лэнс Стролл', GAS: 'Пьер Гасли', COL: 'Франко Колапинто',
-    SAI: 'Карлос Сайнс', ALB: 'Алекс Албон', LAW: 'Лиам Лоусон', LIN: 'Арвид Линдблад',
-    OCO: 'Эстебан Окон', BEA: 'Оливер Берман', HUL: 'Нико Хюлькенберг', BOR: 'Габриэль Бортолето',
-    PER: 'Серхио Перес', BOT: 'Валттери Боттас'
-  };
+    // Словарь имён перенесён выше renderLeaderboardView
+
 
 
          const JOLPI_BASE = 'https://api.' + 'jolpi.ca/ergast/f1/';
@@ -1251,9 +1289,16 @@ async function fetchRealF1Drivers(forceRefresh) {
   return cachedF1Drivers;
 }
 
+const F1_RU_NAMES = {
+  VER: 'Макс Ферстаппен', LEC: 'Шарль Леклер', HAM: 'Льюис Хэмилтон', NOR: 'Ландо Норрис',
+  PIA: 'Оскар Пиастри', RUS: 'Джордж Расселл', ANT: 'Кими Антонелли', HAD: 'Изак Хаджар',
+  ALO: 'Фернандо Алонсо', STR: 'Лэнс Стролл', GAS: 'Пьер Гасли', COL: 'Франко Колапинто',
+  SAI: 'Карлос Сайнс', ALB: 'Алекс Албон', LAW: 'Лиам Лоусон', LIN: 'Арвид Линдблад',
+  OCO: 'Эстебан Окон', BEA: 'Оливер Берман', HUL: 'Нико Хюлькенберг', BOR: 'Габриэль Бортолето',
+  PER: 'Серхио Перес', BOT: 'Валттери Боттас'
+};
 
 async function renderLeaderboardView(forceF1) {
-
     
   const box = document.getElementById('leaderboardList');
   const searchWrap = document.getElementById('lbSearchWrap');
@@ -1388,8 +1433,6 @@ onTap('refreshLbBtn', function() {
   renderLeaderboardView(true);
 });
 
-
-onTap('refreshLbBtn', loadLeaderboard);
 
 onTap('toggleYearBtn', function() {
   isYearMode = !isYearMode;
@@ -3046,6 +3089,71 @@ onTap('btnLogout', async function() {
   if (sb) await sb.auth.signOut();
   location.reload();
 });
+
+const setOv = document.getElementById('settingsModalOv');
+if (setOv) {
+  setOv.addEventListener('click', function(e) {
+    if (e.target === setOv) setOv.style.display = 'none';
+  });
+  setOv.querySelectorAll('.st-tab').forEach(function(b) {
+    b.addEventListener('click', function() {
+      setOv.querySelectorAll('.st-tab').forEach(function(x) { x.classList.toggle('act', x === b); });
+      const targetP = b.getAttribute('data-p');
+      setOv.querySelectorAll('.st-pane').forEach(function(p) { p.style.display = p.id === targetP ? 'block' : 'none'; });
+    });
+  });
+  setOv.querySelectorAll('.m-lang').forEach(function(b) {
+    b.addEventListener('click', function() {
+      localStorage.setItem('f1_lang', b.getAttribute('data-l'));
+      setOv.querySelectorAll('.m-lang').forEach(function(x) { x.classList.toggle('act', x === b); });
+    });
+  });
+  setOv.querySelectorAll('.m-thm').forEach(function(b) {
+    b.addEventListener('click', function() {
+      const thm = b.getAttribute('data-t');
+      localStorage.setItem('f1_theme', thm);
+      applyTheme(thm);
+      setOv.querySelectorAll('.m-thm').forEach(function(x) { x.classList.toggle('act', x === b); });
+    });
+  });
+}
+
+onTap('openSetModalBtn', function() {
+  if (!setOv) return;
+  document.getElementById('mSetName').value = pilot.name || '';
+  document.getElementById('mSetNum').value = pilot.num || '16';
+  const cSel = document.getElementById('mSetCnt');
+  cSel.innerHTML = F1_COUNTRIES.map(function(c) {
+    return '<option value="' + c + '"' + (c === pilot.cnt ? ' selected' : '') + '>' + c + '</option>';
+  }).join('');
+  document.getElementById('mSetTeam').value = pilot.team ? pilot.team.n : 'Без контракта';
+  document.getElementById('mSetTag').value = pilot.tag || '';
+  const curL = localStorage.getItem('f1_lang') || 'ru';
+  const curT = document.body.classList.contains('light') ? 'light' : 'dark';
+  setOv.querySelectorAll('.m-lang').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-l') === curL); });
+  setOv.querySelectorAll('.m-thm').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-t') === curT); });
+  setOv.style.display = 'flex';
+});
+
+onTap('clsSetModBtn', function() {
+  if (setOv) setOv.style.display = 'none';
+});
+
+onTap('mSavePilotBtn', async function() {
+  const nm = document.getElementById('mSetName').value.trim();
+  if (!nm) { alert('Введи имя пилота!'); return; }
+  pilot.name = nm;
+  pilot.num = document.getElementById('mSetNum').value || '16';
+  pilot.cnt = document.getElementById('mSetCnt').value;
+  document.getElementById('dName').textContent = pilot.name + ' #' + pilot.num;
+  document.getElementById('dTag').textContent = pilot.tag + ' • ' + pilot.cnt;
+  updateProfileCard();
+  if (authUser && sb && !window._savedPilotBackup) {
+    await sb.from('pilots').update({ name: pilot.name, num: pilot.num, country: pilot.cnt }).eq('id', authUser.id);
+  }
+  alert('Карточка пилота обновлена! 🏁');
+});
+
 const DEV_EMAIL = 'camui.kana@yandex.ru';
 
 function checkAdminAccess() {
