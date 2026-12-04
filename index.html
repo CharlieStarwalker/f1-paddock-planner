@@ -319,11 +319,12 @@ body.light .pts-badge { background: #f4f6fa; }
         <button type="button" class="seg-btn act" id="rtTabSchedBtn">📅 Регулярные дела</button>
       </div>
 
-
-      <div id="rtStep0Wrap">
+            <div id="rtStep0Wrap">
         <div id="mgrMsgStep0"></div>
+        <div id="step0MgrPicker"></div>
         <button type="button" class="btn" id="rtGoStep1Btn">Окей, погнали 🏁</button>
       </div>
+
 
       <div id="rtStep1Wrap" style="display:none;">
         <div id="mgrMsgStep1"></div>
@@ -452,12 +453,15 @@ body.light .pts-badge { background: #f4f6fa; }
   <div id="tab-prof" class="tab-pane">
     <div id="fiaLicenceCard" class="box" style="padding:0;overflow:hidden;border-radius:16px;border:2px solid var(--team);box-shadow:0 10px 28px rgba(0,0,0,0.35);max-width:450px;width:100%;"></div>
 
-        <div class="box">
+           <div class="box">
       <div class="title">🏎️ Моя команда</div>
       <div id="friendsListBox"></div>
     </div>
 
+    <div id="mgrProfSettingsBox" class="box" style="grid-column: 1 / -1;"></div>
+
       <div id="adminPanel" class="box" style="display:none;grid-column:1 / -1;border:1px solid #ffd100;background:#1e1a18;">
+
 
       <div class="title" style="color:#ffd100;">⚡ RACE CONTROL (ПАНЕЛЬ РАЗРАБОТЧИКА)</div>
       <label>Быстро сменить свою команду (для теста):</label>
@@ -483,7 +487,7 @@ body.light .pts-badge { background: #f4f6fa; }
         <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetPts">Сбросить PTS в 0</button>
         <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetXp">Сбросить XP в 0</button>
       </div>
-      <button type="button" class="btn-mini" style="width:100%;background:#2b2b3b;border:1px solid #ffd100;color:#ffd100;" id="adminPreviewNewBtn">👁️ Предпросмотр регистрации (s1–s3)</button>
+      <button type="button" class="btn-mini" style="width:100%;background:#2b2b3b;border:1px solid #ffd100;color:#ffd100;" id="adminPreviewNewBtn">👁️ Предпросмотр новичка (всё с нуля)</button>
     </div>
 
   <button type="button" class="btn-sec" id="btnLogout" style="grid-column: 1 / -1;">Выйти из аккаунта</button>
@@ -730,8 +734,13 @@ onTap('btnFin', async function() {
   if (!rawTag.startsWith('@')) rawTag = '@' + rawTag;
   pilot.tag = rawTag;
 
-   if (window._savedPilotBackup) { alert('В режиме предпросмотра контракт не сохраняется в базу!'); return; }
+  if (window._savedPilotBackup) {
+    st.textContent = '';
+    openPlanner();
+    return;
+  }
   st.textContent = 'Регистрация контракта в FIA...';
+
   const res = await sb.from('pilots').insert({
     id: authUser.id,
     tag: pilot.tag,
@@ -823,7 +832,9 @@ async function saveAll() {
   renderCalendar();
   renderWeekSummary();
   renderDayBlocks();
+  if (window._savedPilotBackup) return;
   if (authUser && sb) {
+
     await sb.from('pilots').update({
       pts: pilot.pts,
       cal_events: calEvents,
@@ -1465,27 +1476,83 @@ function getSleepDurationMin(sleepStr, wakeStr) {
 
 const MANAGER_STYLES = {
   standard: {
-    step0: 'Добро пожаловать в команду, {tag}! Я ваш менеджер и с сегодняшнего дня мы составим план, который поможет вам достичь побед в новом сезоне!',
-    step1: 'Для начала установите фиксированное время сна. Отдых – неотъемлемая составляющая любой серьёзной работы на пути к цели. От него будет зависит то, как строится ваше дальнейшее расписание.',
-    sleepUnder4: 'Я просто не смогу выпустить вас на трассу в таком состоянии!',
-    sleep4to6: 'Должен вас предупредить, что это небезопасно для здоровья и нарушает регламент. Нам стоит поработать над распорядком, если вы хотите остаться в команде.',
-    sleep6to7: 'Неплохо! Регламент почти соблюдён, но нам ещё будет над чем поработать.',
-    sleep7Plus: 'Вижу, вы настроены серьёзно и ответственно подходите к соблюдению регламента. Чувствую, вас ждёт успешная карьера!',
-     step2: 'лютик придумай шаг 2',
-    oversleepAsk: 'лютик напиши реакцию менеджера когда пилот проспал дольше нормы но никуда не опоздал',
-    alarm3Days: 'лютик напиши тревогу мигалки когда пилот спит меньше нормы 3 дня подряд',
-    adaptLateTask: 'лютик напиши ругань менеджера когда пилот проспал дело и его нужно перенести на свободное окно',
-    adaptNoSlotsToday: 'лютик напиши фразу менеджера когда сегодня до отбоя свободных окон уже нет и он предлагает перенести на завтра'
+    label: '💼 Профессиональный',
+    m: {
+      step0: 'Добро пожаловать в команду, {name}! Я ваш менеджер и с сегодняшнего дня мы составим план, который поможет вам достичь побед в новом сезоне!',
+      step1: 'Для начала установите фиксированное время сна. Отдых – неотъемлемая составляющая любой серьёзной работы на пути к цели. От него будет зависеть то, как строится ваше дальнейшее расписание.',
+      sleepUnder4: 'Я просто не смогу выпустить вас на трассу в таком состоянии!',
+      sleep4to6: 'Должен вас предупредить, что это небезопасно для здоровья и нарушает регламент. Нам стоит поработать над распорядком, если вы хотите остаться в команде.',
+      sleep6to7: 'Неплохо! Регламент почти соблюдён, но нам ещё будет над чем поработать.',
+      sleep7Plus: 'Вижу, вы настроены серьёзно и ответственно подходите к соблюдению регламента. Чувствую, вас ждёт успешная карьера!',
+      step2: 'Настало время составить расписание, которое поможет вам на пути к титулу! Можете выбрать единый план, или составить отдельные для двух чередующихся недель. Не забывайте вносить данные о времени пробуждения.',
+      planDone: 'План составлен! В случае непредвиденных обстоятельств я могу помочь с его изменением.',
+      oversleepAsk: 'О, вижу вы проснулись! Учитывая, что важных планов на утро не было, могу только поздравить вас с прекрасным здоровым сном.',
+      alarm3Days: 'Я искренне обеспокоен вашим режимом сна. Должен предупредить, что такой график может серьёзно сказаться на вашем здоровье и успехах по ходу гоночного сезона!',
+      alarm7Days: 'Вы подвергаете опасности себя и команду! Я бы настоятельно рекомендовал вам изменить расписание и, если это возможно, передвинуть часть событий. Здоровый сон важнее для здоровья чем занятия спортом и режим питания.',
+      adaptLateTask: 'лютик напиши ругань официального менеджера (М) когда пилот проспал дело и его нужно перенести на свободное окно',
+      adaptNoSlotsToday: 'лютик напиши фразу официального менеджера (М) когда сегодня до отбоя свободных окон уже нет и он предлагает перенести на завтра'
+    },
+    f: {
+      step0: 'Добро пожаловать в команду, {name}! Я ваш менеджер и с сегодняшнего дня мы составим план, который поможет вам достичь побед в новом сезоне!',
+      step1: 'Для начала установите фиксированное время сна. Отдых – неотъемлемая составляющая любой серьёзной работы на пути к цели. От него будет зависеть то, как строится ваше дальнейшее расписание.',
+      sleepUnder4: 'Я просто не смогу выпустить вас на трассу в таком состоянии!',
+      sleep4to6: 'Должна вас предупредить, что это небезопасно для здоровья и нарушает регламент. Нам стоит поработать над распорядком, если вы хотите остаться в команде.',
+      sleep6to7: 'Неплохо! Регламент почти соблюдён, но нам ещё будет над чем поработать.',
+      sleep7Plus: 'Вижу, вы настроены серьёзно и ответственно подходите к соблюдению регламента. Чувствую, вас ждёт успешная карьера!',
+      step2: 'Настало время составить расписание, которое поможет вам на пути к титулу! Можете выбрать единый план, или составить отдельные для двух чередующихся недель. Не забывайте вносить данные о времени пробуждения.',
+      planDone: 'План составлен! В случае непредвиденных обстоятельств я могу помочь с его изменением.',
+      oversleepAsk: 'О, вижу вы проснулись! Учитывая, что важных планов на утро не было, могу только поздравить вас с прекрасным здоровым сном.',
+      alarm3Days: 'Я искренне обеспокоена вашим режимом сна. Должна предупредить, что такой график может серьёзно сказаться на вашем здоровье и успехах по ходу гоночного сезона!',
+      alarm7Days: 'Вы подвергаете опасности себя и команду! Я бы настоятельно рекомендовала вам изменить расписание и, если это возможно, передвинуть часть событий. Здоровый сон важнее для здоровья чем занятия спортом и режим питания.',
+      adaptLateTask: 'лютик напиши ругань официального менеджера (Ж) когда пилот проспал дело и его нужно перенести на свободное окно',
+      adaptNoSlotsToday: 'лютик напиши фразу официального менеджера (Ж) когда сегодня до отбоя свободных окон уже нет и он предлагает перенести на завтра'
+    }
   }
 };
 
-
-function getMgrMsg(key) {
-  const dict = MANAGER_STYLES.standard;
-  const raw = Reflect.get(dict, key) || '';
-  return raw.replace('{tag}', pilot.tag || pilot.name || 'Пилот');
+function makeMgrStubs(roleName, gLabel) {
+  return {
+    step0: 'лютик придумай приветствие «' + roleName + '» (' + gLabel + ') для {name}',
+    step1: 'лютик придумай шаг 1 про сон от «' + roleName + '» (' + gLabel + ')',
+    sleepUnder4: 'лютик придумай реакцию <4ч от «' + roleName + '» (' + gLabel + ')',
+    sleep4to6: 'лютик придумай реакцию 4-6ч от «' + roleName + '» (' + gLabel + ')',
+    sleep6to7: 'лютик придумай реакцию 6-7ч от «' + roleName + '» (' + gLabel + ')',
+    sleep7Plus: 'лютик придумай реакцию 7+ч от «' + roleName + '» (' + gLabel + ')',
+    step2: 'лютик придумай шаг 2 про расписание от «' + roleName + '» (' + gLabel + ')',
+    planDone: 'лютик придумай фразу «план составлен» от «' + roleName + '» (' + gLabel + ')',
+    oversleepAsk: 'лютик напиши реакцию «' + roleName + '» (' + gLabel + ') когда пилот проспал но никуда не опоздал',
+    alarm3Days: 'лютик напиши тревогу 3 дня недосыпа от «' + roleName + '» (' + gLabel + ')',
+    alarm7Days: 'лютик напиши перегрев 7 дней недосыпа от «' + roleName + '» (' + gLabel + ')',
+    adaptLateTask: 'лютик напиши перенос проспанного дела от «' + roleName + '» (' + gLabel + ')',
+    adaptNoSlotsToday: 'лютик напиши перенос на завтра от «' + roleName + '» (' + gLabel + ')'
+  };
 }
 
+Reflect.set(MANAGER_STYLES, 'bro', {
+  label: '🤙 Свой парень',
+  m: makeMgrStubs('Свой парень', 'М, со словом братан'),
+  f: makeMgrStubs('Свой парень', 'Ж, со словом братан')
+});
+Reflect.set(MANAGER_STYLES, 'friend', {
+  label: '🤝 Лучший друг',
+  m: makeMgrStubs('Лучший друг', 'М'),
+  f: makeMgrStubs('Лучшая подруга', 'Ж')
+});
+Reflect.set(MANAGER_STYLES, 'strict', {
+  label: '🔥 Напористый',
+  m: makeMgrStubs('Напористый менеджер', 'М'),
+  f: makeMgrStubs('Напористый менеджер', 'Ж')
+});
+
+function getMgrMsg(key) {
+  const stKey = Reflect.get(schedule, '_mgr_style') || 'standard';
+  const gKey = Reflect.get(schedule, '_mgr_gender') || 'm';
+  const stObj = Reflect.get(MANAGER_STYLES, stKey) || MANAGER_STYLES.standard;
+  const dict = Reflect.get(stObj, gKey) || stObj.m;
+  const raw = Reflect.get(dict, key) || '';
+  const pName = pilot.name || pilot.tag || 'Пилот';
+  return raw.replace('{name}', pName).replace('{tag}', pName);
+}
 function renderMgrBubbleHtml(text, borderCol) {
   const col = borderCol || 'var(--team)';
   return '<div class="mgr-card" style="border-left-color:' + col + ';">' +
@@ -1493,6 +1560,45 @@ function renderMgrBubbleHtml(text, borderCol) {
     '<div><div class="mgr-role" style="color:' + col + ';">Менеджер пилота</div><div class="mgr-txt">' + text + '</div></div>' +
   '</div>';
 }
+
+function buildMgrPickerHtml(prefix) {
+  const curSt = Reflect.get(schedule, '_mgr_style') || 'standard';
+  const curG = Reflect.get(schedule, '_mgr_gender') || 'm';
+  const stBtns = Object.keys(MANAGER_STYLES).map(function(k) {
+    const item = Reflect.get(MANAGER_STYLES, k);
+    return '<button type="button" class="seg-btn ' + prefix + '-st' + (curSt === k ? ' act' : '') + '" data-val="' + k + '" style="white-space:normal;line-height:1.25;padding:9px 6px;">' + item.label + '</button>';
+  }).join('');
+  return '<div style="margin-bottom:10px;"><label>Пол менеджера</label><div class="seg-row" style="margin-bottom:8px;">' +
+    '<button type="button" class="seg-btn ' + prefix + '-gn' + (curG === 'm' ? ' act' : '') + '" data-val="m" style="padding:9px 6px;">👨 Мужской</button>' +
+    '<button type="button" class="seg-btn ' + prefix + '-gn' + (curG === 'f' ? ' act' : '') + '" data-val="f" style="padding:9px 6px;">👩 Женский</button>' +
+    '</div><label>Характер менеджера</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' + stBtns + '</div></div>';
+}
+
+function bindMgrPickerEvents(root, prefix, onChange) {
+  if (!root) return;
+  root.querySelectorAll('.' + prefix + '-gn').forEach(function(b) {
+    b.onclick = function() { Reflect.set(schedule, '_mgr_gender', b.getAttribute('data-val')); onChange(); };
+  });
+  root.querySelectorAll('.' + prefix + '-st').forEach(function(b) {
+    b.onclick = function() { Reflect.set(schedule, '_mgr_style', b.getAttribute('data-val')); onChange(); };
+  });
+}
+
+function renderStep0MgrPicker() {
+  const pDiv = document.getElementById('step0MgrPicker');
+  if (!pDiv) return;
+  document.getElementById('mgrMsgStep0').innerHTML = renderMgrBubbleHtml(getMgrMsg('step0'));
+  pDiv.innerHTML = buildMgrPickerHtml('s0mgr');
+  bindMgrPickerEvents(pDiv, 's0mgr', function() { renderStep0MgrPicker(); renderProfMgrSettings(); });
+}
+
+function renderProfMgrSettings() {
+  const box = document.getElementById('mgrProfSettingsBox');
+  if (!box) return;
+  box.innerHTML = '<div class="title">🎧 Настройки менеджера</div>' + buildMgrPickerHtml('profmgr') + renderMgrBubbleHtml(getMgrMsg('step0'));
+  bindMgrPickerEvents(box, 'profmgr', function() { renderProfMgrSettings(); saveAll(); });
+}
+
 
 function showRoutineStep(stepNum) {
   document.getElementById('rtStep0Wrap').style.display = stepNum === 0 ? 'block' : 'none';
@@ -1551,7 +1657,7 @@ function openRoutineSetup(canCancel) {
   document.getElementById('rtTitle').value = '';
   document.getElementById('rtSleepTime').value = draftRoutine.sleep || '23:30';
   document.getElementById('rtWakeTime').value = draftRoutine.wake || '07:30';
-  document.getElementById('mgrMsgStep0').innerHTML = renderMgrBubbleHtml(getMgrMsg('step0'));
+  renderStep0MgrPicker();
   document.getElementById('mgrMsgStep1').innerHTML = renderMgrBubbleHtml(getMgrMsg('step1'));
   document.getElementById('mgrMsgStep2').innerHTML = renderMgrBubbleHtml(getMgrMsg('step2'));
   editWkCount = draftRoutine.weeks || 1;
@@ -1709,19 +1815,20 @@ onTap('saveRoutineBtn', function() {
     alert('Сон меньше 6 часов запрещён регламентом!');
     return;
   }
-  draftRoutine.sleep = sVal;
+   draftRoutine.sleep = sVal;
   draftRoutine.wake = wVal;
   draftRoutine.weeks = editWkCount;
   Reflect.set(schedule, '_routine', draftRoutine);
+  window._showPlanDoneBanner = true;
   document.getElementById('routineSetupBox').style.display = 'none';
   document.getElementById('dayMainBox').style.display = 'block';
   saveAll();
 });
 
-function checkThreeDaysSleepAlarm(dateStr) {
+function getSleepDeficitStreak(dateStr) {
   const sLogs = Reflect.get(schedule, '_sleep_logs') || {};
   let lowStreak = 0;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 7; i++) {
     const dt = shiftDateStr(dateStr, -i);
     const prevDt = shiftDateStr(dt, -1);
     const curLog = Reflect.get(sLogs, dt);
@@ -1729,10 +1836,14 @@ function checkThreeDaysSleepAlarm(dateStr) {
     if (curLog && curLog.wakeFact && prevLog && prevLog.sleepFact) {
       const dur = getSleepDurationMin(prevLog.sleepFact, curLog.wakeFact);
       if (dur < 420) lowStreak++;
+      else break;
+    } else {
+      break;
     }
   }
-  return lowStreak >= 3;
+  return lowStreak;
 }
+
 
 onTap('cancelRoutineBtn', function() {
   document.getElementById('routineSetupBox').style.display = 'none';
@@ -1866,12 +1977,26 @@ function renderDayBlocks() {
   const wkObj = wkNum === 1 ? rt.w1 : rt.w2;
   const regItems = Reflect.get(wkObj, '' + wd) || [];
 
-  if (checkThreeDaysSleepAlarm(selectedDate)) {
+   if (window._showPlanDoneBanner) {
+    window._showPlanDoneBanner = false;
+    const doneWrap = document.createElement('div');
+    doneWrap.innerHTML = renderMgrBubbleHtml(getMgrMsg('planDone'), '#4cd964');
+    list.appendChild(doneWrap);
+  }
+
+  const sleepStreak = getSleepDeficitStreak(selectedDate);
+  if (sleepStreak >= 7) {
     const al = document.createElement('div');
     al.className = 'alarm-banner';
-    al.textContent = '🚨 ' + getMgrMsg('alarm3Days');
+    al.textContent = '🔥 ПЕРЕГРЕВ ПИЛОТА (7 дней недосыпа): ' + getMgrMsg('alarm7Days');
+    list.appendChild(al);
+  } else if (sleepStreak >= 3) {
+    const al = document.createElement('div');
+    al.className = 'alarm-banner';
+    al.textContent = '🚨 ТРЕВОГА ТЕЛЕМЕТРИИ (3 дня недосыпа): ' + getMgrMsg('alarm3Days');
     list.appendChild(al);
   }
+
 
   let firstEventStartMin = null;
   regItems.forEach(function(r) {
@@ -2656,8 +2781,16 @@ function checkAdminAccess() {
   onTap('adminPlusXp', function() { modifyTargetPilot('plus_xp'); });
   onTap('adminResetPts', function() { modifyTargetPilot('reset_pts'); });
   onTap('adminResetXp', function() { modifyTargetPilot('reset_xp'); });
-       onTap('adminPreviewNewBtn', function() {
-    window._savedPilotBackup = JSON.parse(JSON.stringify(pilot));
+        onTap('adminPreviewNewBtn', function() {
+    window._savedPilotBackup = {
+      pilot: JSON.parse(JSON.stringify(pilot)),
+      schedule: JSON.parse(JSON.stringify(schedule)),
+      calEvents: JSON.parse(JSON.stringify(calEvents))
+    };
+    schedule = {};
+    calEvents = {};
+    pilot.pts = 0;
+    pilot.xp = 0;
     const bar = document.getElementById('devPreviewBar');
     if (bar) bar.style.display = 'flex';
     document.querySelectorAll('.scr').forEach(function(el) { el.style.display = ''; });
@@ -2666,13 +2799,16 @@ function checkAdminAccess() {
 
   onTap('exitPreviewBtn', function() {
     if (window._savedPilotBackup) {
-      pilot = window._savedPilotBackup;
+      pilot = window._savedPilotBackup.pilot;
+      schedule = window._savedPilotBackup.schedule;
+      calEvents = window._savedPilotBackup.calEvents;
       window._savedPilotBackup = null;
     }
     const bar = document.getElementById('devPreviewBar');
     if (bar) bar.style.display = 'none';
     openPlanner();
   });
+
 
 }
 }
@@ -2754,7 +2890,9 @@ function updateProfileCard() {
   card.style.background = 'transparent';
   card.innerHTML = buildFiaLicenceHtml(pilot, 'self');
   renderMyTeamBox();
+  renderProfMgrSettings();
 }
+
 
 
 
