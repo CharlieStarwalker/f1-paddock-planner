@@ -440,17 +440,22 @@ body.light .pts-badge { background: #f4f6fa; }
       <div id="dayBlocksList"></div>
     </div>
   </div>
-
-
   <div id="tab-lb" class="tab-pane">
-
-  <div class="box">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-      <div class="title" style="margin:0;">🏆 Личный зачет пилотов</div>
-      <button type="button" class="btn-mini" id="refreshLbBtn">Обновить ↻</button>
-    </div>
-                <div id="leaderboardList"></div>
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <div class="title" style="margin:0;">🏆 Личный зачет чемпионата</div>
+        <button type="button" class="btn-mini" id="refreshLbBtn">Обновить ↻</button>
       </div>
+      <div style="display:flex;background:var(--inp);border:1px solid var(--brd);border-radius:12px;padding:4px;margin-bottom:12px;gap:4px;">
+        <button type="button" id="lbTabF1" class="seg-btn act" style="border:none;border-radius:9px;">🏎️ Гонщики F1</button>
+        <button type="button" id="lbTabTeam" class="seg-btn" style="border:none;border-radius:9px;">👥 Моя команда</button>
+      </div>
+      <div id="lbSearchWrap" style="display:none;">
+        <input type="text" id="lbSearchInp" placeholder="🔍 Поиск пилота по @тегу или имени..." style="margin-bottom:10px;padding:9px 12px;font-size:13px;">
+        <div id="lbSearchRes" style="margin-bottom:10px;"></div>
+      </div>
+      <div id="leaderboardList"></div>
+    </div>
   </div>
 
 
@@ -1122,19 +1127,172 @@ async function loadLeaderboard() {
       xp: calcPilotXpFromRow(p)
     };
   });
-  box.innerHTML = '';
-  cachedPilotsList.forEach(function(p, idx) {
-    const row = document.createElement('div');
-    row.className = 'lb-row';
-    row.style.borderLeftColor = p.team ? p.team.col : '#666';
-    row.innerHTML =
-      '<div><b>' + (idx + 1) + '. ' + p.name + ' #' + p.num + '</b> <span class="tg" style="font-size:11px;color:#9494a3;cursor:pointer;text-decoration:underline;">' + p.tag + '</span><br><small style="color:var(--sub);">' + (p.team ? p.team.s : '') + '</small></div>' +
-      '<div style="font-weight:900;color:var(--txt);">' + p.pts + ' <span style="font-size:10px;color:var(--team);">PTS</span></div>';
-    row.querySelector('.tg').onclick = function() { openPeerLicenceModal(p); };
-    box.appendChild(row);
-  });
+  
+  renderLeaderboardView();
   renderMyTeamBox();
 }
+
+let activeLbMode = 'f1';
+let cachedF1Drivers = [];
+
+async function fetchRealF1Drivers(forceRefresh) {
+  if (!forceRefresh && cachedF1Drivers.length > 0) return cachedF1Drivers;
+  try {
+    const rawCache = localStorage.getItem('f1_standings_2026');
+    if (!forceRefresh && rawCache) {
+      const parsed = JSON.parse(rawCache);
+      if (parsed && (Date.now() - parsed.ts < 3600000) && Array.isArray(parsed.list) && parsed.list.length > 0) {
+        cachedF1Drivers = parsed.list;
+        return cachedF1Drivers;
+      }
+    }
+  } catch (e) {}
+
+  const teamCols = {
+    ferrari: '#e10600', red_bull: '#3671C6', mercedes: '#27F4D2', mclaren: '#FF8000',
+    aston_martin: '#229971', alpine: '#FF87BC', williams: '#64C4FF', rb: '#6692FF',
+    haas: '#B6BABD', audi: '#F50537', sauber: '#F50537', cadillac: '#D4AF37'
+  };
+
+  try {
+    const res = await fetch('https://jolpi.ca');
+    const data = await res.json();
+    const stList = data && data.MRData && data.MRData.StandingsTable && data.MRData.StandingsTable.StandingsLists
+      ? data.MRData.StandingsTable.StandingsLists.at(0)
+      : null;
+    const rawDrivers = stList && stList.DriverStandings ? stList.DriverStandings : [];
+    cachedF1Drivers = rawDrivers.map(function(d) {
+      const cObj = d.Constructors ? d.Constructors.at(0) : null;
+      const cId = cObj ? cObj.constructorId : '';
+      return {
+        isReal: true,
+        name: d.Driver.givenName + ' ' + d.Driver.familyName,
+        num: d.Driver.permanentNumber || '',
+        tag: d.Driver.code || 'FIA',
+        teamName: cObj ? cObj.name : 'Formula 1',
+        col: Reflect.get(teamCols, cId) || '#888898',
+        pts: parseFloat(d.points) || 0
+      };
+    });
+    try { localStorage.setItem('f1_standings_2026', JSON.stringify({ ts: Date.now(), list: cachedF1Drivers })); } catch (e) {}
+  } catch (e) {
+    cachedF1Drivers = [];
+  }
+  return cachedF1Drivers;
+}
+
+async function renderLeaderboardView(forceF1) {
+  const box = document.getElementById('leaderboardList');
+  const searchWrap = document.getElementById('lbSearchWrap');
+  if (!box) return;
+  if (searchWrap) searchWrap.style.display = activeLbMode === 'team' ? 'block' : 'none';
+
+  const meObj = {
+    isMe: true,
+    name: pilot.name,
+    num: pilot.num,
+    tag: pilot.tag,
+    teamName: pilot.team ? pilot.team.s : '',
+    col: pilot.team ? pilot.team.col : 'var(--team)',
+    pts: pilot.pts || 0
+  };
+
+  let rows = [];
+  if (activeLbMode === 'f1') {
+    box.innerHTML = '<div style="font-size:12px;color:var(--sub);">Загрузка телеметрии FIA...</div>';
+    const realList = await fetchRealF1Drivers(Boolean(forceF1));
+    rows = realList.concat([meObj]).sort(function(a, b) { return b.pts - a.pts; });
+  } else {
+    const mates = Reflect.get(schedule, '_friends') || [];
+    const teamPeers = cachedPilotsList
+      .filter(function(p) { return mates.includes(p.tag); })
+      .map(function(p) {
+        return {
+          name: p.name, num: p.num, tag: p.tag,
+          teamName: p.team ? p.team.s : '',
+          col: p.team ? p.team.col : '#666',
+          pts: p.pts || 0, raw: p
+        };
+      });
+    rows = teamPeers.concat([meObj]).sort(function(a, b) { return b.pts - a.pts; });
+  }
+
+  box.innerHTML = '';
+  if (activeLbMode === 'team' && rows.length === 1) {
+    box.innerHTML = '<div style="font-size:12px;color:var(--sub);margin-bottom:8px;">В твоей команде пока только ты. Найди друзей через поиск выше и позови в команду!</div>';
+  }
+
+  rows.forEach(function(r, idx) {
+    const row = document.createElement('div');
+    row.className = 'lb-row';
+    row.style.borderLeftColor = r.col;
+    if (r.isMe) row.style.background = 'color-mix(in srgb, ' + r.col + ' 16%, var(--inp))';
+
+    const badge = r.isReal
+      ? '<span style="font-size:9px;background:var(--card);border:1px solid var(--brd);padding:1px 5px;border-radius:4px;color:var(--sub);margin-left:4px;">FIA</span>'
+      : (r.isMe ? '<span style="font-size:9px;background:var(--team);color:#fff;padding:1px 5px;border-radius:4px;margin-left:4px;">ТЫ</span>' : '');
+
+    row.innerHTML =
+      '<div><b>' + (idx + 1) + '. ' + r.name + (r.num ? ' #' + r.num : '') + '</b>' + badge +
+      '<br><small style="color:var(--sub);">' + r.teamName + ' • ' + r.tag + '</small></div>' +
+      '<div style="font-weight:900;color:var(--txt);">' + r.pts + ' <span style="font-size:10px;color:' + r.col + ';">PTS</span></div>';
+
+    if (r.raw) {
+      row.style.cursor = 'pointer';
+      row.onclick = function() { openPeerLicenceModal(r.raw); };
+    }
+    box.appendChild(row);
+  });
+}
+
+onTap('lbTabF1', function() {
+  activeLbMode = 'f1';
+  document.getElementById('lbTabF1').classList.add('act');
+  document.getElementById('lbTabTeam').classList.remove('act');
+  renderLeaderboardView(false);
+});
+
+onTap('lbTabTeam', function() {
+  activeLbMode = 'team';
+  document.getElementById('lbTabTeam').classList.add('act');
+  document.getElementById('lbTabF1').classList.remove('act');
+  renderLeaderboardView(false);
+});
+
+const lbSearchEl = document.getElementById('lbSearchInp');
+if (lbSearchEl) {
+  lbSearchEl.addEventListener('input', function() {
+    const q = lbSearchEl.value.trim().toLowerCase();
+    const resBox = document.getElementById('lbSearchRes');
+    if (!resBox) return;
+    resBox.innerHTML = '';
+    if (!q) return;
+    const found = cachedPilotsList
+      .filter(function(p) { return p.tag.toLowerCase().includes(q) || p.name.toLowerCase().includes(q); })
+      .slice(0, 5);
+    if (found.length === 0) {
+      resBox.innerHTML = '<div style="font-size:11px;color:var(--sub);">Пилот не найден</div>';
+      return;
+    }
+    found.forEach(function(p) {
+      const r = document.createElement('div');
+      r.className = 'lb-row';
+      const pCol = p.team ? p.team.col : 'var(--team)';
+      r.style.cssText = 'border:1px solid var(--team);border-left:4px solid ' + pCol + ';cursor:pointer;';
+      r.innerHTML =
+        '<div><b>' + p.name + ' #' + p.num + '</b> <span style="color:var(--team);font-size:11px;font-weight:800;">' + p.tag + '</span>' +
+        '<br><small style="color:var(--sub);">Открыть Суперлицензию FIA</small></div>' +
+        '<div style="font-weight:900;">' + p.pts + ' <span style="font-size:10px;color:' + pCol + ';">PTS</span></div>';
+      r.onclick = function() { openPeerLicenceModal(p); };
+      resBox.appendChild(r);
+    });
+  });
+}
+
+onTap('refreshLbBtn', function() {
+  loadLeaderboard();
+  renderLeaderboardView(true);
+});
 
 
 onTap('refreshLbBtn', loadLeaderboard);
