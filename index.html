@@ -1171,7 +1171,7 @@ async function fetchRealF1Drivers(forceRefresh) {
     haas: '#B6BABD', audi: '#F50537', sauber: '#F50537', cadillac: '#D4AF37'
   };
 
-    try {
+     try {
     let res = await fetch('https://jolpi.ca');
     let data = await res.json();
     let stList = data && data.MRData && data.MRData.StandingsTable && data.MRData.StandingsTable.StandingsLists
@@ -1204,9 +1204,12 @@ async function fetchRealF1Drivers(forceRefresh) {
   } catch (e) {
     cachedF1Drivers = [];
   }
-
+  return cachedF1Drivers;
+}
 
 async function renderLeaderboardView(forceF1) {
+
+    
   const box = document.getElementById('leaderboardList');
   const searchWrap = document.getElementById('lbSearchWrap');
   if (!box) return;
