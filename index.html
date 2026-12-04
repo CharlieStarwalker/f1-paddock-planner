@@ -212,15 +212,11 @@ body.light .pts-badge { background: #f4f6fa; }
       <div><label>Имя пилота</label><input type="text" id="pName" placeholder="Введи имя"></div>
       <div><label>Номер гонщика</label><input type="text" id="pNum" inputmode="numeric" value="16" maxlength="2" oninput="this.value=this.value.replace(/\D/g,'')"></div>
     </div>
-    <div>
+        <div>
       <label>Страна выступления</label>
-      <select id="pCountry">
-        <option value="🇷🇺 Россия">🇷🇺 Россия</option><option value="🇮🇹 Италия">🇮🇹 Италия</option>
-        <option value="🇬🇧 Великобритания">🇬🇧 Великобритания</option><option value="🇲🇨 Монако">🇲🇨 Монако</option>
-        <option value="🇳🇱 Нидерланды">🇳🇱 Нидерланды</option><option value="🇪🇸 Испания">🇪🇸 Испания</option>
-        <option value="🇫🇷 Франция">🇫🇷 Франция</option><option value="🇯🇵 Япония">🇯🇵 Япония</option>
-      </select>
+      <select id="pCountry"></select>
     </div>
+
   </div>
   <button type="button" class="btn" id="btnTo2">Выбрать команду →</button>
 </div>
@@ -515,15 +511,11 @@ body.light .pts-badge { background: #f4f6fa; }
     <div class="lvl-btn" data-lvl="quali">⏱️ Квалификация<br><small>Важный этап</small></div>
     <div class="lvl-btn" data-lvl="practice">🔧 Практика<br><small>Подготовка</small></div>
     </div>
-    <div id="trackSelectWrap" style="margin-bottom:10px;">
+       <div id="trackSelectWrap" style="margin-bottom:10px;">
       <label>Выбор трассы Гран-при</label>
-      <select id="evTrack">
-        <option value="🇲🇨 Монте-Карло (Монако)">🇲🇨 Монте-Карло (Монако)</option><option value="🇮🇹 Монца (Италия)">🇮🇹 Монца (Италия)</option>
-        <option value="🇬🇧 Сильверстоун (Британия)">🇬🇧 Сильверстоун (Британия)</option><option value="🇧🇪 Спа-Франкоршам (Бельгия)">🇧🇪 Спа-Франкоршам (Бельгия)</option>
-        <option value="🇯🇵 Сузука (Япония)">🇯🇵 Сузука (Япония)</option><option value="🇧🇷 Интерлагос (Бразилия)">🇧🇷 Интерлагос (Бразилия)</option>
-        <option value="🇦🇪 Яс Марина (Абу-Даби)">🇦🇪 Яс Марина (Абу-Даби)</option><option value="🇸🇬 Марина-Бэй (Сингапур)">🇸🇬 Марина-Бэй (Сингапур)</option>
-      </select>
+      <select id="evTrack"></select>
     </div>
+
     <div style="margin-bottom:10px;"><label>Название события</label><input type="text" id="evTitleInp" placeholder="Например: ГП Сдача проекта"></div>
     <div class="row" style="margin-bottom:10px;">
       <div><label>Время: С</label><input type="time" id="evTimeStart" value="14:00"></div>
@@ -771,22 +763,43 @@ function getDayEventsList(dateStr) {
   return [raw];
 }
 
+const F1_COUNTRIES = [
+  '🇷🇺 Россия','🇬🇧 Великобритания','🇳🇱 Нидерланды','🇲🇨 Монако','🇮🇹 Италия','🇪🇸 Испания','🇫🇷 Франция',
+  '🇩🇪 Германия','🇫🇮 Финляндия','🇦🇺 Австралия','🇧🇷 Бразилия','🇲🇽 Мексика','🇨🇦 Канада','🇦🇹 Австрия',
+  '🇳🇿 Новая Зеландия','🇯🇵 Япония','🇹🇭 Таиланд','🇦🇷 Аргентина','🇺🇸 США','🇧🇪 Бельгия','🇵🇱 Польша',
+  '🇨🇭 Швейцария','🇸🇪 Швеция','🇩🇰 Дания','🇨🇳 Китай','🇨🇴 Колумбия','🇻🇪 Венесуэла','🇿🇦 ЮАР','🇵🇹 Португалия','🇮🇳 Индия'
+];
+
+const F1_TRACKS = [
+  '🇦🇺 Альберт-Парк (Мельбурн)','🇨🇳 Шанхай (Китай)','🇯🇵 Сузука (Япония)','🇧🇭 Сахир (Бахрейн)',
+  '🇸🇦 Джидда (Саудовская Аравия)','🇺🇸 Майами (США)','🇨🇦 Жиль Вильнёв (Монреаль)','🇲🇨 Монте-Карло (Монако)',
+  '🇪🇸 Барселона-Каталунья (Испания)','🇦🇹 Ред Булл Ринг (Шпильберг)','🇬🇧 Сильверстоун (Британия)',
+  '🇧🇪 Спа-Франкоршам (Бельгия)','🇭🇺 Хунгароринг (Венгрия)','🇳🇱 Зандворт (Нидерланды)','🇮🇹 Монца (Италия)',
+  '🇪🇸 Мадринг (Мадрид)','🇦🇿 Баку (Азербайджан)','🇸🇬 Марина-Бэй (Сингапур)','🇺🇸 COTA (Остин)',
+  '🇲🇽 Братья Родригес (Мехико)','🇧🇷 Интерлагос (Сан-Паулу)','🇺🇸 Лас-Вегас (США)','🇶🇦 Лусаил (Катар)',
+  '🇦🇪 Яс Марина (Абу-Даби)','🇮🇹 Имола (Эмилия-Романья)','🇩🇪 Нюрбургринг (Германия)','🇩🇪 Хоккенхаймринг (Германия)',
+  '🇹🇷 Истанбул-Парк (Турция)','🇲🇾 Сепанг (Малайзия)','🇷🇺 Сочи Автодром (Россия)'
+];
+
+(function initF1Lists() {
+  const cSel = document.getElementById('pCountry');
+  if (cSel) {
+    cSel.innerHTML = F1_COUNTRIES.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+  }
+  const tSel = document.getElementById('evTrack');
+  if (tSel) {
+    tSel.innerHTML = F1_TRACKS.map(function(t) { return '<option value="' + t + '">' + t + '</option>'; }).join('');
+  }
+})();
+
 function formatTrackShortHtml(trackStr) {
   if (!trackStr) return '';
+  const flagMatch = trackStr.match(/^([\uD83C][\uDDE6-\uDDFF][\uD83C][\uDDE6-\uDDFF])/);
+  const flagEmo = flagMatch ? flagMatch.at(1) : '🏁';
   const cleanName = trackStr.replace(/^[^\wА-Яа-яЁё]+/, '').replace(/\s*\([^)]*\)/g, '').trim();
-  const flags = {
-    'Монте-Карло': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="5.5" fill="#ce1126"/><rect y="5.5" width="16" height="5.5" fill="#fff"/></svg>',
-    'Монца': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="5.3" height="11" fill="#009246"/><rect x="5.3" width="5.4" height="11" fill="#fff"/><rect x="10.7" width="5.3" height="11" fill="#ce2b37"/></svg>',
-    'Сильверстоун': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="11" fill="#012169"/><path d="M0,0 L16,11 M16,0 L0,11" stroke="#fff" stroke-width="2"/><path d="M8,0 V11 M0,5.5 H16" stroke="#fff" stroke-width="3"/><path d="M8,0 V11 M0,5.5 H16" stroke="#c8102e" stroke-width="1.8"/></svg>',
-    'Спа-Франкоршам': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="5.3" height="11" fill="#111"/><rect x="5.3" width="5.4" height="11" fill="#fdda24"/><rect x="10.7" width="5.3" height="11" fill="#ef3340"/></svg>',
-    'Сузука': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="11" fill="#fff"/><circle cx="8" cy="5.5" r="3" fill="#bc002d"/></svg>',
-    'Интерлагос': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="11" fill="#009c3b"/><polygon points="8,1.5 14.5,5.5 8,9.5 1.5,5.5" fill="#ffdf00"/><circle cx="8" cy="5.5" r="2.2" fill="#002776"/></svg>',
-    'Яс Марина': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="3.7" fill="#00732f"/><rect y="3.7" width="16" height="3.6" fill="#fff"/><rect y="7.3" width="16" height="3.7" fill="#111"/><rect width="4.5" height="11" fill="#ff0000"/></svg>',
-    'Марина-Бэй': '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;"><rect width="16" height="5.5" fill="#ef3340"/><rect y="5.5" width="16" height="5.5" fill="#fff"/><circle cx="4.5" cy="2.8" r="1.6" fill="#fff"/></svg>'
-  };
-  const svg = Reflect.get(flags, cleanName) || '🏁';
-  return '<div class="ev-track-sub">' + svg + '<span>' + cleanName + '</span></div>';
+  return '<div class="ev-track-sub"><span style="font-size:13px;line-height:1;">' + flagEmo + '</span><span>' + cleanName + '</span></div>';
 }
+
 
 function calcTotalPts() {
   let totalGp = 0;
