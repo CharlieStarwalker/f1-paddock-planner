@@ -1171,12 +1171,19 @@ async function fetchRealF1Drivers(forceRefresh) {
     haas: '#B6BABD', audi: '#F50537', sauber: '#F50537', cadillac: '#D4AF37'
   };
 
-  try {
-    const res = await fetch('https://jolpi.ca');
-    const data = await res.json();
-    const stList = data && data.MRData && data.MRData.StandingsTable && data.MRData.StandingsTable.StandingsLists
+    try {
+    let res = await fetch('https://jolpi.ca');
+    let data = await res.json();
+    let stList = data && data.MRData && data.MRData.StandingsTable && data.MRData.StandingsTable.StandingsLists
       ? data.MRData.StandingsTable.StandingsLists.at(0)
       : null;
+    if (!stList || !stList.DriverStandings || stList.DriverStandings.length === 0) {
+      res = await fetch('https://jolpi.ca');
+      data = await res.json();
+      stList = data && data.MRData && data.MRData.StandingsTable && data.MRData.StandingsTable.StandingsLists
+        ? data.MRData.StandingsTable.StandingsLists.at(0)
+        : null;
+    }
     const rawDrivers = stList && stList.DriverStandings ? stList.DriverStandings : [];
     cachedF1Drivers = rawDrivers.map(function(d) {
       const cObj = d.Constructors ? d.Constructors.at(0) : null;
@@ -1191,12 +1198,13 @@ async function fetchRealF1Drivers(forceRefresh) {
         pts: parseFloat(d.points) || 0
       };
     });
-    try { localStorage.setItem('f1_standings_2026', JSON.stringify({ ts: Date.now(), list: cachedF1Drivers })); } catch (e) {}
+    if (cachedF1Drivers.length > 0) {
+      try { localStorage.setItem('f1_standings_2026', JSON.stringify({ ts: Date.now(), list: cachedF1Drivers })); } catch (e) {}
+    }
   } catch (e) {
     cachedF1Drivers = [];
   }
-  return cachedF1Drivers;
-}
+
 
 async function renderLeaderboardView(forceF1) {
   const box = document.getElementById('leaderboardList');
