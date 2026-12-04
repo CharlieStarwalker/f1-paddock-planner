@@ -459,10 +459,14 @@ body.light .pts-badge { background: #f4f6fa; }
   </div>
   <div id="tab-lb" class="tab-pane">
     <div class="box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;flex-wrap:wrap;">
         <div class="title" style="margin:0;">🏆 Личный зачет чемпионата</div>
-        <button type="button" class="btn-mini" id="refreshLbBtn">Обновить ↻</button>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);" id="findMeLbBtn">🎯 Найти меня</button>
+          <button type="button" class="btn-mini" id="refreshLbBtn">Обновить ↻</button>
+        </div>
       </div>
+
       <div style="display:flex;background:var(--inp);border:1px solid var(--brd);border-radius:12px;padding:4px;margin-bottom:12px;gap:4px;">
         <button type="button" id="lbTabF1" class="seg-btn act" style="border:none;border-radius:9px;">🏎️ Гонщики F1</button>
         <button type="button" id="lbTabTeam" class="seg-btn" style="border:none;border-radius:9px;">👥 Моя команда</button>
@@ -1170,6 +1174,15 @@ async function fetchRealF1Drivers(forceRefresh) {
     aston_martin: '#229971', alpine: '#FF87BC', williams: '#64C4FF', rb: '#6692FF',
     haas: '#B6BABD', audi: '#F50537', sauber: '#F50537', cadillac: '#D4AF37'
   };
+  const F1_RU_NAMES = {
+    VER: 'Макс Ферстаппен', LEC: 'Шарль Леклер', HAM: 'Льюис Хэмилтон', NOR: 'Ландо Норрис',
+    PIA: 'Оскар Пиастри', RUS: 'Джордж Расселл', ANT: 'Кими Антонелли', HAD: 'Изак Хаджар',
+    ALO: 'Фернандо Алонсо', STR: 'Лэнс Стролл', GAS: 'Пьер Гасли', COL: 'Франко Колапинто',
+    SAI: 'Карлос Сайнс', ALB: 'Алекс Албон', LAW: 'Лиам Лоусон', LIN: 'Арвид Линдблад',
+    OCO: 'Эстебан Окон', BEA: 'Оливер Берман', HUL: 'Нико Хюлькенберг', BOR: 'Габриэль Бортолето',
+    PER: 'Серхио Перес', BOT: 'Валттери Боттас'
+  };
+
 
          const JOLPI_BASE = 'https://api.' + 'jolpi.ca/ergast/f1/';
   const FALLBACK_F1_2026 = [
@@ -1282,18 +1295,26 @@ async function renderLeaderboardView(forceF1) {
     box.innerHTML = '<div style="font-size:12px;color:var(--sub);margin-bottom:8px;">В твоей команде пока только ты. Найди друзей через поиск выше и позови в команду!</div>';
   }
 
+    const isRu = (localStorage.getItem('f1_lang') || 'ru') === 'ru';
+  const findBtn = document.getElementById('findMeLbBtn');
+  if (findBtn) findBtn.style.display = activeLbMode === 'f1' ? 'inline-block' : 'none';
+
   rows.forEach(function(r, idx) {
     const row = document.createElement('div');
     row.className = 'lb-row';
     row.style.borderLeftColor = r.col;
-    if (r.isMe) row.style.background = 'color-mix(in srgb, ' + r.col + ' 16%, var(--inp))';
+    if (r.isMe) {
+      row.id = 'myLbRow';
+      row.style.background = 'color-mix(in srgb, ' + r.col + ' 16%, var(--inp))';
+    }
 
+    const dispName = (r.isReal && isRu && Reflect.get(F1_RU_NAMES, r.tag)) ? Reflect.get(F1_RU_NAMES, r.tag) : r.name;
     const badge = r.isReal
       ? '<span style="font-size:9px;background:var(--card);border:1px solid var(--brd);padding:1px 5px;border-radius:4px;color:var(--sub);margin-left:4px;">FIA</span>'
       : (r.isMe ? '<span style="font-size:9px;background:var(--team);color:#fff;padding:1px 5px;border-radius:4px;margin-left:4px;">ТЫ</span>' : '');
 
     row.innerHTML =
-      '<div><b>' + (idx + 1) + '. ' + r.name + (r.num ? ' #' + r.num : '') + '</b>' + badge +
+      '<div><b>' + (idx + 1) + '. ' + dispName + (r.num ? ' #' + r.num : '') + '</b>' + badge +
       '<br><small style="color:var(--sub);">' + r.teamName + ' • ' + r.tag + '</small></div>' +
       '<div style="font-weight:900;color:var(--txt);">' + r.pts + ' <span style="font-size:10px;color:' + r.col + ';">PTS</span></div>';
 
@@ -1304,6 +1325,19 @@ async function renderLeaderboardView(forceF1) {
     box.appendChild(row);
   });
 }
+
+onTap('findMeLbBtn', function() {
+  const meRow = document.getElementById('myLbRow');
+  if (!meRow) return;
+  meRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  meRow.style.outline = '2px solid var(--team)';
+  meRow.style.boxShadow = '0 0 16px var(--team)';
+  setTimeout(function() {
+    meRow.style.outline = 'none';
+    meRow.style.boxShadow = 'none';
+  }, 1800);
+});
+
 
 onTap('lbTabF1', function() {
   activeLbMode = 'f1';
