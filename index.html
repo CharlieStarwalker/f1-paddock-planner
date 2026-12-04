@@ -10,20 +10,12 @@
     --txt: #fff; --sub: #9494a3; --brd: #2b2b36; --nav: #14141a;
     --banner: linear-gradient(135deg, #1b1b24 65%, var(--team) 190%);
   }
-  :root { --beta: #ffd100; --beta-bg: rgba(255, 209, 0, 0.08); }
-  body.light {
+    body.light {
     --bg: #f0f2f6; --card: #ffffff; --inp: #e4e7ee;
     --txt: #14141c; --sub: #5c6070; --brd: #d0d4e0; --nav: #ffffff;
     --banner: linear-gradient(135deg, #ffffff 65%, var(--team) 210%);
-    --beta: #c98a00; --beta-bg: #fff9db;
   }
-  .nav-btn.beta-nav { color: var(--beta); }
-  .nav-btn.beta-nav.act { background: var(--beta-bg); border: 1px solid var(--beta); }
-  .beta-box { border: 1px solid var(--beta); border-top: 4px solid #ffd100; background: linear-gradient(160deg, var(--card) 60%, var(--beta-bg) 140%); }
-  .beta-btn { width: 100%; background: #ffd100; color: #111; border: none; padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 900; text-transform: uppercase; cursor: pointer; display: block; text-align: center; text-decoration: none; }
-  @media (min-width: 820px) {
-    #tab-dev.act { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
-  }
+
 
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
   body { background: var(--bg); color: var(--txt); padding: 14px; max-width: 500px; margin: 0 auto; padding-bottom: 40px; transition: background 0.2s, color 0.2s; }
@@ -177,10 +169,14 @@ body.light .pts-badge { background: #f4f6fa; }
     75% { opacity: 1; }
     100% { transform: translate(var(--dx), var(--dy)) scale(1.1); opacity: 0; }
   }
-  .fw-spark { position: absolute; width: 4.5px; height: 4.5px; border-radius: 50%; pointer-events: none; animation: fwBurst var(--dur, 1.35s) ease-out infinite; }
-
+    .fw-spark { position: absolute; width: 4.5px; height: 4.5px; border-radius: 50%; pointer-events: none; animation: fwBurst var(--dur, 1.35s) ease-out infinite; }
+  :root { --beta: #ffd100; --beta-bg: rgba(255,209,0,0.08); }
+  body.light { --beta: #c98a00; --beta-bg: #fff9db; }
+  .nav-btn.beta-nav { color: var(--beta) !important; }
+  .nav-btn.beta-nav.act { background: var(--beta-bg); border: 1px solid var(--beta); }
+  .beta-box { border: 1px solid var(--beta) !important; border-top: 4px solid #ffd100 !important; background: linear-gradient(160deg, var(--card) 60%, var(--beta-bg) 140%) !important; }
+  .beta-btn { width: 100%; background: #ffd100; color: #111; border: none; padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 900; text-transform: uppercase; cursor: pointer; display: block; text-align: center; text-decoration: none; }
 </style>
-
    
 </head>
 <body>
