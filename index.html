@@ -680,10 +680,13 @@ async function loadPilotProfile() {
     return;
   }
   if (res.data) {
-    pilot = { name: res.data.name, num: res.data.num, cnt: res.data.country, team: res.data.team, tag: res.data.tag, pts: res.data.pts || 0 };
+        pilot = { name: res.data.name, num: res.data.num, cnt: res.data.country, team: res.data.team, tag: res.data.tag, pts: res.data.pts || 0 };
     calEvents = res.data.cal_events || {};
     schedule = res.data.schedule || {};
+    window._hadRoutine = Boolean(Reflect.get(schedule, '_routine'));
+    try { localStorage.setItem('f1_safe_bak_' + authUser.id, JSON.stringify({ calEvents: calEvents, schedule: schedule })); } catch (e) {}
     openPlanner();
+
     document.getElementById('s0').style.display = 'none';
     document.getElementById('s4').style.display = 'block';
   } else {
@@ -825,15 +828,16 @@ function calcTotalPts() {
   const xpEl = document.getElementById('dXp');
   if (xpEl) xpEl.textContent = totalXp;
 }
-
-
 async function saveAll() {
   calcTotalPts();
   renderCalendar();
   renderWeekSummary();
   renderDayBlocks();
   if (window._savedPilotBackup) return;
+  if (window._hadRoutine && !Reflect.get(schedule, '_routine')) return;
   if (authUser && sb) {
+    try { localStorage.setItem('f1_safe_bak_' + authUser.id, JSON.stringify({ calEvents: calEvents, schedule: schedule })); } catch (e) {}
+
 
     await sb.from('pilots').update({
       pts: pilot.pts,
@@ -1887,10 +1891,12 @@ onTap('cancelResetConfirmBtn', function() {
 onTap('doResetConfirmBtn', function() {
   const bar = document.getElementById('resetConfirmBar');
   if (bar) bar.style.display = 'none';
+  window._hadRoutine = false;
   Reflect.deleteProperty(schedule, '_routine');
   Reflect.deleteProperty(schedule, '_sleep_logs');
   saveAll();
 });
+
 
 function getWeekParity(dateStr) {
   const y = parseInt(dateStr.slice(0, 4), 10);
