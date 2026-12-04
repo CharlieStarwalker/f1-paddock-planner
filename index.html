@@ -1171,43 +1171,73 @@ async function fetchRealF1Drivers(forceRefresh) {
     haas: '#B6BABD', audi: '#F50537', sauber: '#F50537', cadillac: '#D4AF37'
   };
 
-       const JOLPI_BASE = 'https://jolpi.ca' + '/ergast/f1/';
-  try {
-    let res = await fetch(JOLPI_BASE + 'current/driverstandings.json');
-    let data = await res.json();
-    let stList = data && data.MRData && data.MRData.StandingsTable && data.MRData.StandingsTable.StandingsLists
-      ? data.MRData.StandingsTable.StandingsLists.at(0)
-      : null;
-    if (!stList || !stList.DriverStandings || stList.DriverStandings.length === 0) {
-      res = await fetch(JOLPI_BASE + '2026/driverstandings.json');
-      data = await res.json();
-      stList = data && data.MRData && data.MRData.StandingsTable && data.MRData.StandingsTable.StandingsLists
+         const JOLPI_BASE = 'https://api.' + 'jolpi.ca/ergast/f1/';
+  const FALLBACK_F1_2026 = [
+    { isReal: true, name: 'Max Verstappen', num: '3', tag: 'VER', teamName: 'Red Bull', col: '#3671C6', pts: 0 },
+    { isReal: true, name: 'Charles Leclerc', num: '16', tag: 'LEC', teamName: 'Ferrari', col: '#e10600', pts: 0 },
+    { isReal: true, name: 'Lewis Hamilton', num: '44', tag: 'HAM', teamName: 'Ferrari', col: '#e10600', pts: 0 },
+    { isReal: true, name: 'Lando Norris', num: '1', tag: 'NOR', teamName: 'McLaren', col: '#FF8000', pts: 0 },
+    { isReal: true, name: 'Oscar Piastri', num: '81', tag: 'PIA', teamName: 'McLaren', col: '#FF8000', pts: 0 },
+    { isReal: true, name: 'George Russell', num: '63', tag: 'RUS', teamName: 'Mercedes', col: '#27F4D2', pts: 0 },
+    { isReal: true, name: 'Kimi Antonelli', num: '12', tag: 'ANT', teamName: 'Mercedes', col: '#27F4D2', pts: 0 },
+    { isReal: true, name: 'Isack Hadjar', num: '6', tag: 'HAD', teamName: 'Red Bull', col: '#3671C6', pts: 0 },
+    { isReal: true, name: 'Fernando Alonso', num: '14', tag: 'ALO', teamName: 'Aston Martin', col: '#229971', pts: 0 },
+    { isReal: true, name: 'Lance Stroll', num: '18', tag: 'STR', teamName: 'Aston Martin', col: '#229971', pts: 0 },
+    { isReal: true, name: 'Pierre Gasly', num: '10', tag: 'GAS', teamName: 'Alpine', col: '#FF87BC', pts: 0 },
+    { isReal: true, name: 'Franco Colapinto', num: '43', tag: 'COL', teamName: 'Alpine', col: '#FF87BC', pts: 0 },
+    { isReal: true, name: 'Carlos Sainz', num: '55', tag: 'SAI', teamName: 'Williams', col: '#64C4FF', pts: 0 },
+    { isReal: true, name: 'Alex Albon', num: '23', tag: 'ALB', teamName: 'Williams', col: '#64C4FF', pts: 0 },
+    { isReal: true, name: 'Liam Lawson', num: '30', tag: 'LAW', teamName: 'Racing Bulls', col: '#6692FF', pts: 0 },
+    { isReal: true, name: 'Arvid Lindblad', num: '41', tag: 'LIN', teamName: 'Racing Bulls', col: '#6692FF', pts: 0 },
+    { isReal: true, name: 'Esteban Ocon', num: '31', tag: 'OCO', teamName: 'Haas', col: '#B6BABD', pts: 0 },
+    { isReal: true, name: 'Oliver Bearman', num: '87', tag: 'BEA', teamName: 'Haas', col: '#B6BABD', pts: 0 },
+    { isReal: true, name: 'Nico Hulkenberg', num: '27', tag: 'HUL', teamName: 'Audi F1', col: '#F50537', pts: 0 },
+    { isReal: true, name: 'Gabriel Bortoleto', num: '5', tag: 'BOR', teamName: 'Audi F1', col: '#F50537', pts: 0 },
+    { isReal: true, name: 'Sergio Perez', num: '11', tag: 'PER', teamName: 'Cadillac', col: '#D4AF37', pts: 0 },
+    { isReal: true, name: 'Valtteri Bottas', num: '77', tag: 'BOT', teamName: 'Cadillac', col: '#D4AF37', pts: 0 }
+  ];
+
+  const tryUrls = [
+    JOLPI_BASE + '2026/driverstandings.json',
+    JOLPI_BASE + 'current/driverstandings.json'
+  ];
+
+  for (let i = 0; i < tryUrls.length; i++) {
+    try {
+      const res = await fetch(tryUrls.at(i));
+      if (!res.ok) continue;
+      const data = await res.json();
+      const stList = data && data.MRData && data.MRData.StandingsTable && data.MRData.StandingsTable.StandingsLists
         ? data.MRData.StandingsTable.StandingsLists.at(0)
         : null;
-    }
+      const rawDrivers = stList && stList.DriverStandings ? stList.DriverStandings : [];
+      if (rawDrivers.length > 0) {
+        cachedF1Drivers = rawDrivers.map(function(d) {
+          const cObj = d.Constructors ? d.Constructors.at(0) : null;
+          const cId = cObj ? cObj.constructorId : '';
+          return {
+            isReal: true,
+            name: d.Driver.givenName + ' ' + d.Driver.familyName,
+            num: d.Driver.permanentNumber || '',
+            tag: d.Driver.code || 'FIA',
+            teamName: cObj ? cObj.name : 'Formula 1',
+            col: Reflect.get(teamCols, cId) || '#888898',
+            pts: parseFloat(d.points) || 0
+          };
+        });
+        break;
+      }
+    } catch (e) {}
+  }
 
-    const rawDrivers = stList && stList.DriverStandings ? stList.DriverStandings : [];
-    cachedF1Drivers = rawDrivers.map(function(d) {
-      const cObj = d.Constructors ? d.Constructors.at(0) : null;
-      const cId = cObj ? cObj.constructorId : '';
-      return {
-        isReal: true,
-        name: d.Driver.givenName + ' ' + d.Driver.familyName,
-        num: d.Driver.permanentNumber || '',
-        tag: d.Driver.code || 'FIA',
-        teamName: cObj ? cObj.name : 'Formula 1',
-        col: Reflect.get(teamCols, cId) || '#888898',
-        pts: parseFloat(d.points) || 0
-      };
-    });
-    if (cachedF1Drivers.length > 0) {
-      try { localStorage.setItem('f1_standings_2026', JSON.stringify({ ts: Date.now(), list: cachedF1Drivers })); } catch (e) {}
-    }
-  } catch (e) {
-    cachedF1Drivers = [];
+  if (cachedF1Drivers.length === 0) {
+    cachedF1Drivers = FALLBACK_F1_2026;
+  } else {
+    try { localStorage.setItem('f1_standings_2026', JSON.stringify({ ts: Date.now(), list: cachedF1Drivers })); } catch (e) {}
   }
   return cachedF1Drivers;
 }
+
 
 async function renderLeaderboardView(forceF1) {
 
