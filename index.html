@@ -792,12 +792,54 @@ const F1_TRACKS = [
   }
 })();
 
+function getFlagSvgByCode(code) {
+  const w = '<svg viewBox="0 0 16 11" style="width:14px;height:10px;border-radius:2px;flex-shrink:0;box-shadow:0 0 1px rgba(255,255,255,0.3);">';
+  const e = '</svg>';
+  const map = {
+    MC: '<rect width="16" height="5.5" fill="#ce1126"/><rect y="5.5" width="16" height="5.5" fill="#fff"/>',
+    IT: '<rect width="5.3" height="11" fill="#009246"/><rect x="5.3" width="5.4" height="11" fill="#fff"/><rect x="10.7" width="5.3" height="11" fill="#ce2b37"/>',
+    GB: '<rect width="16" height="11" fill="#012169"/><path d="M0,0 L16,11 M16,0 L0,11" stroke="#fff" stroke-width="2"/><path d="M8,0 V11 M0,5.5 H16" stroke="#fff" stroke-width="3"/><path d="M8,0 V11 M0,5.5 H16" stroke="#c8102e" stroke-width="1.8"/>',
+    BE: '<rect width="5.3" height="11" fill="#111"/><rect x="5.3" width="5.4" height="11" fill="#fdda24"/><rect x="10.7" width="5.3" height="11" fill="#ef3340"/>',
+    JP: '<rect width="16" height="11" fill="#fff"/><circle cx="8" cy="5.5" r="3" fill="#bc002d"/>',
+    BR: '<rect width="16" height="11" fill="#009c3b"/><polygon points="8,1.5 14.5,5.5 8,9.5 1.5,5.5" fill="#ffdf00"/><circle cx="8" cy="5.5" r="2.2" fill="#002776"/>',
+    AE: '<rect width="16" height="3.7" fill="#00732f"/><rect y="3.7" width="16" height="3.6" fill="#fff"/><rect y="7.3" width="16" height="3.7" fill="#111"/><rect width="4.5" height="11" fill="#ff0000"/>',
+    SG: '<rect width="16" height="5.5" fill="#ef3340"/><rect y="5.5" width="16" height="5.5" fill="#fff"/><circle cx="4.5" cy="2.8" r="1.6" fill="#fff"/>',
+    AU: '<rect width="16" height="11" fill="#00008b"/><rect width="8" height="5.5" fill="#012169"/><path d="M4,0 V5.5 M0,2.7 H8" stroke="#fff" stroke-width="1.5"/><path d="M4,0 V5.5 M0,2.7 H8" stroke="#c8102e" stroke-width="0.9"/><circle cx="12" cy="3" r="1" fill="#fff"/><circle cx="12" cy="8" r="1" fill="#fff"/>',
+    CN: '<rect width="16" height="11" fill="#de2910"/><circle cx="3.5" cy="3.2" r="1.5" fill="#ffde00"/>',
+    BH: '<rect width="16" height="11" fill="#ce1126"/><polygon points="0,0 5,0 6.5,1.8 5,3.6 6.5,5.5 5,7.3 6.5,9.1 5,11 0,11" fill="#fff"/>',
+    SA: '<rect width="16" height="11" fill="#006c35"/><rect x="3" y="4.5" width="10" height="1.2" fill="#fff"/><rect x="4" y="7" width="8" height="0.8" fill="#fff"/>',
+    US: '<rect width="16" height="11" fill="#b22234"/><rect y="2" width="16" height="1.6" fill="#fff"/><rect y="5.2" width="16" height="1.6" fill="#fff"/><rect y="8.4" width="16" height="1.6" fill="#fff"/><rect width="7.5" height="6" fill="#3c3b6e"/>',
+    CA: '<rect width="4.2" height="11" fill="#d80621"/><rect x="4.2" width="7.6" height="11" fill="#fff"/><rect x="11.8" width="4.2" height="11" fill="#d80621"/><circle cx="8" cy="5.5" r="2" fill="#d80621"/>',
+    ES: '<rect width="16" height="2.8" fill="#aa151b"/><rect y="2.8" width="16" height="5.4" fill="#f1bf00"/><rect y="8.2" width="16" height="2.8" fill="#aa151b"/>',
+    AT: '<rect width="16" height="3.7" fill="#ed2939"/><rect y="3.7" width="16" height="3.6" fill="#fff"/><rect y="7.3" width="16" height="3.7" fill="#ed2939"/>',
+    HU: '<rect width="16" height="3.7" fill="#ce2939"/><rect y="3.7" width="16" height="3.6" fill="#fff"/><rect y="7.3" width="16" height="3.7" fill="#477050"/>',
+    NL: '<rect width="16" height="3.7" fill="#ae1c28"/><rect y="3.7" width="16" height="3.6" fill="#fff"/><rect y="7.3" width="16" height="3.7" fill="#21468b"/>',
+    AZ: '<rect width="16" height="3.7" fill="#00b5e2"/><rect y="3.7" width="16" height="3.6" fill="#ef3340"/><rect y="7.3" width="16" height="3.7" fill="#509e2f"/><circle cx="8" cy="5.5" r="1.2" fill="#fff"/>',
+    MX: '<rect width="5.3" height="11" fill="#006847"/><rect x="5.3" width="5.4" height="11" fill="#fff"/><rect x="10.7" width="5.3" height="11" fill="#ce1126"/><circle cx="8" cy="5.5" r="1.2" fill="#8c6239"/>',
+    QA: '<rect width="16" height="11" fill="#8d1b3d"/><polygon points="0,0 5,0 6.5,1.8 5,3.6 6.5,5.5 5,7.3 6.5,9.1 5,11 0,11" fill="#fff"/>',
+    DE: '<rect width="16" height="3.7" fill="#111"/><rect y="3.7" width="16" height="3.6" fill="#dd0000"/><rect y="7.3" width="16" height="3.7" fill="#ffce00"/>',
+    TR: '<rect width="16" height="11" fill="#e30a17"/><circle cx="6.8" cy="5.5" r="2.5" fill="#fff"/><circle cx="7.6" cy="5.5" r="2" fill="#e30a17"/>',
+    MY: '<rect width="16" height="11" fill="#cc0001"/><rect y="2.2" width="16" height="1.8" fill="#fff"/><rect y="5.8" width="16" height="1.8" fill="#fff"/><rect y="9.2" width="16" height="1.8" fill="#fff"/><rect width="8" height="6" fill="#010066"/><circle cx="4" cy="3" r="1.6" fill="#ffcc00"/>',
+    RU: '<rect width="16" height="3.7" fill="#fff"/><rect y="3.7" width="16" height="3.6" fill="#0039a6"/><rect y="7.3" width="16" height="3.7" fill="#d52b1e"/>'
+  };
+  const body = Reflect.get(map, code);
+  return body ? (w + body + e) : '🏁';
+}
+
 function formatTrackShortHtml(trackStr) {
   if (!trackStr) return '';
-  const flagMatch = trackStr.match(/^([\uD83C][\uDDE6-\uDDFF][\uD83C][\uDDE6-\uDDFF])/);
-  const flagEmo = flagMatch ? flagMatch.at(1) : '🏁';
   const cleanName = trackStr.replace(/^[^\wА-Яа-яЁё]+/, '').replace(/\s*\([^)]*\)/g, '').trim();
-  return '<div class="ev-track-sub"><span style="font-size:13px;line-height:1;">' + flagEmo + '</span><span>' + cleanName + '</span></div>';
+  const trackCodes = {
+    'Альберт-Парк': 'AU', 'Шанхай': 'CN', 'Сузука': 'JP', 'Сахир': 'BH', 'Джидда': 'SA',
+    'Майами': 'US', 'Жиль Вильнёв': 'CA', 'Монте-Карло': 'MC', 'Барселона-Каталунья': 'ES',
+    'Ред Булл Ринг': 'AT', 'Сильверстоун': 'GB', 'Спа-Франкоршам': 'BE', 'Хунгароринг': 'HU',
+    'Зандворт': 'NL', 'Монца': 'IT', 'Мадринг': 'ES', 'Баку': 'AZ', 'Марина-Бэй': 'SG',
+    'COTA': 'US', 'Братья Родригес': 'MX', 'Интерлагос': 'BR', 'Лас-Вегас': 'US',
+    'Лусаил': 'QA', 'Яс Марина': 'AE', 'Имола': 'IT', 'Нюрбургринг': 'DE',
+    'Хоккенхаймринг': 'DE', 'Истанбул-Парк': 'TR', 'Сепанг': 'MY', 'Сочи Автодром': 'RU'
+  };
+  const svg = getFlagSvgByCode(Reflect.get(trackCodes, cleanName));
+  return '<div class="ev-track-sub">' + svg + '<span>' + cleanName + '</span></div>';
 }
 
 
