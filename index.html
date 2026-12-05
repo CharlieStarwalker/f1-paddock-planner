@@ -214,10 +214,20 @@ body.light .pts-badge { background: #f4f6fa; }
   #adminPanel.rc-inv label { color: var(--rc-sub) !important; font-weight: 800; }
   #adminPanel.rc-inv input, #adminPanel.rc-inv select { background: var(--rc-inp) !important; color: var(--rc-txt) !important; border: 1px solid var(--rc-brd) !important; }
   #adminPanel.rc-inv .rc-gold-btn { width: 100%; background: #ffd100 !important; color: #111 !important; border: none !important; font-weight: 900; }
-  #adminPanel.rc-inv .rc-soft-btn { width: 100%; background: var(--rc-inp) !important; color: var(--rc-acc) !important; border: 1px solid var(--rc-brd) !important; font-weight: 800; }
+   #adminPanel.rc-inv .rc-soft-btn { width: 100%; background: var(--rc-inp) !important; color: var(--rc-acc) !important; border: 1px solid var(--rc-brd) !important; font-weight: 800; }
+  .tg-wrap { position: relative; margin: 4px 0; padding-left: 62px; }
+  .tg-canvas { position: relative; width: 100%; border-left: 1px solid var(--brd); }
+  .tg-hr-line { position: absolute; left: -32px; right: 0; border-top: 1px dashed var(--brd); pointer-events: none; }
+  .tg-hr-lbl { position: absolute; left: -62px; transform: translateY(-50%); font-family: monospace; font-size: 9px; font-weight: 800; color: var(--sub); opacity: 0.65; }
+  .tg-item { position: absolute; left: 6px; right: 0; box-sizing: border-box; overflow: hidden; margin: 0 !important; }
+  .tg-item.reg-block { background: repeating-linear-gradient(-45deg, var(--inp), var(--inp) 8px, color-mix(in srgb, var(--sub) 8%, var(--inp)) 8px 16px); border: 1px solid var(--brd); border-left: 4px solid var(--sub); border-radius: 8px; padding: 4px 10px; z-index: 2; }
+  .tg-item.overlay-task { left: 18px; z-index: 5; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); border: 1px solid var(--brd); padding: 4px 8px !important; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
+  .tg-item.overlay-task:hover { z-index: 25; height: auto !important; min-height: 44px; }
+  .tg-item.sys-road { left: 6px; z-index: 1; padding: 1px 8px; font-size: 9px; display: flex; align-items: center; border-radius: 6px; }
+  .tg-wrap .f1-day-rail { left: 26px !important; top: 0 !important; bottom: 0 !important; }
+  .tg-wrap .f1-sector-line { left: 58px !important; width: 10px !important; }
+  .sleep-chk-card { padding: 7px 10px !important; margin-bottom: 6px !important; }
 </style>
-
-
    
 </head>
 <body>
@@ -2644,21 +2654,12 @@ function renderDayBlocks() {
   if (daySLog.wakeFact && timeToMin(daySLog.wakeFact) > timeToMin(rt.wake)) {
     const factWakeM = timeToMin(daySLog.wakeFact);
     const missedTasks = [];
-    dayArr.forEach(function(it) {
+        dayArr.forEach(function(it) {
       if (it.rtKey || it.done || it.adaptHandled) return;
       const st = timeToMin(it.time);
       if (st < factWakeM) missedTasks.push({ kind: 'custom', id: it.id, title: it.title, time: it.time, dur: typeof it.dur === 'number' ? it.dur : 45, raw: it });
     });
-    regItems.forEach(function(r) {
-      const rKey = 'rt_' + r.id;
-      const savedState = dayArr.find(function(x) { return x.rtKey === rKey; });
-      if (savedState && (savedState.done || savedState.skipped || savedState.adaptHandled)) return;
-      const effStart = (savedState && savedState.customStart) ? savedState.customStart : r.start;
-      const effEnd = (savedState && savedState.customEnd) ? savedState.customEnd : r.end;
-      if (timeToMin(effStart) - (r.commute || 0) < factWakeM) {
-        missedTasks.push({ kind: 'reg', rKey: rKey, regObj: r, title: r.title, time: effStart, dur: Math.max(15, timeToMin(effEnd) - timeToMin(effStart)) });
-      }
-    });
+
 
     missedTasks.forEach(function(mt) {
       const todaySlots = findFreeSlotsForDate(selectedDate, mt.dur, factWakeM);
@@ -2812,220 +2813,200 @@ function renderDayBlocks() {
       '<div style="text-align:right;"><div style="font-size:13px;font-weight:900;color:#ffd100;">+' + totalDayXp + ' XP</div><div style="font-size:9px;color:var(--sub);">за день</div></div>';
   }
 
-  for (let i = 0; i < timeline.length; i++) {
-    const entry = timeline.at(i);
-    if (i > 0) {
-      const prev = timeline.at(i - 1);
-      const gap = entry.startMin - prev.endMin;
-      if (gap >= 20) {
-        const gapEl = document.createElement('div');
-        gapEl.className = 'free-gap';
-        const gh = Math.floor(gap / 60);
-        const gm = gap % 60;
-        gapEl.textContent = '⏱️ Свободное окно: ' + (gh > 0 ? gh + ' ч ' : '') + gm + ' мин';
-        list.appendChild(gapEl);
-      }
-    }
+    const buildSleepCheckCard = function(mode, planStr) {
+    const isWake = mode === 'wake';
+    const factVal = isWake ? daySLog.wakeFact : daySLog.sleepFact;
+    const xpVal = isWake ? daySLog.wakeXp : daySLog.sleepXp;
+    const isLogged = typeof xpVal === 'number';
+    const nowClock = pad(new Date().getHours()) + ':' + pad(new Date().getMinutes());
 
-    if (entry.kind === 'sleep_chk') {
-      const isWake = entry.mode === 'wake';
-      const factVal = isWake ? daySLog.wakeFact : daySLog.sleepFact;
-      const xpVal = isWake ? daySLog.wakeXp : daySLog.sleepXp;
-      const isLogged = typeof xpVal === 'number';
-      const nowClock = pad(new Date().getHours()) + ':' + pad(new Date().getMinutes());
+    const card = document.createElement('div');
+    card.className = 'sleep-chk-card';
+    card.style.borderLeftColor = isLogged ? (xpVal > 0 ? '#4cd964' : '#ff6b78') : '#ffd100';
 
-      const card = document.createElement('div');
-      card.className = 'sleep-chk-card';
-      card.style.borderLeftColor = isLogged ? (xpVal > 0 ? '#4cd964' : '#ff6b78') : '#ffd100';
+    const statusHtml = isLogged
+      ? '<span style="font-weight:900;color:' + (xpVal > 0 ? '#4cd964' : '#ff6b78') + ';">' + factVal + ' • +' + xpVal + ' XP</span>'
+      : '<span style="font-size:11px;font-weight:800;color:#ffd100;">Отметить (+10 XP)</span>';
 
-      const statusHtml = isLogged
-        ? '<span style="font-weight:900;color:' + (xpVal > 0 ? '#4cd964' : '#ff6b78') + ';">' + factVal + ' • +' + xpVal + ' XP</span>'
-        : '<span style="font-size:11px;font-weight:800;color:#ffd100;">Отметить (+10 XP)</span>';
-
-      card.innerHTML =
-        '<div class="sc-hdr" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">' +
-          '<div><b style="font-size:13px;">' + (isWake ? '☀️ Подъём' : '🌙 Отбой') + ' (план ' + entry.plan + ')</b></div>' +
-          statusHtml +
+    card.innerHTML =
+      '<div class="sc-hdr" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;">' +
+        '<div><b style="font-size:13px;">' + (isWake ? '☀️ Подъём' : '🌙 Отбой') + ' (план ' + planStr + ')</b></div>' +
+        statusHtml +
+      '</div>' +
+      '<div class="sc-body" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">' +
+        '<div style="display:flex;gap:8px;align-items:center;">' +
+          '<input type="time" class="sc-inp" value="' + (factVal || nowClock) + '" style="flex:1;">' +
+          '<button type="button" class="btn-mini sc-btn">Зафиксировать</button>' +
         '</div>' +
-        '<div class="sc-body" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">' +
-          '<div style="display:flex;gap:8px;align-items:center;">' +
-            '<input type="time" class="sc-inp" value="' + (factVal || nowClock) + '" style="flex:1;">' +
-            '<button type="button" class="btn-mini sc-btn">Зафиксировать</button>' +
-          '</div>' +
-          '<div class="sc-reply" style="margin-top:8px;"></div>' +
-        '</div>';
+        '<div class="sc-reply" style="margin-top:8px;"></div>' +
+      '</div>';
 
-      card.querySelector('.sc-hdr').onclick = function() {
-        const b = card.querySelector('.sc-body');
-        b.style.display = b.style.display === 'none' ? 'block' : 'none';
-      };
+    card.querySelector('.sc-hdr').onclick = function() {
+      const b = card.querySelector('.sc-body');
+      b.style.display = b.style.display === 'none' ? 'block' : 'none';
+    };
 
-      card.querySelector('.sc-btn').onclick = function() {
-        const chosen = card.querySelector('.sc-inp').value || entry.plan;
-        const planM = timeToMin(entry.plan);
-        const factM = timeToMin(chosen);
-        let signedDiff = factM - planM;
-        if (signedDiff > 720) signedDiff -= 1440;
-        if (signedDiff < -720) signedDiff += 1440;
-        const absDiff = Math.abs(signedDiff);
+    card.querySelector('.sc-btn').onclick = function() {
+      const chosen = card.querySelector('.sc-inp').value || planStr;
+      const planM = timeToMin(planStr);
+      const factM = timeToMin(chosen);
+      let signedDiff = factM - planM;
+      if (signedDiff > 720) signedDiff -= 1440;
+      if (signedDiff < -720) signedDiff += 1440;
+      const absDiff = Math.abs(signedDiff);
 
-        const allLogs = Reflect.get(schedule, '_sleep_logs') || {};
-        const curDay = Reflect.get(allLogs, selectedDate) || {};
-        const repBox = card.querySelector('.sc-reply');
+      const allLogs = Reflect.get(schedule, '_sleep_logs') || {};
+      const curDay = Reflect.get(allLogs, selectedDate) || {};
+      const repBox = card.querySelector('.sc-reply');
 
-        const commitSleepLog = function(earnedXp) {
-          if (isWake) {
-            curDay.wakeFact = chosen;
-            curDay.wakeXp = earnedXp;
-          } else {
-            curDay.sleepFact = chosen;
-            curDay.sleepXp = earnedXp;
-          }
-          Reflect.set(allLogs, selectedDate, curDay);
-          Reflect.set(schedule, '_sleep_logs', allLogs);
-          saveAll();
-        };
-
-        if (absDiff <= 10) {
-          commitSleepLog(10);
-        } else if (absDiff <= 30) {
-          commitSleepLog(5);
+      const commitSleepLog = function(earnedXp) {
+        if (isWake) {
+          curDay.wakeFact = chosen;
+          curDay.wakeXp = earnedXp;
         } else {
-          const oversleptSafely = isWake && signedDiff > 30 && (firstEventStartMin === null || factM < firstEventStartMin);
-          if (oversleptSafely) {
-            const isFreeWeekend = (wd === 0 || wd === 6) && firstEventStartMin === null;
-            const excuseTxt = isFreeWeekend ? '😎 Йоу братан, так выходной же!! (+10 XP)' : '😎 Главное выспался и никуда не опоздал! (+10 XP)';
-            repBox.innerHTML = renderMgrBubbleHtml(getMgrMsg('oversleepAsk')) +
-              '<div style="display:grid;grid-template-columns:1fr;gap:6px;">' +
-                '<button type="button" class="btn-sec btn-sorry" style="margin:0;text-align:left;font-size:12px;">😔 Да брат, прости, мне жаль, я хочу соблюдать расписание (0 XP)</button>' +
-                '<button type="button" class="btn btn-wknd" style="margin:0;text-align:left;font-size:12px;">' + excuseTxt + '</button>' +
-              '</div>';
-            repBox.querySelector('.btn-sorry').onclick = function() { commitSleepLog(0); };
-            repBox.querySelector('.btn-wknd').onclick = function() { commitSleepLog(10); };
-          } else {
-            commitSleepLog(0);
-          }
+          curDay.sleepFact = chosen;
+          curDay.sleepXp = earnedXp;
         }
-      };
-
-      list.appendChild(card);
-      } else if (entry.kind === 'cal_ev') {
-      const ev = entry.ev;
-      const card = document.createElement('div');
-      card.className = 'notion-block ' + (ev.lvl || 'gp') + (ev.done ? ' done' : '');
-      card.style.background = 'color-mix(in srgb, var(--team) 12%, var(--inp))';
-
-      const chk = document.createElement('button');
-      chk.type = 'button';
-      chk.className = 'chk-btn';
-      chk.textContent = ev.done ? '✓' : '';
-      chk.onclick = function() {
-        ev.done = !ev.done;
-        Reflect.set(calEvents, selectedDate, entry.allList);
+        Reflect.set(allLogs, selectedDate, curDay);
+        Reflect.set(schedule, '_sleep_logs', allLogs);
         saveAll();
       };
 
-      const icon = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
-      const gpPref = ev.lvl === 'gp' ? 'GP ' : '';
-      const evGp = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
-      const evXp = typeof ev.xp === 'number' ? ev.xp : 25;
-      const cleanTrack = ev.track ? ev.track.replace(/^[^\wА-Яа-яЁё]+/, '').replace(/\s*\([^)]*\)/g, '').trim() : '';
-
-      const content = document.createElement('div');
-      content.className = 'nb-content';
-      content.innerHTML =
-        '<div class="nb-meta" style="color:var(--team);">' + (ev.start || '') + '–' + (ev.end || '') + ' • ' + icon + ' ИВЕНТ СЕЗОНА (+' + evGp + ' PTS • +' + evXp + ' XP)</div>' +
-        '<div class="nb-title">' + gpPref + ev.title + '</div>' +
-        ((cleanTrack || ev.desc) ? '<div class="nb-note">' + [cleanTrack, ev.desc].filter(Boolean).join(' • ') + '</div>' : '');
-
-      card.appendChild(chk);
-      card.appendChild(content);
-      list.appendChild(card);
-    } else if (entry.kind === 'sys') {
-      const sbDiv = document.createElement('div');
-      sbDiv.className = 'sys-block';
-      sbDiv.textContent = entry.label;
-      list.appendChild(sbDiv);
-    } else if (entry.kind === 'reg') {
-
-
-   
-      const card = document.createElement('div');
-      card.className = 'notion-block quali' + (entry.done ? ' done' : '');
-      const chk = document.createElement('button');
-      chk.type = 'button';
-      chk.className = 'chk-btn';
-      chk.textContent = entry.done ? '✓' : '';
-      chk.onclick = function() {
-        const curArr = Reflect.get(schedule, selectedDate) || [];
-        let found = curArr.find(function(x) { return x.rtKey === entry.rtKey; });
-        if (!found) {
-          found = { id: Date.now(), rtKey: entry.rtKey, time: entry.time.slice(0, 5), type: 'quali', title: entry.title, xp: entry.xp, done: true };
-          curArr.push(found);
+      if (absDiff <= 10) {
+        commitSleepLog(10);
+      } else if (absDiff <= 30) {
+        commitSleepLog(5);
+      } else {
+        const oversleptSafely = isWake && signedDiff > 30 && (firstEventStartMin === null || factM < firstEventStartMin);
+        if (oversleptSafely) {
+          const isFreeWeekend = (wd === 0 || wd === 6) && firstEventStartMin === null;
+          const excuseTxt = isFreeWeekend ? '😎 Йоу братан, так выходной же!! (+10 XP)' : '😎 Главное выспался и никуда не опоздал! (+10 XP)';
+          repBox.innerHTML = renderMgrBubbleHtml(getMgrMsg('oversleepAsk')) +
+            '<div style="display:grid;grid-template-columns:1fr;gap:6px;">' +
+              '<button type="button" class="btn-sec btn-sorry" style="margin:0;text-align:left;font-size:12px;">😔 Да брат, прости, мне жаль, я хочу соблюдать расписание (0 XP)</button>' +
+              '<button type="button" class="btn btn-wknd" style="margin:0;text-align:left;font-size:12px;">' + excuseTxt + '</button>' +
+            '</div>';
+          repBox.querySelector('.btn-sorry').onclick = function() { commitSleepLog(0); };
+          repBox.querySelector('.btn-wknd').onclick = function() { commitSleepLog(10); };
         } else {
-          found.done = !found.done;
+          commitSleepLog(0);
         }
-        Reflect.set(schedule, selectedDate, curArr);
-        saveAll();
-      };
-      const content = document.createElement('div');
-      content.className = 'nb-content';
-      content.innerHTML = '<div class="nb-meta">' + entry.time + ' • 📅 РЕГУЛЯРНОЕ (+' + entry.xp + ' XP)</div><div class="nb-title">' + entry.title + '</div>';
-      card.appendChild(chk);
-      card.appendChild(content);
-      list.appendChild(card);
-    } else if (entry.kind === 'custom') {
-      const item = entry.raw;
-      const card = document.createElement('div');
-      card.className = 'notion-block ' + item.type + (item.done ? ' done' : '');
-      const bXp = typeof item.xp === 'number' ? item.xp : 10;
-      const badge = (item.type === 'gp' ? '🏁 ЦЕЛЬ' : (item.type === 'quali' ? '⏱️ ВАЖНОЕ' : '🔧 ПРИВЫЧКА')) + ' (+' + bXp + ' XP)';
-      const chk = document.createElement('button');
-      chk.type = 'button';
-      chk.className = 'chk-btn';
-      chk.textContent = item.done ? '✓' : '';
-      chk.onclick = function() { item.done = !item.done; saveAll(); };
+      }
+    };
+    return card;
+  };
 
-      const content = document.createElement('div');
-      content.className = 'nb-content';
-      const metaEl = document.createElement('div');
-      metaEl.className = 'nb-meta';
-      metaEl.textContent = item.time + ' • ' + badge;
+  list.appendChild(buildSleepCheckCard('wake', rt.wake));
 
-      const tEl = document.createElement('div');
-      tEl.className = 'nb-title';
-      tEl.contentEditable = 'true';
-      tEl.textContent = item.title;
-      tEl.onblur = function(e) { item.title = e.target.textContent.trim() || 'Без названия'; saveAll(); };
+  const gridStartM = timeToMin(rt.wake);
+  let gridEndM = timeToMin(rt.sleep);
+  if (gridEndM <= gridStartM) gridEndM += 1440;
+  const totalGridMin = Math.max(60, gridEndM - gridStartM);
+  const isMob = window.innerWidth < 820;
+  const reservedPx = isMob ? 335 : 310;
+  const canvasH = Math.max(320, Math.min(640, window.innerHeight - reservedPx));
+  const pxPerMin = canvasH / totalGridMin;
 
-      const nEl = document.createElement('div');
-      nEl.className = 'nb-note';
-      nEl.contentEditable = 'true';
-      nEl.textContent = item.note || 'Добавить заметку...';
-      nEl.onblur = function(e) { item.note = e.target.textContent.trim(); saveAll(); };
+  const wrap = document.createElement('div');
+  wrap.className = 'tg-wrap';
+  const canvas = document.createElement('div');
+  canvas.className = 'tg-canvas';
+  canvas.style.height = canvasH + 'px';
 
-      content.appendChild(metaEl);
-      content.appendChild(tEl);
-      content.appendChild(nEl);
-
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.className = 'del-btn';
-      del.textContent = '✕';
-      del.onclick = function() {
-        const filtered = (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return x.id !== item.id; });
-        Reflect.set(schedule, selectedDate, filtered);
-        saveAll();
-      };
-
-            card.appendChild(chk);
-      card.appendChild(content);
-      card.appendChild(del);
-      list.appendChild(card);
-    }
+  const stepHr = canvasH < 420 ? 2 : 1;
+  for (let h = Math.ceil(gridStartM / 60); h <= Math.floor(gridEndM / 60); h += stepHr) {
+    const topPx = Math.round((h * 60 - gridStartM) * pxPerMin);
+    const ln = document.createElement('div');
+    ln.className = 'tg-hr-line';
+    ln.style.top = topPx + 'px';
+    const lbl = document.createElement('div');
+    lbl.className = 'tg-hr-lbl';
+    lbl.style.top = topPx + 'px';
+    lbl.textContent = pad(h % 24) + ':00';
+    canvas.appendChild(ln);
+    canvas.appendChild(lbl);
   }
+
+  const clampTop = function(mVal) { return Math.max(0, Math.min(canvasH - 22, Math.round((mVal - gridStartM) * pxPerMin))); };
+  const clampH = function(durM) { return Math.max(22, Math.round(durM * pxPerMin)); };
+
+  regItems.forEach(function(r) {
+    const sM = timeToMin(r.start);
+    const eM = timeToMin(r.end);
+    const dur = Math.max(25, eM - sM);
+    if (r.commute > 0) {
+      const rIn = document.createElement('div');
+      rIn.className = 'sys-block tg-item sys-road';
+      rIn.style.top = clampTop(sM - r.commute) + 'px';
+      rIn.style.height = clampH(r.commute) + 'px';
+      rIn.textContent = '🚗 Дорога туда (' + minToTime(sM - r.commute) + '–' + r.start + ')';
+      canvas.appendChild(rIn);
+
+      const rOut = document.createElement('div');
+      rOut.className = 'sys-block tg-item sys-road';
+      rOut.style.top = clampTop(eM) + 'px';
+      rOut.style.height = clampH(r.commute) + 'px';
+      rOut.textContent = '🚗 Дорога обратно (' + r.end + '–' + minToTime(eM + r.commute) + ')';
+      canvas.appendChild(rOut);
+    }
+
+    const el = document.createElement('div');
+    el.className = 'tg-item reg-block';
+    el.style.top = clampTop(sM) + 'px';
+    el.style.height = clampH(dur) + 'px';
+    const hTxt = Math.floor(dur / 60) + 'ч ' + (dur % 60 ? (dur % 60) + 'м' : '');
+    el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;"><b>' + r.title + '</b><span style="font-family:monospace;font-size:10px;color:var(--sub);">' + r.start + '–' + r.end + ' (' + hTxt.trim() + ')</span></div>';
+    canvas.appendChild(el);
+  });
+
+  dayArr.forEach(function(item) {
+    if (item.rtKey) return;
+    const sM = timeToMin(item.time);
+    const dur = typeof item.dur === 'number' ? item.dur : 45;
+    const el = document.createElement('div');
+    el.className = 'notion-block ' + item.type + (item.done ? ' done' : '') + ' tg-item overlay-task';
+    el.style.top = clampTop(sM) + 'px';
+    el.style.height = clampH(dur) + 'px';
+    el.innerHTML =
+      '<button type="button" class="chk-btn" style="width:20px;height:20px;font-size:11px;margin:0;">' + (item.done ? '✓' : '') + '</button>' +
+      '<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:800;">' + item.time + ' • ' + item.title + '</div>' +
+      '<span style="font-size:10px;color:var(--sub);font-weight:800;">+' + (item.xp || 10) + '</span>' +
+      '<button type="button" class="del-btn" style="padding:0 4px;font-size:13px;">✕</button>';
+    el.querySelector('.chk-btn').onclick = function() { item.done = !item.done; saveAll(); };
+    el.querySelector('.del-btn').onclick = function() {
+      const filtered = (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return x.id !== item.id; });
+      Reflect.set(schedule, selectedDate, filtered);
+      saveAll();
+    };
+    canvas.appendChild(el);
+  });
+
+  calDayList.forEach(function(ev) {
+    if (!ev || ev.hidden) return;
+    const sM = timeToMin(ev.start || '12:00');
+    const eM = Math.max(sM + 30, timeToMin(ev.end || '13:00'));
+    const el = document.createElement('div');
+    el.className = 'notion-block ' + (ev.lvl || 'gp') + (ev.done ? ' done' : '') + ' tg-item overlay-task';
+    el.style.background = 'color-mix(in srgb, var(--team) 20%, var(--card))';
+    el.style.top = clampTop(sM) + 'px';
+    el.style.height = clampH(eM - sM) + 'px';
+    el.innerHTML =
+      '<button type="button" class="chk-btn" style="width:20px;height:20px;font-size:11px;margin:0;">' + (ev.done ? '✓' : '') + '</button>' +
+      '<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:900;color:var(--team);">🏁 ' + ev.start + ' • ' + ev.title + '</div>';
+    el.querySelector('.chk-btn').onclick = function() {
+      ev.done = !ev.done;
+      Reflect.set(calEvents, selectedDate, calDayList);
+      saveAll();
+    };
+    canvas.appendChild(el);
+  });
+
+  wrap.appendChild(canvas);
+  list.appendChild(wrap);
+  list.appendChild(buildSleepCheckCard('sleep', rt.sleep));
   renderF1DayTrack();
 }
+
 
 let f1FireworksTimer = null;
 
@@ -3143,13 +3124,21 @@ function renderF1DayTrack() {
     f1FireworksTimer = setInterval(spawnRandomSalute, 2200);
   }
 
-  const line = document.createElement('div');
+   const line = document.createElement('div');
   line.className = 'f1-sector-line';
   line.style.top = pct + '%';
 
-  list.appendChild(rail);
-  list.appendChild(line);
+  const trackHost = list.querySelector('.tg-wrap') || list;
+  trackHost.appendChild(rail);
+  trackHost.appendChild(line);
 }
+
+window.addEventListener('resize', function() {
+  if (document.getElementById('tab-day') && document.getElementById('tab-day').classList.contains('act')) {
+    renderDayBlocks();
+  }
+});
+
 
 onTap('prevM', function() { if (isYearMode) { viewYear--; renderYearView(); return; } viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); });
 onTap('nextM', function() { if (isYearMode) { viewYear++; renderYearView(); return; } viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); });
