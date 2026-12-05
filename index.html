@@ -262,7 +262,13 @@ body.light .pts-badge { background: #f4f6fa; }
   <div class="box">
     <div class="title">Вход в паддок сезона 2026</div>
     <div style="margin-bottom:10px;"><label>Твой Email</label><input type="email" id="authEmail" placeholder="pilot@mail.ru"></div>
-    <div style="margin-bottom:14px;"><label>Пароль (минимум 6 символов)</label><input type="password" id="authPass" placeholder="••••••"></div>
+    <div style="margin-bottom:14px;">
+      <label>Пароль (минимум 6 символов)</label>
+      <div style="position:relative;">
+        <input type="password" id="authPass" placeholder="••••••" style="padding-right:42px;">
+        <button type="button" id="togglePassBtn" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:none;color:var(--sub);font-size:16px;cursor:pointer;padding:4px;">👁️</button>
+      </div>
+    </div>
     <button type="button" class="btn" id="btnLogin">Войти в аккаунт 🏁</button>
     <button type="button" class="btn-sec" id="btnRegister">Создать нового пилота +</button>
     <div id="authStatus" class="err-msg"></div>
@@ -3879,10 +3885,75 @@ onTap('adminViewFbBtn', async function() {
     box.appendChild(card);
   });
 });
+onTap('togglePassBtn', function() {
+  const inp = document.getElementById('authPass');
+  const btn = document.getElementById('togglePassBtn');
+  if (!inp || !btn) return;
+  const isHidden = inp.type === 'password';
+  inp.type = isHidden ? 'text' : 'password';
+  btn.textContent = isHidden ? '🙈' : '👁️';
+});
+
+function upgradeDesktopTimeInputs() {
+  if (window.innerWidth < 820) return;
+  document.querySelectorAll('input[type="time"]').forEach(function(inp) {
+    if (inp.dataset.pcEnhanced === '1') return;
+    inp.dataset.pcEnhanced = '1';
+    inp.style.display = 'none';
+
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:4px;flex:1;';
+
+    const hSel = document.createElement('select');
+    hSel.style.padding = '10px 6px';
+    for (let h = 0; h < 24; h++) {
+      const opt = document.createElement('option');
+      opt.value = pad(h);
+      opt.textContent = pad(h) + ' ч';
+      hSel.appendChild(opt);
+    }
+
+    const mSel = document.createElement('select');
+    mSel.style.padding = '10px 6px';
+    for (let m = 0; m < 60; m += 5) {
+      const opt = document.createElement('option');
+      opt.value = pad(m);
+      opt.textContent = pad(m) + ' м';
+      mSel.appendChild(opt);
+    }
+
+    const syncFromInp = function() {
+      const parts = (inp.value || '09:00').split(':');
+      const hh = parts.at(0) || '09';
+      const mmNum = parseInt(parts.at(1), 10) || 0;
+      const roundedM = pad(Math.min(55, Math.round(mmNum / 5) * 5));
+      hSel.value = hh;
+      mSel.value = roundedM;
+    };
+
+    const syncToInp = function() {
+      inp.value = hSel.value + ':' + mSel.value;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    syncFromInp();
+    hSel.addEventListener('change', syncToInp);
+    mSel.addEventListener('change', syncToInp);
+    new MutationObserver(syncFromInp).observe(inp, { attributes: true, attributeFilter: ['value'] });
+
+    wrap.appendChild(hSel);
+    wrap.appendChild(mSel);
+    inp.parentNode.insertBefore(wrap, inp.nextSibling);
+  });
+}
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(function() {});
 }
+
+upgradeDesktopTimeInputs();
+new MutationObserver(upgradeDesktopTimeInputs).observe(document.body, { childList: true, subtree: true });
 
 drawTeams();
 loadSdkAndStart();
