@@ -187,11 +187,36 @@ body.light .pts-badge { background: #f4f6fa; }
     #dayPreviewOverlay.open { display: flex; }
     #dayPreviewOverlay #dayPreviewCard { width: 100%; max-width: 440px; margin: 0; max-height: 85vh; overflow-y: auto; }
   }
-  @media (min-width: 820px) {
+    @media (min-width: 820px) {
     #dayPreviewOverlay { display: contents; }
     #closeDpMobileBtn { display: none; }
   }
+  .cal-cell.past-ev, .week-item.past-ev {
+    background-image: repeating-linear-gradient(45deg, color-mix(in srgb, var(--team) 28%, transparent) 0 1.5px, transparent 1.5px 8px), repeating-linear-gradient(-45deg, color-mix(in srgb, var(--team) 28%, transparent) 0 1.5px, transparent 1.5px 8px) !important;
+    border-color: color-mix(in srgb, var(--team) 45%, var(--brd)) !important;
+    border-bottom-color: var(--team) !important;
+  }
+  .cal-cell.past-ev .cal-ev-cnt { color: var(--team); }
+  #adminPanel.rc-inv {
+    --rc-bg: #fffdf5; --rc-txt: #14141c; --rc-sub: #5c5338; --rc-inp: #f3eedb; --rc-brd: #e2c970; --rc-acc: #b88200;
+    background: linear-gradient(155deg, var(--rc-bg) 65%, #fff3c4 140%) !important;
+    color: var(--rc-txt) !important;
+    border: 1.5px solid #ffd100 !important;
+    border-top: 4px solid #ffd100 !important;
+    grid-column: 1 / -1;
+    padding: 16px;
+    border-radius: 16px;
+  }
+  body.light #adminPanel.rc-inv {
+    --rc-bg: #18171c; --rc-txt: #ffffff; --rc-sub: #c2b99b; --rc-inp: #25232c; --rc-brd: #5c4e1c; --rc-acc: #ffd100;
+    background: linear-gradient(155deg, var(--rc-bg) 65%, #2e2916 140%) !important;
+  }
+  #adminPanel.rc-inv label { color: var(--rc-sub) !important; font-weight: 800; }
+  #adminPanel.rc-inv input, #adminPanel.rc-inv select { background: var(--rc-inp) !important; color: var(--rc-txt) !important; border: 1px solid var(--rc-brd) !important; }
+  #adminPanel.rc-inv .rc-gold-btn { width: 100%; background: #ffd100 !important; color: #111 !important; border: none !important; font-weight: 900; }
+  #adminPanel.rc-inv .rc-soft-btn { width: 100%; background: var(--rc-inp) !important; color: var(--rc-acc) !important; border: 1px solid var(--rc-brd) !important; font-weight: 800; }
 </style>
+
 
    
 </head>
@@ -493,9 +518,41 @@ body.light .pts-badge { background: #f4f6fa; }
 
     <div id="fiaLicenceCard" class="box" style="padding:0;overflow:hidden;border-radius:16px;border:2px solid var(--team);box-shadow:0 10px 28px rgba(0,0,0,0.35);max-width:450px;width:100%;"></div>
 
-    <div class="box">
+       <div class="box">
       <div class="title">🏎️ Моя команда</div>
       <div id="friendsListBox"></div>
+    </div>
+
+    <div id="adminPanel" class="box rc-inv" style="display:none;">
+      <div class="title" style="display:flex;justify-content:space-between;align-items:center;color:var(--rc-acc);margin-bottom:12px;">
+        <span>⚡ RACE CONTROL</span>
+        <span style="font-size:10px;background:#ffd100;color:#111;padding:2px 7px;border-radius:5px;font-weight:900;">FIA STEWARDS</span>
+      </div>
+      <label>Быстро сменить свою команду (для теста):</label>
+      <select id="adminTeamSel" style="margin-bottom:12px;"></select>
+
+      <label>Выбор пилота для управления балансом:</label>
+      <select id="adminUserSel" style="margin-bottom:10px;"></select>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <div>
+          <label>Сколько PTS:</label>
+          <input type="number" id="adminPtsVal" value="25" style="padding:8px;margin-bottom:6px;">
+          <button type="button" class="btn-mini rc-gold-btn" id="adminPlusPts">Выдать PTS</button>
+        </div>
+        <div>
+          <label>Сколько XP:</label>
+          <input type="number" id="adminXpVal" value="50" style="padding:8px;margin-bottom:6px;">
+          <button type="button" class="btn-mini rc-gold-btn" id="adminPlusXp">Выдать XP</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <button type="button" class="btn-mini rc-soft-btn" id="adminResetPts">Сбросить PTS в 0</button>
+        <button type="button" class="btn-mini rc-soft-btn" id="adminResetXp">Сбросить XP в 0</button>
+      </div>
+      <button type="button" class="btn-mini rc-soft-btn" style="margin-bottom:8px;" id="adminPreviewNewBtn">👁️ Предпросмотр новичка (всё с нуля)</button>
+      <button type="button" class="btn-mini rc-gold-btn" id="adminViewFbBtn">📬 Посмотреть идеи и баги пилотов</button>
     </div>
   </div>
 
@@ -516,16 +573,19 @@ body.light .pts-badge { background: #f4f6fa; }
     <a href="https://tips.tips/000495029" target="_blank" id="betaDonateBtn" class="beta-btn">☕ Заправить болид разработчиков</a>
   </div>
 
-   <div class="box beta-box">
+    <div class="box beta-box">
     <div class="title" style="color:var(--beta);margin-bottom:6px;">🚀 В следующем обновлении (v0.2)</div>
     <div style="font-size:11px;color:var(--sub);line-height:1.4;margin-bottom:10px;">
       ★ Нажми на категорию, чтобы узнать больше об обновлении<br>
-      ★ Знак 💵 означает, что нам нужно финансирование для этого
+      ★ Знак <sup style="font-size:10px;color:var(--beta);font-weight:900;">$</sup> означает, что нам нужно финансирование для этого
     </div>
 
     <div style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--txt);">
       <details style="background:var(--inp);border:1px solid var(--brd);border-radius:10px;padding:8px 10px;cursor:pointer;">
-        <summary style="font-weight:800;list-style:none;">▸ 🧘🏻💵 Раздел «Здоровье»</summary>
+        <summary style="font-weight:800;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+          <span>🧘🏻<sup style="font-size:10px;color:var(--beta);font-weight:900;margin-left:1px;">$</sup> Раздел «Здоровье»</span>
+          <span style="color:var(--sub);font-size:12px;">▾</span>
+        </summary>
         <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--brd);font-size:12px;line-height:1.45;color:var(--sub);">
           <p style="margin-bottom:6px;color:var(--txt);">Самый важный раздел для пилота! Будет делиться на два: силу 🦾 и, конечно, самочувствие 🩺.</p>
           <p style="margin-bottom:6px;">🦾 <b>Сила:</b> будет отвечать за вашу физическую подготовку. Здесь вам поможет освоиться персональный тренер, который подберёт подходящую программу. Упражнения, которые вы в него внесёте, будут сразу дублироваться в ваш режим.</p>
@@ -533,24 +593,31 @@ body.light .pts-badge { background: #f4f6fa; }
         </div>
       </details>
 
-      <details style="background:var(--inp);border:1px solid var(--brd);border-radius:10px;padding:8px 10px;cursor:pointer;">
-        <summary style="font-weight:800;list-style:none;">▸ 🔤 Смена языка приложения</summary>
-        <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--brd);font-size:12px;color:var(--sub);">Пока в планах добавить английский.</div>
-      </details>
-
       <div style="background:var(--inp);border:1px solid var(--brd);border-radius:10px;padding:8px 10px;font-weight:800;">
-        📬💵 Верификация почты
+        📬<sup style="font-size:10px;color:var(--beta);font-weight:900;margin-left:1px;">$</sup> Верификация почты
       </div>
 
       <details style="background:var(--inp);border:1px solid var(--brd);border-radius:10px;padding:8px 10px;cursor:pointer;">
-        <summary style="font-weight:800;list-style:none;">▸ 🖼️💵 Возможность добавлять на сайт изображения</summary>
+        <summary style="font-weight:800;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+          <span>🖼️<sup style="font-size:10px;color:var(--beta);font-weight:900;margin-left:1px;">$</sup> Возможность добавлять на сайт изображения</span>
+          <span style="color:var(--sub);font-size:12px;">▾</span>
+        </summary>
         <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--brd);font-size:12px;color:var(--sub);">Это нужно в первую очередь для аватарок пользователей, но и для нереального дизайна конечно!!</div>
+      </details>
+
+      <details style="background:var(--inp);border:1px solid var(--brd);border-radius:10px;padding:8px 10px;cursor:pointer;">
+        <summary style="font-weight:800;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+          <span>🔤 Смена языка приложения</span>
+          <span style="color:var(--sub);font-size:12px;">▾</span>
+        </summary>
+        <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--brd);font-size:12px;color:var(--sub);">Пока в планах добавить английский.</div>
       </details>
 
       <div style="background:var(--inp);border:1px solid var(--brd);border-radius:10px;padding:8px 10px;font-weight:800;">
         🐞 Убрать баги версии 0.1
       </div>
     </div>
+
 
     <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--brd);">
       <div style="font-size:11px;font-weight:900;color:var(--beta);text-transform:uppercase;margin-bottom:6px;">
@@ -621,35 +688,9 @@ body.light .pts-badge { background: #f4f6fa; }
         <button type="button" class="seg-btn m-thm" data-t="light">☀️ Светлая</button>
       </div>
       <button type="button" class="btn-sec" id="pwaInstallBtn" style="margin-bottom:12px;border:1px solid var(--team);">📲 Установить ярлык</button>
-
-
-      <div id="adminPanel" class="box" style="display:none;border:1px solid #ffd100;background:#1e1a18;margin-bottom:10px;">
-        <div class="title" style="color:#ffd100;">⚡ RACE CONTROL (ПАНЕЛЬ РАЗРАБОТЧИКА)</div>
-        <label>Быстро сменить свою команду (для теста):</label>
-        <select id="adminTeamSel" style="margin-bottom:12px;"></select>
-        <label style="color:#ffd100;">Выбор пилота для управления балансом:</label>
-        <select id="adminUserSel" style="margin-bottom:10px;"></select>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-          <div>
-            <label>Сколько PTS:</label>
-            <input type="number" id="adminPtsVal" value="25" style="padding:8px;margin-bottom:6px;">
-            <button type="button" class="btn-mini" style="width:100%;" id="adminPlusPts">Выдать PTS</button>
-          </div>
-          <div>
-            <label>Сколько XP:</label>
-            <input type="number" id="adminXpVal" value="50" style="padding:8px;margin-bottom:6px;">
-            <button type="button" class="btn-mini" style="width:100%;background:#b8860b;" id="adminPlusXp">Выдать XP</button>
-          </div>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-          <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetPts">Сбросить PTS в 0</button>
-          <button type="button" class="btn-mini" style="background:#5c2028;" id="adminResetXp">Сбросить XP в 0</button>
-        </div>
-        <button type="button" class="btn-mini" style="width:100%;background:#2b2b3b;border:1px solid #ffd100;color:#ffd100;margin-bottom:8px;" id="adminPreviewNewBtn">👁️ Предпросмотр новичка (всё с нуля)</button>
-        <button type="button" class="btn-mini" style="width:100%;background:#ffd100;color:#111;" id="adminViewFbBtn">📬 Посмотреть идеи и баги пилотов</button>
-      </div>
-
       <button type="button" class="btn-danger" id="btnLogout">Выйти из аккаунта</button>
+
+  
     </div>
   </div>
 </div>
@@ -1550,9 +1591,13 @@ function renderCalendar() {
     if (evList.length > 0) {
       const hasGp = evList.some(function(x) { return x.lvl === 'gp'; });
       const hasQuali = evList.some(function(x) { return x.lvl === 'quali'; });
-      const topLvl = hasGp ? 'gp' : (hasQuali ? 'quali' : 'practice');
+            const topLvl = hasGp ? 'gp' : (hasQuali ? 'quali' : 'practice');
       cell.classList.add('has-' + topLvl);
+      if (evList.every(function(x) { return isPastCalEvent(dateStr, x); })) {
+        cell.classList.add('past-ev');
+      }
       if (evList.length > 1) {
+
         const cntEl = document.createElement('span');
         cntEl.className = 'cal-ev-cnt';
         cntEl.textContent = '•' + evList.length;
@@ -1836,33 +1881,33 @@ function openViewCalEvent(dateStr) {
 }
 
 onTap('closeEvViewBtn', function() { document.getElementById('evViewModal').style.display = 'none'; });
+let showPastCalEvents = false;
+
+function isPastCalEvent(dt, ev) {
+  if (!ev) return false;
+  return Boolean(ev.done) || Date.now() > parseEventMs(dt, ev.end || '23:59');
+}
+
 function renderWeekSummary() {
   const box = document.getElementById('weekSummary');
   if (!box) return;
   box.innerHTML = '';
-  const dates = Object.keys(calEvents).sort();
-  const flatItems = [];
-  dates.forEach(function(dt) {
+  const upcomingItems = [];
+  const pastItems = [];
+  Object.keys(calEvents).sort().forEach(function(dt) {
     getDayEventsList(dt).forEach(function(ev) {
-      if (ev && !ev.hidden) flatItems.push({ dt: dt, ev: ev });
+      if (ev && !ev.hidden) {
+        if (isPastCalEvent(dt, ev)) pastItems.push({ dt: dt, ev: ev });
+        else upcomingItems.push({ dt: dt, ev: ev });
+      }
     });
   });
 
-  if (flatItems.length === 0) {
-    box.innerHTML = '<div style="font-size:12px;color:#9494a3;">Нажми на дату в календаре, чтобы назначить Гонку, Квалификацию или Практику.</div>';
-    return;
-  }
-
-  flatItems.sort(function(a, b) {
-    if (a.dt !== b.dt) return a.dt.localeCompare(b.dt);
-    return (a.ev.start || '00:00').localeCompare(b.ev.start || '00:00');
-  });
-
-  flatItems.forEach(function(pair) {
+  const buildEventRow = function(pair, isPast) {
     const dt = pair.dt;
     const ev = pair.ev;
     const row = document.createElement('div');
-    row.className = 'week-item';
+    row.className = 'week-item' + (isPast ? ' past-ev' : '');
     const icon = ev.lvl === 'gp' ? '🏁' : (ev.lvl === 'quali' ? '⏱️' : '🔧');
     const gpPrefix = ev.lvl === 'gp' ? 'GP ' : '';
     const wGp = typeof ev.gp === 'number' ? ev.gp : (Reflect.get(PTS_CAL, ev.lvl) || 5);
@@ -1878,10 +1923,47 @@ function renderWeekSummary() {
       renderDayBlocks();
       openDayPreview(dt, true);
     });
-    box.appendChild(row);
-  });
+    return row;
+  };
+
+  if (pastItems.length > 0) {
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.className = 'week-return-btn';
+    toggleBtn.style.cssText = 'display:block;margin-top:0;margin-bottom:10px;color:var(--team);';
+    toggleBtn.textContent = showPastCalEvents
+      ? ('▲ Скрыть прошедшие события (' + pastItems.length + ')')
+      : ('★ Посмотреть прошедшие события (' + pastItems.length + ')');
+    toggleBtn.addEventListener('click', function() {
+      showPastCalEvents = !showPastCalEvents;
+      renderWeekSummary();
+    });
+    box.appendChild(toggleBtn);
+
+    if (showPastCalEvents) {
+      pastItems.slice().reverse().forEach(function(pair) {
+        box.appendChild(buildEventRow(pair, true));
+      });
+    }
+  }
+
+  if (upcomingItems.length === 0) {
+    const emp = document.createElement('div');
+    emp.style.cssText = 'font-size:12px;color:#9494a3;';
+    emp.textContent = 'Предстоящих важных ивентов пока нет.';
+    box.appendChild(emp);
+  } else {
+    upcomingItems.sort(function(a, b) {
+      if (a.dt !== b.dt) return a.dt.localeCompare(b.dt);
+      return (a.ev.start || '00:00').localeCompare(b.ev.start || '00:00');
+    });
+    upcomingItems.forEach(function(pair) {
+      box.appendChild(buildEventRow(pair, false));
+    });
+  }
   updateEventCountdowns();
 }
+
 
 
 function parseEventMs(dateStr, timeStr) {
@@ -3262,18 +3344,42 @@ function checkAdminAccess() {
     const ptsAmount = parseInt(document.getElementById('adminPtsVal').value, 10) || 0;
     const xpAmount = parseInt(document.getElementById('adminXpVal').value, 10) || 0;
 
+        const zeroEarnedPts = function(evMap) {
+      Object.keys(evMap).forEach(function(k) {
+        const raw = Reflect.get(evMap, k);
+        const list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+        list.forEach(function(e) { if (e && e.done) e.gp = 0; });
+      });
+    };
+
+    const zeroEarnedXp = function(evMap, schMap) {
+      Object.keys(evMap).forEach(function(k) {
+        const raw = Reflect.get(evMap, k);
+        const list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+        list.forEach(function(e) { if (e && e.done) e.xp = 0; });
+      });
+      Object.keys(schMap).forEach(function(k) {
+        if (k.startsWith('_')) return;
+        const arr = Reflect.get(schMap, k) || [];
+        arr.forEach(function(it) { if (it && it.done) it.xp = 0; });
+      });
+      const sLogs = Reflect.get(schMap, '_sleep_logs') || {};
+      Object.keys(sLogs).forEach(function(k) {
+        const lg = Reflect.get(sLogs, k);
+        if (lg) {
+          if (typeof lg.wakeXp === 'number') lg.wakeXp = 0;
+          if (typeof lg.sleepXp === 'number') lg.sleepXp = 0;
+        }
+      });
+    };
+
     if (isMe) {
       if (mode === 'reset_pts') {
-        Object.keys(calEvents).forEach(function(k) { const e = Reflect.get(calEvents, k); if (e) e.gp = 0; });
+        zeroEarnedPts(calEvents);
         pilot.pts = 0;
       }
       if (mode === 'reset_xp') {
-        Object.keys(calEvents).forEach(function(k) { const e = Reflect.get(calEvents, k); if (e) e.xp = 0; });
-        Object.keys(schedule).forEach(function(k) {
-           if (k === '_routine') return;
-          const arr = Reflect.get(schedule, k) || [];
-          arr.forEach(function(it) { it.xp = 0; });
-        });
+        zeroEarnedXp(calEvents, schedule);
         pilot.xp = 0;
       }
       if (mode === 'plus_pts' && ptsAmount !== 0) {
@@ -3298,17 +3404,13 @@ function checkAdminAccess() {
     let newPts = row.pts || 0;
 
     if (mode === 'reset_pts') {
-      Object.keys(cEv).forEach(function(k) { const e = Reflect.get(cEv, k); if (e) e.gp = 0; });
+      zeroEarnedPts(cEv);
       newPts = 0;
     }
     if (mode === 'reset_xp') {
-      Object.keys(cEv).forEach(function(k) { const e = Reflect.get(cEv, k); if (e) e.xp = 0; });
-      Object.keys(sch).forEach(function(k) {
-         if (k === '_routine') return;
-        const arr = Reflect.get(sch, k) || [];
-        arr.forEach(function(it) { it.xp = 0; });
-      });
+      zeroEarnedXp(cEv, sch);
     }
+
     if (mode === 'plus_pts' && ptsAmount !== 0) {
       Reflect.set(cEv, 'adm_gp_' + Date.now(), { lvl: 'gp', title: 'Race Control', gp: ptsAmount, xp: 0, done: true, hidden: true });
       newPts += ptsAmount;
