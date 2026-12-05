@@ -490,25 +490,117 @@ body.light .pts-badge { background: #f4f6fa; }
           <button type="button" class="btn-mini" id="cancelResetConfirmBtn" style="background:#2a2a36;">Отмена</button>
         </div>
       </div>
-
-
       <div id="newBlockForm" class="new-block-form" style="display:none;">
-        <div class="row" style="margin-bottom:8px;">
-          <input type="time" id="nbTime" value="09:00">
-          <select id="nbType"><option value="practice">🔧 Привычка</option><option value="quali">⏱️ Важное дело</option><option value="gp">🏁 Цель дня</option></select>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <span style="font-size:11px;font-weight:900;color:var(--team);text-transform:uppercase;" id="vaStepLbl">Шаг 1 / 2 • Суть дела</span>
+          <button type="button" class="del-btn" id="cancelBlockBtn" style="padding:0 4px;">✕</button>
         </div>
-        <input type="text" id="nbTitle" placeholder="Название разового дела..." style="margin-bottom:8px;">
-        <input type="text" id="nbNote" placeholder="Заметка (как в Notion)..." style="margin-bottom:8px;">
-        <div class="row" style="margin-bottom:8px;">
-          <div><label>Длительность (мин)</label><input type="number" id="nbDurInp" value="45" min="5" max="480"></div>
-          <div><label>Награда (только XP)</label><input type="number" id="nbXpInp" value="15" min="1" max="500"></div>
-        </div>
-        <div style="display:flex;gap:8px;">
 
-          <button type="button" class="btn" style="padding:10px;font-size:13px;" id="saveBlockBtn">Добавить</button>
-          <button type="button" class="btn-sec" style="margin-top:6px;padding:10px;font-size:13px;" id="cancelBlockBtn">Отмена</button>
+        <div id="vaStep1">
+          <div class="seg-row" style="margin-bottom:10px;">
+            <button type="button" class="seg-btn va-k act" data-k="once">📌 Разовое</button>
+            <button type="button" class="seg-btn va-k" data-k="deadline">⏳ Дедлайн</button>
+            <button type="button" class="seg-btn va-k" data-k="habit">🔁 Привычка</button>
+          </div>
+          <input type="text" id="nbTitle" placeholder="Что нужно сделать?..." style="margin-bottom:8px;">
+          <input type="text" id="nbNote" placeholder="Заметка или детали (необязательно)..." style="margin-bottom:8px;">
+
+          <div id="vaDlBox" style="display:none;margin-bottom:8px;">
+            <label>К какому числу (дедлайн)</label>
+            <input type="date" id="vaDlDate">
+          </div>
+
+          <div id="vaHbBox" style="display:none;background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:8px;margin-bottom:8px;">
+            <div class="seg-row" style="margin-bottom:6px;">
+              <button type="button" class="seg-btn va-hm act" data-hm="daily">Каждый день</button>
+              <button type="button" class="seg-btn va-hm" data-hm="wdays">Дни недели</button>
+              <button type="button" class="seg-btn va-hm" data-hm="every">Раз в N...</button>
+            </div>
+            <div id="vaHWd" class="wday-row" style="display:none;margin:0;">
+              <button type="button" class="wday-btn" data-wd="1">ПН</button>
+              <button type="button" class="wday-btn" data-wd="2">ВТ</button>
+              <button type="button" class="wday-btn" data-wd="3">СР</button>
+              <button type="button" class="wday-btn" data-wd="4">ЧТ</button>
+              <button type="button" class="wday-btn" data-wd="5">ПТ</button>
+              <button type="button" class="wday-btn" data-wd="6">СБ</button>
+              <button type="button" class="wday-btn" data-wd="0">ВС</button>
+            </div>
+            <div id="vaHEv" style="display:none;align-items:center;gap:6px;">
+              <span style="font-size:12px;font-weight:700;">Раз в</span>
+              <input type="number" id="vaHEvN" value="3" min="1" max="365" style="width:65px;padding:7px;">
+              <select id="vaHEvU" style="flex:1;padding:7px;">
+                <option value="days">дней</option>
+                <option value="weeks">недель</option>
+                <option value="months">месяцев</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:10px;">
+            <div>
+              <label>Примерно займёт (ч / мин)</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+                <input type="number" id="vaDH" value="0" min="0" max="24">
+                <input type="number" id="vaDM" value="45" min="0" max="55" step="5">
+              </div>
+            </div>
+            <div>
+              <label>Награда XP</label>
+              <input type="number" id="nbXpInp" value="20" min="1" max="500">
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:8px;">
+            <button type="button" class="btn-sec" id="vaQuickBtn" style="margin:0;padding:11px 6px;font-size:12px;">⚡ Быстро добавить</button>
+            <button type="button" class="btn" id="vaNextBtn" style="margin:0;padding:11px 6px;font-size:12px;">Настроить стратегию →</button>
+          </div>
+        </div>
+
+        <div id="vaStep2" style="display:none;">
+          <label>Когда ставим в график</label>
+          <div class="seg-row" style="margin-bottom:8px;">
+            <button type="button" class="seg-btn va-tm act" data-tm="auto">🎲 Решает Менеджер</button>
+            <button type="button" class="seg-btn va-tm" data-tm="exact">🕒 Чёткие часы</button>
+          </div>
+          <div id="vaExBox" class="row" style="display:none;margin-bottom:8px;">
+            <div><label>Начало (С)</label><input type="time" id="nbTime" value="10:00"></div>
+            <div><label>Конец (По)</label><input type="time" id="vaTEn" value="10:45"></div>
+          </div>
+
+          <div style="background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:8px;margin-bottom:10px;">
+            <label style="margin-bottom:4px;">1. Тип нагрузки (энергия)</label>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px;">
+              <button type="button" class="seg-btn va-ld act" data-ld="focus" style="padding:6px 2px;font-size:10px;">🧠<br>Фокус</button>
+              <button type="button" class="seg-btn va-ld" data-ld="routine" style="padding:6px 2px;font-size:10px;">📋<br>Рутина</button>
+              <button type="button" class="seg-btn va-ld" data-ld="phys" style="padding:6px 2px;font-size:10px;">💪<br>Физика</button>
+              <button type="button" class="seg-btn va-ld" data-ld="chores" style="padding:6px 2px;font-size:10px;">🧹<br>Быт</button>
+              <button type="button" class="seg-btn va-ld" data-ld="rest" style="padding:6px 2px;font-size:10px;">🌿<br>Отдых</button>
+            </div>
+
+            <label style="margin-bottom:4px;">2. Место выполнения</label>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;">
+              <button type="button" class="seg-btn va-pl act" data-pl="any" style="padding:6px 2px;font-size:10px;">📱 Везде</button>
+              <button type="button" class="seg-btn va-pl" data-pl="home" style="padding:6px 2px;font-size:10px;">🏠 Дома</button>
+              <button type="button" class="seg-btn va-pl" data-pl="city" style="padding:6px 2px;font-size:10px;">🌍 В городе</button>
+              <button type="button" class="seg-btn va-pl" data-pl="road" style="padding:6px 2px;font-size:10px;">🚗 В дороге</button>
+            </div>
+
+            <label style="margin-bottom:4px;">3. Особенности задачи</label>
+            <div style="display:flex;flex-wrap:wrap;gap:5px;">
+              <button type="button" class="seg-btn va-chip" data-f="health" style="flex:none;padding:5px 9px;font-size:10px;">🧘🏻 Здоровье</button>
+              <button type="button" class="seg-btn va-chip" data-f="strict" style="flex:none;padding:5px 9px;font-size:10px;">🔒 Не двигать</button>
+              <button type="button" class="seg-btn va-chip" data-f="split" style="flex:none;padding:5px 9px;font-size:10px;">🧩 Можно дробить</button>
+              <button type="button" class="seg-btn va-chip" data-f="hard" style="flex:none;padding:5px 9px;font-size:10px;">🔥 Тяжело начать</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:0.7fr 1.3fr;gap:8px;">
+            <button type="button" class="btn-sec" id="vaBackBtn" style="margin:0;padding:11px;">← Назад</button>
+            <button type="button" class="btn" id="saveBlockBtn" style="margin:0;padding:11px;">Добавить дело 🏁</button>
+          </div>
         </div>
       </div>
+
 
       <div id="dayBlocksList"></div>
     </div>
@@ -3257,26 +3349,158 @@ window.addEventListener('resize', function() {
 
 onTap('prevM', function() { if (isYearMode) { viewYear--; renderYearView(); return; } viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); });
 onTap('nextM', function() { if (isYearMode) { viewYear++; renderYearView(); return; } viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); });
-onTap('addBlockBtn', function() { document.getElementById('newBlockForm').style.display = 'block'; });
-onTap('cancelBlockBtn', function() { document.getElementById('newBlockForm').style.display = 'none'; });
+let vaKind = 'once';
+let vaHMode = 'daily';
+let vaTMode = 'auto';
+let vaLoad = 'focus';
+let vaPlace = 'any';
+let vaFlags = { health: false, strict: false, split: false, hard: false };
 
-onTap('saveBlockBtn', function() {
+function setVaStep(n) {
+  const s1 = document.getElementById('vaStep1');
+  const s2 = document.getElementById('vaStep2');
+  const lbl = document.getElementById('vaStepLbl');
+  if (s1) s1.style.display = n === 1 ? 'block' : 'none';
+  if (s2) s2.style.display = n === 2 ? 'block' : 'none';
+  if (lbl) lbl.textContent = n === 1 ? 'Шаг 1 / 2 • Суть дела' : 'Шаг 2 / 2 • Стратегия';
+}
+
+onTap('addBlockBtn', function() {
+  setVaStep(1);
+  const dlInp = document.getElementById('vaDlDate');
+  if (dlInp && !dlInp.value) dlInp.value = shiftDateStr(selectedDate, 3);
+  document.getElementById('newBlockForm').style.display = 'block';
+});
+
+onTap('cancelBlockBtn', function() {
+  document.getElementById('newBlockForm').style.display = 'none';
+  setVaStep(1);
+});
+
+onTap('vaBackBtn', function() { setVaStep(1); });
+onTap('vaNextBtn', function() {
+  if (!document.getElementById('nbTitle').value.trim()) { alert('Введи название дела!'); return; }
+  setVaStep(2);
+});
+
+(function initSmartTaskForm() {
+  const form = document.getElementById('newBlockForm');
+  if (!form) return;
+
+  form.querySelectorAll('.va-k').forEach(function(b) {
+    b.addEventListener('click', function() {
+      vaKind = b.getAttribute('data-k');
+      form.querySelectorAll('.va-k').forEach(function(x) { x.classList.toggle('act', x === b); });
+      document.getElementById('vaDlBox').style.display = vaKind === 'deadline' ? 'block' : 'none';
+      document.getElementById('vaHbBox').style.display = vaKind === 'habit' ? 'block' : 'none';
+    });
+  });
+
+  form.querySelectorAll('.va-hm').forEach(function(b) {
+    b.addEventListener('click', function() {
+      vaHMode = b.getAttribute('data-hm');
+      form.querySelectorAll('.va-hm').forEach(function(x) { x.classList.toggle('act', x === b); });
+      document.getElementById('vaHWd').style.display = vaHMode === 'wdays' ? 'grid' : 'none';
+      document.getElementById('vaHEv').style.display = vaHMode === 'every' ? 'flex' : 'none';
+    });
+  });
+
+  form.querySelectorAll('#vaHWd .wday-btn').forEach(function(b) {
+    b.addEventListener('click', function() { b.classList.toggle('act'); });
+  });
+
+  form.querySelectorAll('.va-tm').forEach(function(b) {
+    b.addEventListener('click', function() {
+      vaTMode = b.getAttribute('data-tm');
+      form.querySelectorAll('.va-tm').forEach(function(x) { x.classList.toggle('act', x === b); });
+      document.getElementById('vaExBox').style.display = vaTMode === 'exact' ? 'grid' : 'none';
+    });
+  });
+
+  form.querySelectorAll('.va-ld').forEach(function(b) {
+    b.addEventListener('click', function() {
+      vaLoad = b.getAttribute('data-ld');
+      form.querySelectorAll('.va-ld').forEach(function(x) { x.classList.toggle('act', x === b); });
+    });
+  });
+
+  form.querySelectorAll('.va-pl').forEach(function(b) {
+    b.addEventListener('click', function() {
+      vaPlace = b.getAttribute('data-pl');
+      form.querySelectorAll('.va-pl').forEach(function(x) { x.classList.toggle('act', x === b); });
+    });
+  });
+
+  form.querySelectorAll('.va-chip').forEach(function(b) {
+    b.addEventListener('click', function() {
+      const key = b.getAttribute('data-f');
+      Reflect.set(vaFlags, key, !Reflect.get(vaFlags, key));
+      b.classList.toggle('act', Reflect.get(vaFlags, key));
+    });
+  });
+
+  const syncEndFromDur = function() {
+    const dur = (parseInt(document.getElementById('vaDH').value, 10) || 0) * 60 + (parseInt(document.getElementById('vaDM').value, 10) || 0);
+    if (dur > 0) {
+      document.getElementById('vaTEn').value = minToTime(timeToMin(document.getElementById('nbTime').value) + dur);
+    }
+  };
+  document.getElementById('vaDH').addEventListener('input', syncEndFromDur);
+  document.getElementById('vaDM').addEventListener('input', syncEndFromDur);
+  document.getElementById('nbTime').addEventListener('input', syncEndFromDur);
+})();
+
+function commitSmartTask(isQuick) {
   const title = document.getElementById('nbTitle').value.trim();
-  if (!title) { alert('Введи название!'); return; }
+  if (!title) { alert('Введи название дела!'); return; }
+  const dur = Math.max(10, (parseInt(document.getElementById('vaDH').value, 10) || 0) * 60 + (parseInt(document.getElementById('vaDM').value, 10) || 0));
+  const useExact = !isQuick && vaTMode === 'exact';
+  const rt = Reflect.get(schedule, '_routine');
+  const stTime = useExact ? (document.getElementById('nbTime').value || '10:00') : (rt ? rt.wake : '09:00');
+  const effLoad = isQuick ? 'routine' : vaLoad;
+  const typeMap = { focus: 'gp', routine: 'quali', phys: 'practice', chores: 'practice', rest: 'practice' };
+
+  const wdayNodes = document.querySelectorAll('#vaHWd .wday-btn.act');
+  const pickedWdays = [];
+  wdayNodes.forEach(function(x) { pickedWdays.push(parseInt(x.getAttribute('data-wd'), 10)); });
+
   const arr = Reflect.get(schedule, selectedDate) || [];
   arr.push({
-    id: Date.now(), time: document.getElementById('nbTime').value || '09:00',
-    type: document.getElementById('nbType').value, title: title,
+    id: Date.now(),
+    time: stTime,
+    dur: dur,
+    type: Reflect.get(typeMap, effLoad) || 'practice',
+    kind: vaKind,
+    load: effLoad,
+    place: isQuick ? 'any' : vaPlace,
+    autoTime: !useExact,
+    deadline: vaKind === 'deadline' ? (document.getElementById('vaDlDate').value || '') : '',
+    habitCfg: vaKind === 'habit' ? {
+      mode: vaHMode,
+      wdays: pickedWdays,
+      everyNum: Math.max(1, parseInt(document.getElementById('vaHEvN').value, 10) || 1),
+      everyUnit: document.getElementById('vaHEvU').value || 'days'
+    } : null,
+    flags: isQuick
+      ? { health: false, strict: false, split: vaKind === 'deadline' && dur > 90, hard: false }
+      : { health: vaFlags.health, strict: vaFlags.strict, split: vaFlags.split, hard: vaFlags.hard },
+    title: title,
     note: document.getElementById('nbNote').value.trim(),
-    xp: Math.max(1, parseInt(document.getElementById('nbXpInp').value, 10) || 10),
+    xp: Math.max(1, parseInt(document.getElementById('nbXpInp').value, 10) || 20),
     done: false
   });
+
   Reflect.set(schedule, selectedDate, arr);
   document.getElementById('nbTitle').value = '';
   document.getElementById('nbNote').value = '';
   document.getElementById('newBlockForm').style.display = 'none';
+  setVaStep(1);
   saveAll();
-});
+}
+
+onTap('vaQuickBtn', function() { commitSmartTask(true); });
+onTap('saveBlockBtn', function() { commitSmartTask(false); });
+
 
 
 function openPlanner() {
