@@ -432,11 +432,15 @@ body.light .pts-badge { background: #f4f6fa; }
             <div><label>Конец</label><input type="time" id="rtEnd" value="10:30"></div>
           </div>
           <input type="text" id="rtTitle" placeholder="Пара, работа, тренировка..." style="margin-bottom:8px;">
-          <div class="row" style="margin-bottom:8px;">
+                    <div class="row" style="margin-bottom:8px;">
             <div><label>Дорога (мин в одну сторону)</label><input type="number" id="rtCommute" value="0" min="0" max="240"></div>
             <div><label>Награда XP</label><input type="number" id="rtXp" value="20" min="1" max="500"></div>
           </div>
+          <div id="rtColorPickerRow" style="display:flex;align-items:center;gap:7px;margin-bottom:10px;flex-wrap:wrap;">
+            <span style="font-size:11px;color:var(--sub);font-weight:800;">Цвет блока:</span>
+          </div>
           <button type="button" class="btn-mini" style="width:100%;" id="addRtItemBtn">+ Добавить в расписание дня</button>
+
         </div>
 
         <div id="rtDayPreviewList" style="margin-bottom:12px;"></div>
@@ -2305,6 +2309,7 @@ function renderRoutinePreview() {
     edBtn.type = 'button';
     edBtn.className = 'del-btn';
     edBtn.textContent = '✏️';
+        row.style.borderLeftColor = it.color || 'var(--team)';
     edBtn.onclick = function() {
       editingRtItemId = it.id;
       document.getElementById('rtStart').value = it.start;
@@ -2312,8 +2317,10 @@ function renderRoutinePreview() {
       document.getElementById('rtTitle').value = it.title;
       document.getElementById('rtCommute').value = it.commute || 0;
       document.getElementById('rtXp').value = it.xp || 20;
+      setPickedRtColor(it.color || '#888898');
       document.getElementById('addRtItemBtn').textContent = 'Сохранить изменения ✓';
     };
+
 
     const del = document.createElement('button');
     del.type = 'button';
@@ -2350,6 +2357,67 @@ document.querySelectorAll('.wday-btn').forEach(function(btn) {
   });
 });
 
+const RT_PALETTE = ['#888898', '#e10600', '#ff8000', '#ffd100', '#22c55e', '#38bdf8', '#a855f7'];
+let pickedRtColor = RT_PALETTE.at(0);
+
+function setPickedRtColor(col) {
+  pickedRtColor = col || '#888898';
+  const row = document.getElementById('rtColorPickerRow');
+  if (!row) return;
+  row.querySelectorAll('.rt-col-dot').forEach(function(b) {
+    b.style.outline = b.getAttribute('data-c') === pickedRtColor ? '2px solid var(--txt)' : 'none';
+    b.style.outlineOffset = '2px';
+  });
+  const customDot = document.getElementById('rtRainbowDot');
+  if (customDot) {
+    const isPreset = RT_PALETTE.includes(pickedRtColor);
+    customDot.style.outline = !isPreset ? '2px solid var(--txt)' : 'none';
+    customDot.style.outlineOffset = '2px';
+    customDot.style.background = !isPreset
+      ? pickedRtColor
+      : 'conic-gradient(#ff2a2a, #ff8c00, #ffd700, #2ecc71, #00d2ff, #a855f7, #ff2a2a)';
+  }
+}
+
+(function initRtColorPicker() {
+  const row = document.getElementById('rtColorPickerRow');
+  if (!row) return;
+  RT_PALETTE.forEach(function(c) {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.className = 'rt-col-dot';
+    dot.setAttribute('data-c', c);
+    dot.style.cssText = 'width:21px;height:21px;border-radius:50%;border:none;background:' + c + ';cursor:pointer;flex-shrink:0;';
+    dot.onclick = function() { setPickedRtColor(c); };
+    row.appendChild(dot);
+  });
+
+  const rainWrap = document.createElement('label');
+  rainWrap.id = 'rtRainbowDot';
+  rainWrap.title = 'Выбрать любой свой цвет';
+  rainWrap.style.cssText = 'width:21px;height:21px;border-radius:50%;background:conic-gradient(#ff2a2a, #ff8c00, #ffd700, #2ecc71, #00d2ff, #a855f7, #ff2a2a);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;margin:0;flex-shrink:0;position:relative;overflow:hidden;';
+  const cInp = document.createElement('input');
+  cInp.type = 'color';
+  cInp.value = '#00d2ff';
+  cInp.style.cssText = 'opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;padding:0;border:none;';
+  cInp.addEventListener('input', function() { setPickedRtColor(cInp.value); });
+  rainWrap.appendChild(cInp);
+  row.appendChild(rainWrap);
+  setPickedRtColor(pickedRtColor);
+
+  const tInp = document.getElementById('rtTitle');
+  if (tInp) {
+    tInp.addEventListener('input', function() {
+      const val = tInp.value.trim().toLowerCase();
+      if (!val) return;
+      const allW1 = Object.values(draftRoutine.w1 || {}).flat();
+      const allW2 = Object.values(draftRoutine.w2 || {}).flat();
+      const match = allW1.concat(allW2).find(function(x) { return x.title && x.title.toLowerCase() === val && x.color; });
+      if (match) setPickedRtColor(match.color);
+    });
+  }
+})();
+
 onTap('addRtItemBtn', function() {
   const title = document.getElementById('rtTitle').value.trim();
   if (!title) { alert('Введи название занятия или дела!'); return; }
@@ -2363,14 +2431,24 @@ onTap('addRtItemBtn', function() {
   if (editingRtItemId !== null) {
     list = list.map(function(item) {
       return item.id === editingRtItemId
-        ? { id: item.id, start: start, end: end, title: title, commute: commute, xp: xp }
+        ? { id: item.id, start: start, end: end, title: title, commute: commute, xp: xp, color: pickedRtColor }
         : item;
     });
     editingRtItemId = null;
     document.getElementById('addRtItemBtn').textContent = '+ Добавить в расписание дня';
   } else {
-    list.push({ id: Date.now(), start: start, end: end, title: title, commute: commute, xp: xp });
+    list.push({ id: Date.now(), start: start, end: end, title: title, commute: commute, xp: xp, color: pickedRtColor });
   }
+
+  const syncSameTitle = function(wMap) {
+    Object.keys(wMap || {}).forEach(function(k) {
+      (Reflect.get(wMap, k) || []).forEach(function(it) {
+        if (it.title && it.title.toLowerCase() === title.toLowerCase()) it.color = pickedRtColor;
+      });
+    });
+  };
+  syncSameTitle(draftRoutine.w1);
+  syncSameTitle(draftRoutine.w2);
 
   Reflect.set(wkObj, '' + editActiveWd, list);
   document.getElementById('rtTitle').value = '';
@@ -2968,11 +3046,17 @@ function renderDayBlocks() {
       canvas.appendChild(rOut);
     }
 
-    const el = document.createElement('div');
+        const el = document.createElement('div');
     el.className = 'tg-item reg-block';
     el.style.top = clampTop(sM) + 'px';
     el.style.height = clampH(dur) + 'px';
+    if (r.color && r.color !== '#888898') {
+      el.style.borderLeftColor = r.color;
+      el.style.borderColor = 'color-mix(in srgb, ' + r.color + ' 45%, var(--brd))';
+      el.style.background = 'repeating-linear-gradient(-45deg, color-mix(in srgb, ' + r.color + ' 14%, var(--inp)), color-mix(in srgb, ' + r.color + ' 14%, var(--inp)) 8px, color-mix(in srgb, ' + r.color + ' 22%, var(--inp)) 8px 16px)';
+    }
     const hTxt = Math.floor(dur / 60) + 'ч ' + (dur % 60 ? (dur % 60) + 'м' : '');
+
     el.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;"><b>' + r.title + '</b><span style="font-family:monospace;font-size:10px;color:var(--sub);">' + r.start + '–' + r.end + ' (' + hTxt.trim() + ')</span></div>';
     canvas.appendChild(el);
   });
