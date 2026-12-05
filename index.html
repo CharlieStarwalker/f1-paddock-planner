@@ -2846,10 +2846,23 @@ function renderDayBlocks() {
       b.style.display = b.style.display === 'none' ? 'block' : 'none';
     };
 
-    card.querySelector('.sc-btn').onclick = function() {
+       card.querySelector('.sc-btn').onclick = function() {
       const chosen = card.querySelector('.sc-inp').value || planStr;
+      const nowObj = new Date();
+      const todayKey = nowObj.getFullYear() + '-' + pad(nowObj.getMonth() + 1) + '-' + pad(nowObj.getDate());
+      if (selectedDate > todayKey) {
+        alert('Этот день ещё не наступил! Нельзя отметить подъём или отбой заранее.');
+        return;
+      }
+      const nowMins = nowObj.getHours() * 60 + nowObj.getMinutes();
+      const chosenMins = timeToMin(chosen);
+      if (selectedDate === todayKey && chosenMins > nowMins) {
+        alert('Время ' + chosen + ' ещё не наступило! Сейчас ' + pad(nowObj.getHours()) + ':' + pad(nowObj.getMinutes()) + '.');
+        return;
+      }
       const planM = timeToMin(planStr);
-      const factM = timeToMin(chosen);
+      const factM = chosenMins;
+
       let signedDiff = factM - planM;
       if (signedDiff > 720) signedDiff -= 1440;
       if (signedDiff < -720) signedDiff += 1440;
@@ -3031,18 +3044,19 @@ function renderF1DayTrack() {
 
   list.classList.add('has-f1-track');
 
-  const sLogs = Reflect.get(schedule, '_sleep_logs') || {};
+   const sLogs = Reflect.get(schedule, '_sleep_logs') || {};
   const dayLog = Reflect.get(sLogs, selectedDate) || {};
-  const startM = dayLog.wakeFact ? timeToMin(dayLog.wakeFact) : timeToMin(rt.wake);
+  const startM = timeToMin(rt.wake);
   let endM = timeToMin(rt.sleep);
   if (endM <= startM) endM += 1440;
 
   let curM = now.getHours() * 60 + now.getMinutes();
   if (curM < startM && (startM - curM) > 720) curM += 1440;
 
-  const isFinished = Boolean(dayLog.sleepFact) || curM >= endM;
+  const hasValidSleep = Boolean(dayLog.sleepFact) && (timeToMin(dayLog.sleepFact) >= startM || timeToMin(dayLog.sleepFact) <= (endM % 1440));
+  const isFinished = (hasValidSleep && dayLog.sleepFact !== '00:00') || curM >= endM;
   const rawPct = endM > startM ? ((curM - startM) / (endM - startM)) * 100 : 50;
-  const pct = isFinished ? 93 : Math.max(12, Math.min(91, Math.round(rawPct)));
+  const pct = isFinished ? 94 : Math.max(4, Math.min(93, Math.round(rawPct)));
   const nowStr = pad(now.getHours()) + ':' + pad(now.getMinutes());
 
   const rail = document.createElement('div');
