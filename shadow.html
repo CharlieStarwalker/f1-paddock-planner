@@ -505,10 +505,14 @@ body.light .pts-badge { background: #f4f6fa; }
           <input type="text" id="nbTitle" placeholder="Что нужно сделать?..." style="margin-bottom:8px;">
           <input type="text" id="nbNote" placeholder="Заметка или детали (необязательно)..." style="margin-bottom:8px;">
 
-          <div id="vaDlBox" style="display:none;margin-bottom:8px;">
-            <label>К какому числу (дедлайн)</label>
-            <input type="date" id="vaDlDate">
+                   <div id="vaDlBox" style="display:none;margin-bottom:8px;">
+            <label>Дедлайн (дата и точное время)</label>
+            <div class="row" style="margin-bottom:0;">
+              <input type="date" id="vaDlDate">
+              <input type="time" id="vaDlTime" value="23:59">
+            </div>
           </div>
+
 
           <div id="vaHbBox" style="display:none;background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:8px;margin-bottom:8px;">
             <div class="seg-row" style="margin-bottom:6px;">
@@ -585,13 +589,14 @@ body.light .pts-badge { background: #f4f6fa; }
               <button type="button" class="seg-btn va-pl" data-pl="road" style="padding:6px 2px;font-size:10px;">🚗 В дороге</button>
             </div>
 
-            <label style="margin-bottom:4px;">3. Особенности задачи</label>
+                     <label style="margin-bottom:4px;">3. Особенности задачи</label>
             <div style="display:flex;flex-wrap:wrap;gap:5px;">
-              <button type="button" class="seg-btn va-chip" data-f="health" style="flex:none;padding:5px 9px;font-size:10px;">🧘🏻 Здоровье</button>
+              <button type="button" class="seg-btn va-chip" data-f="strength" style="flex:none;padding:5px 9px;font-size:10px;">🦾 Сила (Здоровье)</button>
               <button type="button" class="seg-btn va-chip" data-f="strict" style="flex:none;padding:5px 9px;font-size:10px;">🔒 Не двигать</button>
               <button type="button" class="seg-btn va-chip" data-f="split" style="flex:none;padding:5px 9px;font-size:10px;">🧩 Можно дробить</button>
               <button type="button" class="seg-btn va-chip" data-f="hard" style="flex:none;padding:5px 9px;font-size:10px;">🔥 Тяжело начать</button>
             </div>
+
           </div>
 
           <div style="display:grid;grid-template-columns:0.7fr 1.3fr;gap:8px;">
@@ -3173,12 +3178,19 @@ function renderDayBlocks() {
     el.className = 'notion-block ' + item.type + (item.done ? ' done' : '') + ' tg-item overlay-task';
     el.style.top = clampTop(sM) + 'px';
     el.style.height = clampH(dur) + 'px';
+       const isLegacy = !item.kind;
+    const upgBtnHtml = isLegacy ? '<button type="button" class="del-btn upg-btn" title="Обновить дело до нового формата" style="padding:0 4px;font-size:12px;">⚙️</button>' : '';
     el.innerHTML =
       '<button type="button" class="chk-btn" style="width:20px;height:20px;font-size:11px;margin:0;">' + (item.done ? '✓' : '') + '</button>' +
       '<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:800;">' + item.time + ' • ' + item.title + '</div>' +
       '<span style="font-size:10px;color:var(--sub);font-weight:800;">+' + (item.xp || 10) + '</span>' +
-      '<button type="button" class="del-btn" style="padding:0 4px;font-size:13px;">✕</button>';
+      upgBtnHtml +
+      '<button type="button" class="del-btn rm-btn" style="padding:0 4px;font-size:13px;">✕</button>';
     el.querySelector('.chk-btn').onclick = function() { item.done = !item.done; saveAll(); };
+    if (isLegacy) {
+      el.querySelector('.upg-btn').onclick = function() { openUpgradeSmartTask(item); };
+    }
+
     el.querySelector('.del-btn').onclick = function() {
       const filtered = (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return x.id !== item.id; });
       Reflect.set(schedule, selectedDate, filtered);
@@ -3354,7 +3366,9 @@ let vaHMode = 'daily';
 let vaTMode = 'auto';
 let vaLoad = 'focus';
 let vaPlace = 'any';
-let vaFlags = { health: false, strict: false, split: false, hard: false };
+let vaFlags = { strength: false, strict: false, split: false, hard: false };
+let editingSmartTaskId = null;
+
 
 function setVaStep(n) {
   const s1 = document.getElementById('vaStep1');
@@ -3431,11 +3445,17 @@ onTap('vaNextBtn', function() {
     });
   });
 
-  form.querySelectorAll('.va-chip').forEach(function(b) {
+    form.querySelectorAll('.va-chip').forEach(function(b) {
     b.addEventListener('click', function() {
       const key = b.getAttribute('data-f');
       Reflect.set(vaFlags, key, !Reflect.get(vaFlags, key));
       b.classList.toggle('act', Reflect.get(vaFlags, key));
+      if (key === 'strength' && vaFlags.strength) {
+        vaLoad = 'phys';
+        form.querySelectorAll('.va-ld').forEach(function(x) {
+          x.classList.toggle('act', x.getAttribute('data-ld') === 'phys');
+        });
+      }
     });
   });
 
@@ -3449,6 +3469,20 @@ onTap('vaNextBtn', function() {
   document.getElementById('vaDM').addEventListener('input', syncEndFromDur);
   document.getElementById('nbTime').addEventListener('input', syncEndFromDur);
 })();
+
+function openUpgradeSmartTask(item) {
+  editingSmartTaskId = item.id;
+  document.getElementById('nbTitle').value = item.title || '';
+  document.getElementById('nbNote').value = item.note || '';
+  const d = typeof item.dur === 'number' ? item.dur : 45;
+  document.getElementById('vaDH').value = Math.floor(d / 60);
+  document.getElementById('vaDM').value = d % 60;
+  document.getElementById('nbXpInp').value = item.xp || 20;
+  document.getElementById('nbTime').value = item.time || '10:00';
+  document.getElementById('vaTEn').value = minToTime(timeToMin(item.time || '10:00') + d);
+  setVaStep(1);
+  document.getElementById('newBlockForm').style.display = 'block';
+}
 
 function commitSmartTask(isQuick) {
   const title = document.getElementById('nbTitle').value.trim();
@@ -3464,9 +3498,11 @@ function commitSmartTask(isQuick) {
   const pickedWdays = [];
   wdayNodes.forEach(function(x) { pickedWdays.push(parseInt(x.getAttribute('data-wd'), 10)); });
 
-  const arr = Reflect.get(schedule, selectedDate) || [];
-  arr.push({
-    id: Date.now(),
+  const dlDateVal = document.getElementById('vaDlDate').value || '';
+  const dlTimeVal = document.getElementById('vaDlTime').value || '23:59';
+
+  const taskObj = {
+    id: editingSmartTaskId || Date.now(),
     time: stTime,
     dur: dur,
     type: Reflect.get(typeMap, effLoad) || 'practice',
@@ -3474,7 +3510,7 @@ function commitSmartTask(isQuick) {
     load: effLoad,
     place: isQuick ? 'any' : vaPlace,
     autoTime: !useExact,
-    deadline: vaKind === 'deadline' ? (document.getElementById('vaDlDate').value || '') : '',
+    deadline: vaKind === 'deadline' && dlDateVal ? (dlDateVal + ' ' + dlTimeVal) : '',
     habitCfg: vaKind === 'habit' ? {
       mode: vaHMode,
       wdays: pickedWdays,
@@ -3482,13 +3518,21 @@ function commitSmartTask(isQuick) {
       everyUnit: document.getElementById('vaHEvU').value || 'days'
     } : null,
     flags: isQuick
-      ? { health: false, strict: false, split: vaKind === 'deadline' && dur > 90, hard: false }
-      : { health: vaFlags.health, strict: vaFlags.strict, split: vaFlags.split, hard: vaFlags.hard },
+      ? { strength: false, strict: false, split: vaKind === 'deadline' && dur > 90, hard: false }
+      : { strength: vaFlags.strength, strict: vaFlags.strict, split: vaFlags.split, hard: vaFlags.hard },
     title: title,
     note: document.getElementById('nbNote').value.trim(),
     xp: Math.max(1, parseInt(document.getElementById('nbXpInp').value, 10) || 20),
     done: false
-  });
+  };
+
+  let arr = Reflect.get(schedule, selectedDate) || [];
+  if (editingSmartTaskId) {
+    arr = arr.map(function(x) { return x.id === editingSmartTaskId ? Object.assign({}, x, taskObj) : x; });
+    editingSmartTaskId = null;
+  } else {
+    arr.push(taskObj);
+  }
 
   Reflect.set(schedule, selectedDate, arr);
   document.getElementById('nbTitle').value = '';
