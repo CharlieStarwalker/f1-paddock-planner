@@ -2686,8 +2686,9 @@ function renderWeekStrip() {
   for (let i = 0; i < 7; i++) {
     const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
     const dStr = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-    const hasCal = Boolean(Reflect.get(calEvents, dStr));
-    const hasDay = (Reflect.get(schedule, dStr) || []).length > 0;
+        const hasCal = getDayEventsList(dStr).some(function(x) { return x && !x.hidden; });
+    const hasDay = (Reflect.get(schedule, dStr) || []).some(function(x) { return x && !x.skipped; });
+
 
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -3103,9 +3104,16 @@ function renderDayBlocks() {
 
   list.appendChild(buildSleepCheckCard('wake', rt.wake));
 
-  const gridStartM = timeToMin(rt.wake);
+  let gridStartM = timeToMin(rt.wake);
+  regItems.forEach(function(r) {
+    if (r.commute > 0) {
+      const roadStart = timeToMin(r.start) - r.commute;
+      if (roadStart < gridStartM && roadStart >= 0) gridStartM = roadStart;
+    }
+  });
   let gridEndM = timeToMin(rt.sleep);
   if (gridEndM <= gridStartM) gridEndM += 1440;
+
   const totalGridMin = Math.max(60, gridEndM - gridStartM);
   const isMob = window.innerWidth < 820;
   const reservedPx = isMob ? 335 : 310;
