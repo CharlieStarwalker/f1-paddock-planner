@@ -3353,10 +3353,14 @@ function renderF1DayTrack() {
 }
 
 window.addEventListener('resize', function() {
+  const setupBox = document.getElementById('routineSetupBox');
+  const taskForm = document.getElementById('newBlockForm');
+  if ((setupBox && setupBox.style.display !== 'none') || (taskForm && taskForm.style.display !== 'none')) return;
   if (document.getElementById('tab-day') && document.getElementById('tab-day').classList.contains('act')) {
     renderDayBlocks();
   }
 });
+
 
 
 onTap('prevM', function() { if (isYearMode) { viewYear--; renderYearView(); return; } viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); });
