@@ -241,7 +241,8 @@ body.light .pts-badge { background: #f4f6fa; }
 
 <header>
     <h1>F1 <span id="hdrSpan">PADDOCK</span> <span style="background:#a855f7;color:#fff;font-size:10px;font-weight:900;padding:2px 6px;border-radius:5px;font-style:normal;vertical-align:middle;">SHADOW v0.2</span></h1>
- <div style="display:flex;align-items:center;gap:8px;">
+  <div style="display:flex;align-items:center;gap:8px;">
+  <button type="button" id="paddockMailBtn" style="display:none;background:var(--inp);border:1px solid var(--team);color:var(--txt);border-radius:8px;padding:5px 9px;cursor:pointer;font-size:13px;font-weight:800;">📬 <span id="mailUnreadBadge" style="background:var(--team);color:#fff;font-size:10px;padding:1px 5px;border-radius:99px;margin-left:2px;">0</span></button>
   <span id="stLbl" style="font-size:12px;color:var(--sub);font-weight:bold;">АВТОРИЗАЦИЯ</span>
   <button type="button" id="themeBtn" style="background:var(--inp);border:1px solid var(--brd);color:var(--txt);border-radius:8px;padding:5px 8px;cursor:pointer;font-size:13px;">☀️</button>
 </div>
@@ -642,12 +643,17 @@ body.light .pts-badge { background: #f4f6fa; }
 
     <div id="fiaLicenceCard" class="box" style="padding:0;overflow:hidden;border-radius:16px;border:2px solid var(--team);box-shadow:0 10px 28px rgba(0,0,0,0.35);max-width:450px;width:100%;"></div>
 
-       <div class="box">
+             <div class="box">
       <div class="title">🏎️ Моя команда</div>
       <div id="friendsListBox"></div>
     </div>
 
+    <div id="profMailBox" class="box" style="padding:0;overflow:hidden;transition:outline 0.3s, box-shadow 0.3s;"></div>
+
+    <div id="profArchiveCard" class="box" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;"></div>
+
     <div id="adminPanel" class="box rc-inv" style="display:none;">
+
       <div class="title" style="display:flex;justify-content:space-between;align-items:center;color:var(--rc-acc);margin-bottom:12px;">
         <span>⚡ RACE CONTROL</span>
         <span style="font-size:10px;background:#ffd100;color:#111;padding:2px 7px;border-radius:5px;font-weight:900;">FIA STEWARDS</span>
@@ -2574,14 +2580,16 @@ onTap('saveRoutineBtn', function() {
     alert('Сон меньше 6 часов запрещён регламентом!');
     return;
   }
-   draftRoutine.sleep = sVal;
+  draftRoutine.sleep = sVal;
   draftRoutine.wake = wVal;
   draftRoutine.weeks = editWkCount;
   Reflect.set(schedule, '_routine', draftRoutine);
+  ensurePaddockMail(true);
   window._showPlanDoneBanner = true;
   document.getElementById('routineSetupBox').style.display = 'none';
   document.getElementById('dayMainBox').style.display = 'block';
   saveAll();
+
 });
 
 function getSleepDeficitStreak(dateStr) {
@@ -3588,7 +3596,9 @@ function openPlanner() {
   if (lbl) lbl.textContent = 'ПИТ-УОЛЛ 2026';
 
   try {
-       calcTotalPts();
+           calcTotalPts();
+    ensurePaddockMail(Boolean(Reflect.get(schedule, '_routine')));
+    updatePaddockMailUI();
     renderCalendar();
     openDayPreview(selectedDate, false);
     renderWeekSummary();
@@ -3600,6 +3610,336 @@ function openPlanner() {
   }
 }
 
+const TEAM_WELCOME_LETTERS = {
+  sf: { from: 'Scuderia Ferrari • Маранелло', sign: 'Руководитель команды Scuderia Ferrari', ref: 'SF-MAR-2026/01', subj: 'лютик напиши тему приветствия от Ferrari для {name}', body: 'лютик напиши официальное приветственное письмо от Scuderia Ferrari (Маранелло) для пилота {name} после подписания контракта на сезон 2026' },
+  rb: { from: 'Oracle Red Bull Racing • Милтон-Кинс', sign: 'Гоночный штаб Red Bull Racing', ref: 'RBR-MK-2026/01', subj: 'лютик напиши тему приветствия от Red Bull для {name}', body: 'лютик напиши официальное приветственное письмо от Oracle Red Bull Racing (Милтон-Кинс) для пилота {name} после подписания контракта 2026' },
+  mc: { from: 'Mercedes-AMG F1 • Брэкли', sign: 'Департамент стратегии Mercedes-AMG', ref: 'AMG-BRK-2026/01', subj: 'лютик напиши тему приветствия от Mercedes для {name}', body: 'лютик напиши официальное приветственное письмо от Mercedes-AMG F1 (Брэкли) для пилота {name} после подписания контракта 2026' },
+  ml: { from: 'McLaren F1 Team • Уокинг', sign: 'Команда McLaren Formula 1', ref: 'MCL-WOK-2026/01', subj: 'лютик напиши тему приветствия от McLaren для {name}', body: 'лютик напиши официальное приветственное письмо от McLaren F1 Team (Уокинг) для пилота {name} после подписания контракта 2026' },
+  am: { from: 'Aston Martin Aramco • Сильверстоун', sign: 'Штаб Aston Martin F1 Team', ref: 'AMR-SIL-2026/01', subj: 'лютик напиши тему приветствия от Aston Martin для {name}', body: 'лютик напиши официальное приветственное письмо от Aston Martin Aramco (Сильверстоун) для пилота {name} после подписания контракта 2026' },
+  al: { from: 'BWT Alpine F1 Team • Энстоун', sign: 'Руководство BWT Alpine F1', ref: 'ALP-ENS-2026/01', subj: 'лютик напиши тему приветствия от Alpine для {name}', body: 'лютик напиши официальное приветственное письмо от BWT Alpine F1 Team (Энстоун) для пилота {name} после подписания контракта 2026' },
+  wl: { from: 'Williams Racing • Гроув', sign: 'Совет директоров Williams Racing', ref: 'WIL-GRV-2026/01', subj: 'лютик напиши тему приветствия от Williams для {name}', body: 'лютик напиши официальное приветственное письмо от Williams Racing (Гроув) для пилота {name} после подписания контракта 2026' },
+  vc: { from: 'Visa Cash App Racing Bulls • Фаэнца', sign: 'Гоночный штаб Racing Bulls', ref: 'VCARB-FAZ-2026/01', subj: 'лютик напиши тему приветствия от Racing Bulls для {name}', body: 'лютик напиши официальное приветственное письмо от Racing Bulls (Фаэнца) для пилота {name} после подписания контракта 2026' },
+  hs: { from: 'MoneyGram Haas F1 Team • Каннаполис', sign: 'Команда MoneyGram Haas F1', ref: 'HAAS-KAN-2026/01', subj: 'лютик напиши тему приветствия от Haas для {name}', body: 'лютик напиши официальное приветственное письмо от MoneyGram Haas F1 (Каннаполис) для пилота {name} после подписания контракта 2026' },
+  au: { from: 'Audi F1 Team • Хинвиль / Нойбург', sign: 'Правление Audi Formula 1', ref: 'AUDI-HIN-2026/01', subj: 'лютик напиши тему приветствия от Audi F1 для {name}', body: 'лютик напиши официальное приветственное письмо от заводского дебютанта Audi F1 Team для пилота {name} после подписания контракта 2026' },
+  cd: { from: 'Cadillac F1 Team • Сильверстоун', sign: 'Штаб Cadillac Formula 1', ref: 'CAD-SIL-2026/01', subj: 'лютик напиши тему приветствия от Cadillac F1 для {name}', body: 'лютик напиши официальное приветственное письмо от дебютанта Cadillac F1 Team для пилота {name} после подписания контракта 2026' }
+};
+
+const FIA_STRATEGY_QUESTIONS = [
+  { id: 'start', q: '1. Холодный старт: как включается мозг после сна?', opts: [
+    { v: 'fast', t: 'Сразу в бой (через 15–20 мин голова ясная)' },
+    { v: 'warm', t: 'Нужен утренний прогрев (1–1.5 часа на раскачку)' },
+    { v: 'owl', t: 'Долгая раскачка (пик ближе к вечеру или ночи)' },
+    { v: 'wave', t: 'Волнами (бывает по-разному каждый день)' }
+  ]},
+  { id: 'focus', q: '2. Порог перегрева: как долго держишь фокус на одном деле?', opts: [
+    { v: 'sprint', t: 'Короткими спринтами (25–40 мин, потом нужна смена)' },
+    { v: 'deep', t: 'Глубоким потоком (60–90 мин, короткие куски бесят)' },
+    { v: 'hard_start', t: 'Тяжело только начать (после 15 мин лечу часами)' }
+  ]},
+  { id: 'switch', q: '3. Смена контекста между разными предметами/делами:', opts: [
+    { v: 'mix', t: 'Заряжает (после математики в кайф поучить язык)' },
+    { v: 'mono', t: 'Выматывает (лучше закрыть один блок задач целиком)' }
+  ]},
+  { id: 'buffer', q: '4. Запас прочности по времени:', opts: [
+    { v: 'safe', t: 'Нужна подушка безопасности (+20% воздуха)' },
+    { v: 'tight', t: 'Еду вплотную (плотный график без пустых дыр)' },
+    { v: 'rush', t: 'Работаю от адреналина дедлайнов' }
+  ]},
+  { id: 'sabotage', q: '5. Главная точка саботажа (на чём тормозишь):', opts: [
+    { v: 'fear', t: 'Страх белого листа (тяжело сделать первый шаг)' },
+    { v: 'bored', t: 'Скука и рутина (не хватает дофамина)' },
+    { v: 'choice', t: 'Паралич выбора (много дел, не знаю за что взяться)' }
+  ]},
+  { id: 'road_tax', q: '6. Пит-стоп после дороги / возвращения домой:', opts: [
+    { v: '0', t: '0 мин — готов сразу включаться в дела' },
+    { v: '20', t: '20 мин — перевести дух и переодеться' },
+    { v: '45', t: '45 мин — полноценно поесть и перезагрузиться' }
+  ]},
+  { id: 'win', q: '7. Критерий победы на финише дня:', opts: [
+    { v: 'trophy', t: 'Главный трофей (1–2 сложнейшие задачи закрыты)' },
+    { v: 'inbox', t: 'Чистый список (максимум закрытых дел без хвостов)' },
+    { v: 'balance', t: 'Гармония (и поработал, и время для себя осталось)' }
+  ]}
+];
+
+const FIA_MINI_LOGO_SVG =
+  '<svg viewBox="0 0 88 54" style="width:44px;height:27px;flex-shrink:0;">' +
+    '<circle cx="56" cy="27" r="21" fill="#0d2b6b" stroke="#fff" stroke-width="2" stroke-dasharray="3.5 2.5"/>' +
+    '<circle cx="56" cy="27" r="15" fill="#0d2b6b"/>' +
+    '<circle cx="29" cy="27" r="22" fill="#0d2b6b" stroke="#fff" stroke-width="2"/>' +
+    '<ellipse cx="29" cy="27" rx="10" ry="21" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>' +
+    '<line x1="7" y1="27" x2="51" y2="27" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>' +
+    '<line x1="29" y1="5" x2="29" y2="49" stroke="rgba(255,255,255,0.45)" stroke-width="1.2"/>' +
+    '<text x="43" y="36" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="25" fill="#e5b557" stroke="#0d2b6b" stroke-width="1" paint-order="stroke">FIA</text>' +
+  '</svg>';
+let activeMailFilter = 'all';
+
+function ensurePaddockMail(includeMgrInvite) {
+  let mail = Reflect.get(schedule, '_mail');
+  if (!Array.isArray(mail)) mail = [];
+  const pName = pilot.name || 'Пилот';
+  const tId = (pilot.team && pilot.team.id) ? pilot.team.id : 'sf';
+  const tpl = Reflect.get(TEAM_WELCOME_LETTERS, tId) || TEAM_WELCOME_LETTERS.sf;
+
+  if (!mail.some(function(m) { return m.id === 'welcome_team'; })) {
+    mail.unshift({
+      id: 'welcome_team',
+      ref: tpl.ref,
+      date: '01.03.2026',
+      from: tpl.from,
+      sign: tpl.sign,
+      subj: tpl.subj.replace('{name}', pName),
+      body: tpl.body.replace('{name}', pName),
+      read: false,
+      kind: 'team'
+    });
+  }
+  if (includeMgrInvite && !mail.some(function(m) { return m.id === 'mgr_fia_form'; })) {
+    mail.push({
+      id: 'mgr_fia_form',
+      ref: 'FIA-STRAT-2026/09',
+      date: formatRuDate(selectedDate),
+      from: 'Менеджер пилота • Race Strategy',
+      sign: 'Ваш гоночный инженер / Менеджер',
+      subj: 'лютик напиши тему письма от менеджера с предложением пройти опрос FIA',
+      body: 'лютик напиши письмо от менеджера для пилота ' + pName + ' после настройки режима: предложи пройти телеметрический опрос FIA (30 сек) для умной расстановки дел, но уточни что можно отложить и вернуться позже в Профиле',
+      read: false,
+      kind: 'fia_invite'
+    });
+  }
+  Reflect.set(schedule, '_mail', mail);
+  return mail;
+}
+
+onTap('paddockMailBtn', function() {
+  document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-tab') === 'tab-prof'); });
+  document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.toggle('act', p.id === 'tab-prof'); });
+  const banner = document.getElementById('topDriverBanner');
+  if (banner) banner.style.display = 'none';
+  updateProfileCard();
+  updatePaddockMailUI();
+  const box = document.getElementById('profMailBox');
+  if (box) {
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.style.outline = '2px solid var(--team)';
+    box.style.boxShadow = '0 0 22px color-mix(in srgb, var(--team) 55%, transparent)';
+    setTimeout(function() { box.style.outline = 'none'; box.style.boxShadow = 'none'; }, 1800);
+  }
+});
+
+function updatePaddockMailUI() {
+  const list = ensurePaddockMail(Boolean(Reflect.get(schedule, '_routine')));
+  const unread = list.filter(function(m) { return !m.read; }).length;
+  const topBtn = document.getElementById('paddockMailBtn');
+  const badge = document.getElementById('mailUnreadBadge');
+  if (topBtn) topBtn.style.display = unread > 0 ? 'inline-block' : 'none';
+  if (badge) badge.textContent = unread;
+
+  const box = document.getElementById('profMailBox');
+  if (box) {
+    const shown = activeMailFilter === 'unread' ? list.filter(function(m) { return !m.read; }) : list;
+    const tCol = (pilot.team && pilot.team.col) ? pilot.team.col : 'var(--team)';
+    const tCode = (pilot.team && pilot.team.c) ? pilot.team.c : 'F1';
+
+    box.innerHTML =
+      '<div style="background:var(--inp);border-bottom:1px solid var(--brd);padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+        '<div style="display:flex;align-items:center;gap:6px;"><span style="font-size:14px;">📥</span><b style="font-size:12px;text-transform:uppercase;letter-spacing:0.4px;">Входящие</b>' +
+        (unread > 0 ? '<span style="background:var(--team);color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:99px;">' + unread + '</span>' : '') + '</div>' +
+        '<div style="display:flex;gap:4px;">' +
+          '<button type="button" id="mfAllBtn" class="btn-mini" style="padding:3px 8px;font-size:10px;' + (activeMailFilter === 'all' ? '' : 'background:var(--card);color:var(--sub);') + '">Все (' + list.length + ')</button>' +
+          '<button type="button" id="mfUnrBtn" class="btn-mini" style="padding:3px 8px;font-size:10px;' + (activeMailFilter === 'unread' ? '' : 'background:var(--card);color:var(--sub);') + '">Новые (' + unread + ')</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="emailClientRows"></div>';
+
+    document.getElementById('mfAllBtn').onclick = function() { activeMailFilter = 'all'; updatePaddockMailUI(); };
+    document.getElementById('mfUnrBtn').onclick = function() { activeMailFilter = 'unread'; updatePaddockMailUI(); };
+
+    const rowsHost = document.getElementById('emailClientRows');
+    if (shown.length === 0) {
+      rowsHost.innerHTML = '<div style="padding:18px;text-align:center;font-size:12px;color:var(--sub);">Непрочитанных писем нет</div>';
+    } else {
+      shown.forEach(function(m) {
+        const isNew = !m.read;
+        const isFia = m.kind === 'fia_invite';
+        const avaBg = isFia ? '#0d2b6b' : tCol;
+        const avaTxt = isFia ? 'FIA' : tCode;
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--brd);cursor:pointer;background:' + (isNew ? 'color-mix(in srgb, var(--team) 7%, var(--card))' : 'transparent') + ';';
+        row.innerHTML =
+          '<div style="width:34px;height:34px;border-radius:50%;background:' + avaBg + ';color:#fff;font-size:10px;font-weight:900;font-style:italic;display:flex;align-items:center;justify-content:center;flex-shrink:0;">' + avaTxt + '</div>' +
+          '<div style="flex:1;min-width:0;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+              '<span style="font-size:12px;font-weight:' + (isNew ? '900' : '600') + ';color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + m.from + '</span>' +
+              '<span style="font-size:10px;color:' + (isNew ? 'var(--team)' : 'var(--sub)') + ';font-weight:700;flex-shrink:0;">' + (isNew ? '● ' : '') + m.date + '</span>' +
+            '</div>' +
+            '<div style="font-size:12.5px;font-weight:' + (isNew ? '800' : '500') + ';color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;">' + m.subj + '</div>' +
+            '<div style="font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;">' + m.body.replace(/\n+/g, ' ') + '</div>' +
+          '</div>';
+        row.onclick = function() { openLetterPaperModal(m.id); };
+        rowsHost.appendChild(row);
+      });
+    }
+  }
+
+  const archBox = document.getElementById('profArchiveCard');
+  if (archBox) {
+    const docs = Reflect.get(schedule, '_docs') || [];
+    archBox.innerHTML =
+      '<div style="display:flex;align-items:center;gap:12px;">' +
+        '<div style="width:38px;height:38px;border-radius:10px;background:var(--inp);border:1px solid var(--brd);display:flex;align-items:center;justify-content:center;font-size:18px;">📁</div>' +
+        '<div><div style="font-size:14px;font-weight:900;">Архив документов пилота</div><div style="font-size:11px;color:var(--sub);">Суперлицензия FIA • Папка досье (' + docs.length + ')</div></div>' +
+      '</div>' +
+      '<span style="font-size:12px;font-weight:900;color:var(--team);">Открыть →</span>';
+    archBox.onclick = openPilotArchiveModal;
+  }
+}
+function openLetterPaperModal(letterId) {
+  const ov = getOrCreateTplOverlay();
+  const list = ensurePaddockMail(Boolean(Reflect.get(schedule, '_routine')));
+  const letter = list.find(function(x) { return x.id === letterId; });
+  if (!letter) return;
+  if (!letter.read) {
+    letter.read = true;
+    updatePaddockMailUI();
+    saveAll();
+  }
+
+  const col = (pilot.team && pilot.team.col) ? pilot.team.col : '#e10600';
+  const isFia = letter.kind === 'fia_invite';
+  const accCol = isFia ? '#0b1e46' : col;
+  const deptTitle = isFia ? 'FIA FORMULA 1 • RACE STRATEGY & TELEMETRY' : ((pilot.team ? pilot.team.n.toUpperCase() : 'FORMULA 1 TEAM') + ' • HEADQUARTERS');
+  const docSub = isFia ? 'ОФИЦИАЛЬНОЕ УВЕДОМЛЕНИЕ ИНЖЕНЕРА' : 'ОФИЦИАЛЬНОЕ ПИСЬМО КОМАНДЫ';
+  const badgeHtml = isFia
+    ? FIA_MINI_LOGO_SVG
+    : '<div style="width:38px;height:38px;background:' + col + ';color:#fff;font-weight:900;font-style:italic;font-size:13px;display:flex;align-items:center;justify-content:center;border:1.5px solid #1a1a1a;flex-shrink:0;">' + (pilot.team ? pilot.team.c : 'F1') + '</div>';
+
+  ov.innerHTML =
+    '<div style="background:#faf8f2;color:#141414;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;padding:14px;box-shadow:0 22px 55px rgba(0,0,0,0.85);border-radius:2px;">' +
+      '<div style="border:2px solid #1a1a1a;border-top:5px solid ' + accCol + ';padding:16px 18px;position:relative;overflow:hidden;">' +
+        '<div style="position:absolute;right:14px;bottom:34px;font-size:96px;font-weight:900;font-style:italic;color:rgba(0,0,0,0.04);pointer-events:none;user-select:none;">#' + (pilot.num || 16) + '</div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1a1a1a;padding-bottom:9px;margin-bottom:10px;gap:8px;">' +
+          '<div style="display:flex;align-items:center;gap:10px;">' + badgeHtml +
+            '<div><div style="font-family:Georgia,serif;font-size:8px;letter-spacing:1.1px;font-weight:700;color:#444;">' + deptTitle + '</div><div style="font-family:Georgia,serif;font-size:14px;font-weight:900;">' + docSub + '</div></div>' +
+          '</div>' +
+          '<button type="button" id="clsPaperLetterBtn" style="background:transparent;border:1px solid #888;color:#333;padding:2px 7px;font-size:11px;cursor:pointer;">✕</button>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:10px;font-family:monospace;background:#f1ede2;border:1px solid #ccc6b8;padding:7px 9px;margin-bottom:14px;">' +
+          '<div>ОТ: <b>' + letter.from + '</b></div><div>REF: <b>' + (letter.ref || '2026/F1') + '</b></div>' +
+          '<div>КОМУ: <b>' + (pilot.name || 'Пилот') + ' #' + (pilot.num || 16) + '</b></div><div>ДАТА: <b>' + letter.date + '</b></div>' +
+        '</div>' +
+        '<div style="font-family:Georgia,serif;font-size:15px;font-weight:900;color:#111;margin-bottom:10px;text-transform:uppercase;">' + letter.subj + '</div>' +
+        '<div style="font-family:Georgia,serif;font-size:13.5px;color:#222;line-height:1.58;white-space:pre-line;margin-bottom:16px;">' + letter.body + '</div>' +
+        (isFia ? '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f1ede2;border:1px solid #ccc6b8;padding:10px 12px;margin-bottom:16px;"><div id="openFiaFromMailBtn" style="border:2px solid #0b1e46;color:#0b1e46;padding:6px 11px;font-family:Georgia,serif;font-size:11px;font-weight:900;text-transform:uppercase;cursor:pointer;background:rgba(11,30,70,0.05);">[✓] ОТКРЫТЬ БЛАНК FIA</div><div id="deferFiaFromMailBtn" style="font-family:Georgia,serif;font-size:11px;font-weight:700;color:#555;border-bottom:1px solid #777;padding:2px 3px;cursor:pointer;">Отложить на позже</div></div>' : '') +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:1.5px solid #1a1a1a;padding-top:10px;gap:10px;">' +
+          '<div><div style="font-size:8.5px;font-family:monospace;color:#555;">ОФИЦИАЛЬНАЯ ПОДПИСЬ:</div><div style="font-family:\'Palatino Linotype\',Georgia,serif;font-size:14px;font-weight:700;color:#111;margin-top:2px;">' + (letter.sign || 'FIA Race Control') + '</div></div>' +
+          '<div style="border:2px solid ' + accCol + ';color:' + accCol + ';font-family:Georgia,serif;font-size:9px;font-weight:900;padding:4px 7px;transform:rotate(-2deg);letter-spacing:0.5px;">OFFICIAL • 2026</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  ov.style.display = 'flex';
+  document.getElementById('clsPaperLetterBtn').onclick = function() { ov.style.display = 'none'; };
+  if (document.getElementById('openFiaFromMailBtn')) document.getElementById('openFiaFromMailBtn').onclick = openFiaDossierModal;
+  if (document.getElementById('deferFiaFromMailBtn')) document.getElementById('deferFiaFromMailBtn').onclick = function() { ov.style.display = 'none'; };
+}
+
+function openPilotArchiveModal() {
+  const ov = getOrCreateTplOverlay();
+  const docs = Reflect.get(schedule, '_docs') || [];
+  const lastDoc = docs.length > 0 ? docs.at(-1) : null;
+
+  ov.innerHTML =
+    '<div style="background:var(--card);border:2px solid var(--team);border-radius:16px;padding:18px;width:100%;max-width:480px;max-height:86vh;overflow-y:auto;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">' +
+        '<div><div style="font-size:10px;color:var(--team);font-weight:900;">FIA ARCHIVE & CREDENTIALS</div><div style="font-size:17px;font-weight:900;">📁 Архив документов</div></div>' +
+        '<button type="button" class="del-btn" id="clsArchBtn">✕</button>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+        '<div id="archCardLicence" style="background:var(--inp);border:1px solid var(--brd);border-top:4px solid var(--team);border-radius:12px;padding:14px;cursor:pointer;">' +
+          '<div style="font-size:24px;margin-bottom:8px;">🪪</div>' +
+          '<div style="font-size:13px;font-weight:900;margin-bottom:4px;">Суперлицензия FIA</div>' +
+          '<div style="font-size:11px;color:var(--sub);">Действующий допуск #' + (pilot.num || 16) + ' на сезон 2026</div>' +
+        '</div>' +
+        '<div id="archCardFiaFolder" style="background:var(--inp);border:1px solid var(--brd);border-top:4px solid #0d2b6b;border-radius:12px;padding:14px;cursor:pointer;">' +
+          '<div style="font-size:24px;margin-bottom:8px;">📂</div>' +
+          '<div style="font-size:13px;font-weight:900;margin-bottom:4px;">Досье стратегии</div>' +
+          '<div style="font-size:11px;color:var(--sub);">' + (lastDoc ? ('Заверено ' + lastDoc.date) : 'Бланк не заполнен') + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  ov.style.display = 'flex';
+  document.getElementById('clsArchBtn').onclick = function() { ov.style.display = 'none'; };
+  document.getElementById('archCardLicence').onclick = function() {
+    ov.innerHTML = '<div style="width:100%;max-width:450px;">' + buildFiaLicenceHtml(pilot, 'arch') + '</div>';
+  };
+  document.getElementById('archCardFiaFolder').onclick = openFiaDossierModal;
+}
+function openFiaDossierModal() {
+  const ov = getOrCreateTplOverlay();
+  const savedAns = Reflect.get(schedule, '_ai_profile') || {};
+  const draftAns = {};
+  FIA_STRATEGY_QUESTIONS.forEach(function(qObj) {
+    Reflect.set(draftAns, qObj.id, Reflect.get(savedAns, qObj.id) || qObj.opts.at(0).v);
+  });
+  let curPage = 1;
+  const navLinkStyle = 'font-family:Georgia,serif;font-size:11px;font-weight:900;color:#0b1e46;border-bottom:1.5px solid #0b1e46;padding:2px 4px;cursor:pointer;text-transform:uppercase;letter-spacing:0.3px;';
+
+  function renderSheet() {
+    const pageQs = curPage === 1 ? FIA_STRATEGY_QUESTIONS.slice(0, 4) : FIA_STRATEGY_QUESTIONS.slice(4);
+    const col = (pilot.team && pilot.team.col) ? pilot.team.col : '#e10600';
+    let itemsHtml = '';
+    pageQs.forEach(function(qObj) {
+      const picked = Reflect.get(draftAns, qObj.id);
+      const optsHtml = qObj.opts.map(function(o) {
+        const isChk = o.v === picked;
+        return '<div class="fia-paper-opt" data-qid="' + qObj.id + '" data-val="' + o.v + '" style="display:flex;align-items:flex-start;gap:7px;padding:3px 0;cursor:pointer;font-size:clamp(10.5px, 1.48vh, 12px);line-height:1.28;color:' + (isChk ? '#0b1e46' : '#2b2b2b') + ';font-weight:' + (isChk ? '700' : '400') + ';">' +
+          '<span style="font-family:monospace;font-size:12px;font-weight:900;color:' + (isChk ? col : '#777') + ';flex-shrink:0;">' + (isChk ? '[✓]' : '[ ]') + '</span>' +
+          '<span style="' + (isChk ? 'text-decoration:underline;text-decoration-color:' + col + ';' : '') + '">' + o.t + '</span>' +
+        '</div>';
+      }).join('');
+      itemsHtml += '<div style="margin-bottom:clamp(8px, 1.3vh, 13px);padding-bottom:clamp(6px, 1vh, 10px);border-bottom:1px solid #d5cfc2;"><div style="font-family:Georgia,serif;font-size:clamp(11px, 1.55vh, 12.5px);font-weight:700;color:#111;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.2px;">' + qObj.q + '</div>' + optsHtml + '</div>';
+    });
+    if (curPage === 2) {
+      itemsHtml += '<div style="background:#f1ede2;border:1px solid #ccc6b8;padding:8px 10px;font-family:Georgia,serif;font-size:10.5px;line-height:1.4;color:#444;margin-top:4px;"><b>ПРИМЕЧАНИЕ ГОНОЧНОГО ШТАБА:</b> Данные телеметрии используются инженером стратегии для расчёта оптимальных окон концентрации и отдыха. Параметры могут быть пересмотрены в любой момент через Архив документов.</div>';
+    }
+    const footerHtml = curPage === 1
+      ? '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:8px;border-top:1.5px solid #1a1a1a;"><span style="font-family:monospace;font-size:9.5px;color:#555;">FIA FORMULA ONE WORLD CHAMPIONSHIP™</span><div id="fiaNextPageBtn" style="' + navLinkStyle + '">Лист 2 / 2 →</div></div>'
+      : '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;padding-top:8px;border-top:1.5px solid #1a1a1a;gap:8px;"><div id="fiaPrevPageBtn" style="' + navLinkStyle + '">← Лист 1 / 2</div><div><div style="font-size:8px;font-family:monospace;color:#555;">ПОДПИСЬ ПИЛОТА:</div><div style="font-family:\'Palatino Linotype\',Georgia,serif;font-size:16px;color:#0b1e46;border-bottom:1px solid #1a1a1a;padding-right:10px;">' + (pilot.tag || '@pilot') + '</div></div><div id="stampSignPaperBtn" style="border:2px solid ' + col + ';color:' + col + ';padding:5px 9px;font-family:Georgia,serif;font-size:10px;font-weight:900;letter-spacing:0.4px;text-transform:uppercase;cursor:pointer;transform:rotate(-2deg);background:rgba(225,6,0,0.04);white-space:nowrap;">✓ ЗАВЕРИТЬ ДОСЬЕ</div></div>';
+
+    ov.innerHTML =
+      '<div style="background:#faf8f2;color:#141414;aspect-ratio:210 / 297;height:min(90vh, 840px);width:auto;max-width:94vw;padding:clamp(10px, 1.6vh, 16px);box-shadow:0 22px 55px rgba(0,0,0,0.85);border-radius:2px;display:flex;flex-direction:column;position:relative;overflow:hidden;">' +
+        '<div style="border:2px solid #1a1a1a;border-top:5px solid ' + col + ';padding:clamp(10px, 1.8vh, 18px);flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden;">' +
+          '<div style="position:absolute;right:16px;bottom:52px;font-size:clamp(80px, 13vh, 120px);font-weight:900;font-style:italic;color:rgba(0,0,0,0.04);pointer-events:none;user-select:none;">#' + (pilot.num || 16) + '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1a1a1a;padding-bottom:7px;margin-bottom:8px;gap:8px;">' +
+            '<div style="display:flex;align-items:center;gap:9px;">' + FIA_MINI_LOGO_SVG + '<div><div style="font-family:Georgia,serif;font-size:8px;letter-spacing:1.2px;font-weight:700;color:#444;">FIA FORMULA 1 • RACE STRATEGY & TELEMETRY</div><div style="font-family:Georgia,serif;font-size:clamp(13px, 2vh, 16px);font-weight:900;">ОФИЦИАЛЬНОЕ ДОСЬЕ ПИЛОТА</div></div></div>' +
+            '<div style="display:flex;align-items:center;gap:6px;"><span style="font-family:monospace;font-size:10px;font-weight:900;background:#111;color:#fff;padding:2px 6px;">ЛИСТ ' + curPage + ' / 2</span><button type="button" id="clsPaperFiaBtn" style="background:transparent;border:1px solid #888;color:#333;padding:1px 6px;font-size:11px;cursor:pointer;">✕</button></div>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:9.5px;font-family:monospace;background:#f1ede2;border:1px solid #ccc6b8;padding:5px 8px;margin-bottom:10px;">' +
+            '<div>ПИЛОТ: <b>' + (pilot.name || 'DRIVER') + '</b></div><div>БОЛИД: <b>#' + (pilot.num || 16) + '</b></div><div>КОМАНДА: <b>' + (pilot.team ? pilot.team.s : 'F1') + '</b></div><div>ФОРМА: <b>F1-2026</b></div>' +
+          '</div>' +
+          '<div style="flex:1;overflow-y:auto;padding-right:2px;">' + itemsHtml + '</div>' + footerHtml +
+        '</div>' +
+      '</div>';
+    ov.style.display = 'flex';
+    document.getElementById('clsPaperFiaBtn').onclick = function() { ov.style.display = 'none'; };
+    ov.querySelectorAll('.fia-paper-opt').forEach(function(el) { el.onclick = function() { Reflect.set(draftAns, el.getAttribute('data-qid'), el.getAttribute('data-val')); renderSheet(); }; });
+    if (document.getElementById('fiaNextPageBtn')) document.getElementById('fiaNextPageBtn').onclick = function() { curPage = 2; renderSheet(); };
+    if (document.getElementById('fiaPrevPageBtn')) document.getElementById('fiaPrevPageBtn').onclick = function() { curPage = 1; renderSheet(); };
+    if (document.getElementById('stampSignPaperBtn')) document.getElementById('stampSignPaperBtn').onclick = function() {
+      Reflect.set(schedule, '_ai_profile', draftAns);
+      const docs = Reflect.get(schedule, '_docs') || [];
+      docs.push({ id: 'fia_strat_' + Date.now(), title: 'Досье стратегии FIA (Форма F1-2026)', date: formatRuDate(selectedDate), answers: Object.assign({}, draftAns) });
+      Reflect.set(schedule, '_docs', docs);
+      updatePaddockMailUI();
+      saveAll();
+      ov.style.display = 'none';
+      alert('Досье FIA заверено и подшито в Архив документов!');
+    };
+  }
+  renderSheet();
+}
+
+      
 onTap('btnLogout', async function() {
   if (sb) await sb.auth.signOut();
   location.reload();
