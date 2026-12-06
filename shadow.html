@@ -3907,8 +3907,10 @@ function openPilotArchiveModal() {
     '</div>';
   ov.style.display = 'flex';
 
+    ov.onclick = function(e) { if (e.target === ov) ov.style.display = 'none'; };
   document.getElementById('clsArchBtn').onclick = function() { ov.style.display = 'none'; };
   document.getElementById('archCardLicence').onclick = function() {
+    ov.onclick = function(e) { if (e.target === ov) openPilotArchiveModal(); };
     ov.innerHTML =
       '<div style="width:100%;max-width:450px;' + whiteLicenceStyle + 'border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,0.85);position:relative;">' +
         '<div style="position:absolute;inset:0;border-radius:16px;background:linear-gradient(125deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 42%);pointer-events:none;z-index:5;"></div>' +
@@ -3916,11 +3918,20 @@ function openPilotArchiveModal() {
       '</div>';
   };
   const fBtn = document.getElementById('archCardFiaFolder');
-  if (fBtn) fBtn.onclick = openFiaDossierModal;
+  if (fBtn) fBtn.onclick = function() { openFiaDossierModal(true); };
 }
 
-function openFiaDossierModal() {
+function openFiaDossierModal(fromArchive) {
   const ov = getOrCreateTplOverlay();
+  const closeDossier = function() {
+    if (fromArchive) openPilotArchiveModal();
+    else {
+      ov.onclick = function(e) { if (e.target === ov) ov.style.display = 'none'; };
+      ov.style.display = 'none';
+    }
+  };
+  ov.onclick = function(e) { if (e.target === ov) closeDossier(); };
+
   const savedAns = Reflect.get(schedule, '_ai_profile') || {};
   const draftAns = {};
   FIA_STRATEGY_QUESTIONS.forEach(function(qObj) {
@@ -3965,8 +3976,7 @@ function openFiaDossierModal() {
           '<div style="flex:1;overflow-y:auto;padding-right:2px;">' + itemsHtml + '</div>' + footerHtml +
         '</div>' +
       '</div>';
-    ov.style.display = 'flex';
-    document.getElementById('clsPaperFiaBtn').onclick = function() { ov.style.display = 'none'; };
+    document.getElementById('clsPaperFiaBtn').onclick = closeDossier;
     ov.querySelectorAll('.fia-paper-opt').forEach(function(el) { el.onclick = function() { Reflect.set(draftAns, el.getAttribute('data-qid'), el.getAttribute('data-val')); renderSheet(); }; });
     if (document.getElementById('fiaNextPageBtn')) document.getElementById('fiaNextPageBtn').onclick = function() { curPage = 2; renderSheet(); };
     if (document.getElementById('fiaPrevPageBtn')) document.getElementById('fiaPrevPageBtn').onclick = function() { curPage = 1; renderSheet(); };
@@ -3977,9 +3987,10 @@ function openFiaDossierModal() {
       Reflect.set(schedule, '_docs', docs);
       updatePaddockMailUI();
       saveAll();
-      ov.style.display = 'none';
+      closeDossier();
       alert('Досье FIA заверено и подшито в Архив документов!');
     };
+
   }
   renderSheet();
 }
