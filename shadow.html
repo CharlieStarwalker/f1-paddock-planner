@@ -223,7 +223,8 @@ body.light .pts-badge { background: #f4f6fa; }
   .tg-item.reg-block { background: repeating-linear-gradient(-45deg, var(--inp), var(--inp) 8px, color-mix(in srgb, var(--sub) 8%, var(--inp)) 8px 16px); border: 1px solid var(--brd); border-left: 4px solid var(--sub); border-radius: 8px; padding: 4px 10px; z-index: 2; }
   .tg-item.overlay-task { left: 18px; z-index: 5; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); border: 1px solid var(--brd); padding: 4px 8px !important; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
   .tg-item.overlay-task:hover { z-index: 25; height: auto !important; min-height: 44px; }
-   .tg-item.sys-road { left: 6px; z-index: 4; padding: 0 7px; font-size: 8.5px; line-height: 14px; height: 15px !important; min-height: 15px !important; background: var(--card); border: 1px dashed var(--brd); display: flex; align-items: center; border-radius: 5px; transform: translateY(-7px); }
+  .tg-item.sys-road { left: 6px; z-index: 4; padding: 0 7px; font-size: 8.5px; line-height: 14px; height: 15px !important; min-height: 15px !important; background: var(--card); border: 1px dashed var(--brd); display: flex; align-items: center; border-radius: 5px; }
+
 
    #dayBlocksList { padding-left: 0 !important; }
   .tg-wrap { padding-left: 62px !important; }
@@ -3118,8 +3119,10 @@ function renderDayBlocks() {
 
   const totalGridMin = Math.max(60, gridEndM - gridStartM);
   const isMob = window.innerWidth < 820;
-  const reservedPx = isMob ? 335 : 310;
-  const canvasH = Math.max(320, Math.min(640, window.innerHeight - reservedPx));
+  const reservedPx = isMob ? 240 : 280;
+  const minH = isMob ? 560 : 420;
+  const canvasH = Math.max(minH, Math.min(680, window.innerHeight - reservedPx));
+
   const pxPerMin = canvasH / totalGridMin;
 
   const wrap = document.createElement('div');
@@ -3149,13 +3152,13 @@ function renderDayBlocks() {
     const sM = timeToMin(r.start);
     const eM = timeToMin(r.end);
     const dur = Math.max(25, eM - sM);
-    if (r.commute > 0) {
+       if (r.commute > 0) {
       const rIn = document.createElement('div');
       rIn.className = 'sys-block tg-item sys-road';
-      rIn.style.top = clampTop(sM - r.commute) + 'px';
-      rIn.style.height = clampH(r.commute) + 'px';
+      rIn.style.top = Math.max(0, clampTop(sM) - 15) + 'px';
       rIn.textContent = '🚗 Дорога туда (' + minToTime(sM - r.commute) + '–' + r.start + ')';
       canvas.appendChild(rIn);
+
 
       const rOut = document.createElement('div');
       rOut.className = 'sys-block tg-item sys-road';
