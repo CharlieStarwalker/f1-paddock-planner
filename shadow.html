@@ -3847,33 +3847,78 @@ function openPilotArchiveModal() {
   const ov = getOrCreateTplOverlay();
   const docs = Reflect.get(schedule, '_docs') || [];
   const lastDoc = docs.length > 0 ? docs.at(-1) : null;
+  const col = (pilot.team && pilot.team.col) ? pilot.team.col : '#e10600';
+  const whiteLicenceStyle = '--card:#ffffff;--txt:#14141c;--sub:#5c6070;--inp:#eef1f6;--brd:#d2d8e4;';
+
+  const dossierStackHtml = lastDoc
+    ? '<div id="archCardFiaFolder" style="cursor:pointer;display:flex;flex-direction:column;align-items:center;">' +
+        '<div style="position:relative;width:146px;height:198px;margin-bottom:10px;">' +
+          '<div style="position:absolute;inset:0;background:#f2ede0;border:1px solid #c5beae;border-radius:2px;transform:rotate(-4deg) translate(-5px, 3px);box-shadow:0 8px 18px rgba(0,0,0,0.45);padding:10px;">' +
+            '<div style="font-family:monospace;font-size:7px;color:#666;text-align:right;">ЛИСТ 2 / 2</div>' +
+            '<div style="height:2px;background:#ccc;margin:6px 0;"></div>' +
+            '<div style="height:2px;background:#ddd;width:80%;margin:5px 0;"></div>' +
+            '<div style="position:absolute;bottom:10px;right:10px;border:1.5px solid ' + col + ';color:' + col + ';font-size:6.5px;font-weight:900;padding:2px 4px;transform:rotate(-6deg);">APPROVED</div>' +
+          '</div>' +
+          '<div style="position:absolute;inset:0;background:#faf8f2;border:1.5px solid #1a1a1a;border-top:4px solid ' + col + ';border-radius:2px;transform:rotate(1.5deg);box-shadow:0 14px 28px rgba(0,0,0,0.55);padding:10px;display:flex;flex-direction:column;justify-content:space-between;color:#141414;">' +
+            '<div>' +
+              '<div style="font-family:Georgia,serif;font-size:6px;letter-spacing:0.6px;color:#555;font-weight:700;">FIA TELEMETRY</div>' +
+              '<div style="font-family:Georgia,serif;font-size:9.5px;font-weight:900;border-bottom:1px solid #1a1a1a;padding-bottom:3px;margin-top:1px;">ДОСЬЕ ПИЛОТА</div>' +
+              '<div style="font-family:monospace;font-size:7px;color:#444;margin-top:5px;">[✓] 7/7 ПУНКТОВ<br>БОЛИД #' + (pilot.num || 16) + '</div>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:1px solid #ccc;padding-top:4px;">' +
+              '<span style="font-family:Georgia,serif;font-size:9px;color:#0b1e46;">' + (pilot.tag || '@pilot') + '</span>' +
+              '<span style="font-family:monospace;font-size:6.5px;background:#111;color:#fff;padding:1px 3px;">1/2</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="font-size:12px;font-weight:900;text-align:center;">Досье стратегии FIA</div>' +
+        '<div style="font-size:10px;color:var(--sub);text-align:center;">Заверено ' + lastDoc.date + '</div>' +
+      '</div>'
+    : '';
 
   ov.innerHTML =
-    '<div style="background:var(--card);border:2px solid var(--team);border-radius:16px;padding:18px;width:100%;max-width:480px;max-height:86vh;overflow-y:auto;">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">' +
-        '<div><div style="font-size:10px;color:var(--team);font-weight:900;">FIA ARCHIVE & CREDENTIALS</div><div style="font-size:17px;font-weight:900;">📁 Архив документов</div></div>' +
+    '<div style="background:var(--card);border:2px solid var(--team);border-radius:18px;padding:18px;width:100%;max-width:480px;max-height:88vh;overflow-y:auto;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">' +
+        '<div><div style="font-size:10px;color:var(--team);font-weight:900;letter-spacing:0.6px;">FIA TROPHY & ARCHIVE VAULT</div><div style="font-size:17px;font-weight:900;">📁 Архив реликвий пилота</div></div>' +
         '<button type="button" class="del-btn" id="clsArchBtn">✕</button>' +
       '</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
-        '<div id="archCardLicence" style="background:var(--inp);border:1px solid var(--brd);border-top:4px solid var(--team);border-radius:12px;padding:14px;cursor:pointer;">' +
-          '<div style="font-size:24px;margin-bottom:8px;">🪪</div>' +
-          '<div style="font-size:13px;font-weight:900;margin-bottom:4px;">Суперлицензия FIA</div>' +
-          '<div style="font-size:11px;color:var(--sub);">Действующий допуск #' + (pilot.num || 16) + ' на сезон 2026</div>' +
+      '<div style="display:grid;grid-template-columns:' + (lastDoc ? '1fr 1fr' : '1fr') + ';gap:16px;align-items:start;padding:8px 4px;">' +
+        '<div id="archCardLicence" style="cursor:pointer;display:flex;flex-direction:column;align-items:center;">' +
+          '<div style="width:185px;height:118px;background:linear-gradient(135deg, #ffffff 55%, #f2f5fa 100%);color:#14141c;border-radius:11px;border:1.5px solid ' + col + ';box-shadow:0 16px 32px rgba(0,0,0,0.55), inset 0 1px 0 #ffffff;overflow:hidden;position:relative;margin-bottom:10px;transform:rotate(-1.5deg);">' +
+            '<div style="position:absolute;inset:0;background:linear-gradient(115deg, rgba(255,255,255,0.65) 0%, rgba(255,255,255,0) 48%);pointer-events:none;"></div>' +
+            '<div style="background:linear-gradient(110deg, #0b1e46 66%, ' + col + ' 66%);color:#fff;padding:6px 9px;display:flex;justify-content:space-between;align-items:center;">' +
+              '<span style="font-size:8px;font-weight:900;letter-spacing:0.5px;">FIA SUPER LICENCE</span>' +
+              '<b style="font-size:11px;font-style:italic;">#' + (pilot.num || 16) + '</b>' +
+            '</div>' +
+            '<div style="padding:8px 10px;display:flex;justify-content:space-between;align-items:center;">' +
+              '<div>' +
+                '<div style="font-size:11px;font-weight:900;color:#111;">' + (pilot.name || 'Пилот') + '</div>' +
+                '<div style="font-size:8.5px;font-weight:800;color:' + col + ';">' + (pilot.tag || '@driver') + '</div>' +
+                '<div style="font-size:7.5px;color:#5c6070;margin-top:4px;">GRADE A • SEASON 2026</div>' +
+              '</div>' +
+              '<div style="font-size:22px;font-weight:900;font-style:italic;color:' + col + ';opacity:0.22;">#' + (pilot.num || 16) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="font-size:12px;font-weight:900;text-align:center;">Суперлицензия FIA</div>' +
+          '<div style="font-size:10px;color:var(--sub);text-align:center;">Пластиковая карта • 2026</div>' +
         '</div>' +
-        '<div id="archCardFiaFolder" style="background:var(--inp);border:1px solid var(--brd);border-top:4px solid #0d2b6b;border-radius:12px;padding:14px;cursor:pointer;">' +
-          '<div style="font-size:24px;margin-bottom:8px;">📂</div>' +
-          '<div style="font-size:13px;font-weight:900;margin-bottom:4px;">Досье стратегии</div>' +
-          '<div style="font-size:11px;color:var(--sub);">' + (lastDoc ? ('Заверено ' + lastDoc.date) : 'Бланк не заполнен') + '</div>' +
-        '</div>' +
+        dossierStackHtml +
       '</div>' +
     '</div>';
   ov.style.display = 'flex';
+
   document.getElementById('clsArchBtn').onclick = function() { ov.style.display = 'none'; };
   document.getElementById('archCardLicence').onclick = function() {
-    ov.innerHTML = '<div style="width:100%;max-width:450px;">' + buildFiaLicenceHtml(pilot, 'arch') + '</div>';
+    ov.innerHTML =
+      '<div style="width:100%;max-width:450px;' + whiteLicenceStyle + 'border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,0.85);position:relative;">' +
+        '<div style="position:absolute;inset:0;border-radius:16px;background:linear-gradient(125deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 42%);pointer-events:none;z-index:5;"></div>' +
+        buildFiaLicenceHtml(pilot, 'arch_white') +
+      '</div>';
   };
-  document.getElementById('archCardFiaFolder').onclick = openFiaDossierModal;
+  const fBtn = document.getElementById('archCardFiaFolder');
+  if (fBtn) fBtn.onclick = openFiaDossierModal;
 }
+
 function openFiaDossierModal() {
   const ov = getOrCreateTplOverlay();
   const savedAns = Reflect.get(schedule, '_ai_profile') || {};
