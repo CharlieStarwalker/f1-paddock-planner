@@ -3,53 +3,49 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>F1 Paddock 2026 • AI Strategy Polygon</title>
+<title>F1 Paddock 2026 • AI Strategy Lab</title>
 <style>
   :root {
     --team: #e10600; --bg: #0f0f13; --card: #18181f; --inp: #24242f;
     --txt: #ffffff; --sub: #9494a3; --brd: #2b2b36; --gold: #ffd100; --ok: #4cd964; --warn: #ff6b78;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
-  body { background: var(--bg); color: var(--txt); padding: 16px; max-width: 1480px; margin: 0 auto; }
-  header { border-bottom: 3px solid var(--team); padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-  h1 { font-size: 20px; font-style: italic; font-weight: 900; }
+  body { background: var(--bg); color: var(--txt); padding: 14px; max-width: 1520px; margin: 0 auto; }
+  header { border-bottom: 3px solid var(--team); padding-bottom: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  h1 { font-size: 19px; font-style: italic; font-weight: 900; }
   h1 span { color: var(--team); }
-  .badge { background: #a855f7; color: #fff; font-size: 10px; font-weight: 900; padding: 3px 7px; border-radius: 5px; font-style: normal; vertical-align: middle; }
-  .poly-grid { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
-  @media (min-width: 1120px) { .poly-grid { grid-template-columns: 330px 1fr 410px; } }
+  .badge { background: #a855f7; color: #fff; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 5px; font-style: normal; vertical-align: middle; }
+  .stands-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
+  .stand-tab { background: var(--card); border: 1.5px solid var(--brd); color: var(--sub); padding: 8px 12px; border-radius: 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .stand-tab.act { border-color: var(--team); background: color-mix(in srgb, var(--team) 18%, var(--card)); color: var(--txt); }
+  .poly-grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
+  @media (min-width: 1140px) { .poly-grid { grid-template-columns: 340px 1fr 410px; } }
   .box { background: var(--card); border: 1px solid var(--brd); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
   .title { font-size: 11px; color: var(--sub); font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-  .btn { width: 100%; background: var(--team); color: #fff; border: none; padding: 11px; border-radius: 10px; font-size: 12px; font-weight: 900; text-transform: uppercase; cursor: pointer; }
-  .btn-sec { width: 100%; background: var(--inp); color: var(--txt); border: 1px solid var(--brd); padding: 9px; border-radius: 10px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .btn { width: 100%; background: var(--team); color: #fff; border: none; padding: 10px; border-radius: 10px; font-size: 12px; font-weight: 900; text-transform: uppercase; cursor: pointer; }
+  .btn-sec { width: 100%; background: var(--inp); color: var(--txt); border: 1px solid var(--brd); padding: 8px; border-radius: 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
   .btn-mini { background: var(--team); color: #fff; border: none; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; }
   .seg-row { display: flex; gap: 5px; margin-bottom: 8px; }
-  .seg-btn { flex: 1; background: var(--inp); border: 1px solid var(--brd); color: var(--sub); padding: 7px 4px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; }
+  .seg-btn { flex: 1; background: var(--inp); border: 1px solid var(--brd); color: var(--sub); padding: 7px 4px; border-radius: 8px; font-size: 10.5px; font-weight: 800; cursor: pointer; text-align: center; }
   .seg-btn.act { background: var(--team); color: #fff; border-color: var(--team); }
-  .week-bar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; }
-  .wday-pill { background: var(--inp); border: 1.5px solid var(--brd); border-radius: 10px; padding: 8px 4px; text-align: center; cursor: pointer; color: var(--txt); }
-  .wday-pill.act { border-color: var(--team); background: color-mix(in srgb, var(--team) 20%, var(--inp)); }
-  .wday-pill small { display: block; font-size: 9px; color: var(--sub); margin-top: 2px; }
-  .preset-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .preset-btn { background: var(--inp); border: 1px solid var(--brd); color: var(--txt); border-radius: 10px; padding: 8px 7px; text-align: left; font-size: 11px; font-weight: 700; cursor: pointer; line-height: 1.3; }
-  .preset-btn:hover { border-color: var(--team); }
-  .preset-btn small { display: block; font-size: 9.5px; color: var(--sub); font-weight: 600; margin-top: 2px; }
-  input, select, textarea { width: 100%; background: var(--inp); border: 1px solid var(--brd); color: var(--txt); padding: 8px 10px; border-radius: 8px; font-size: 12px; outline: none; font-family: inherit; }
-  label { display: block; font-size: 10px; color: var(--sub); font-weight: 800; margin-bottom: 4px; text-transform: uppercase; }
-  .slot-card { background: var(--inp); border-left: 4px solid var(--team); border-radius: 10px; padding: 9px 11px; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .slot-card.reg { border-left-color: #666; opacity: 0.78; background: repeating-linear-gradient(-45deg, var(--inp), var(--inp) 8px, #1d1d26 8px 16px); }
-  .slot-card.done { opacity: 0.5; border-left-color: var(--ok); }
-  .slot-card.fail { border-left-color: var(--warn); background: rgba(255, 107, 120, 0.08); }
+  .week-bar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 10px; }
+  .wday-pill { background: var(--inp); border: 1.5px solid var(--brd); border-radius: 9px; padding: 6px 3px; text-align: center; cursor: pointer; color: var(--txt); }
+  .wday-pill.act { border-color: var(--team); background: color-mix(in srgb, var(--team) 22%, var(--inp)); }
+  .wday-pill small { display: block; font-size: 9px; color: var(--sub); margin-top: 1px; }
+  input, select { width: 100%; background: var(--inp); border: 1px solid var(--brd); color: var(--txt); padding: 7px 9px; border-radius: 8px; font-size: 12px; outline: none; }
+  label { display: block; font-size: 10px; color: var(--sub); font-weight: 800; margin-bottom: 3px; text-transform: uppercase; }
+  .ing-card { background: var(--inp); border-left: 3px solid var(--team); border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .thought-line { font-size: 12px; line-height: 1.45; padding: 8px 10px; background: var(--inp); border-left: 3px solid var(--gold); border-radius: 8px; margin-bottom: 7px; }
   .thought-line.warn { border-left-color: var(--warn); }
   .thought-line.ok { border-left-color: var(--ok); }
-  .fia-paper { background: #faf8f2; color: #141414; border: 2px solid #1a1a1a; border-top: 5px solid var(--team); border-radius: 4px; padding: 12px; max-height: 540px; overflow-y: auto; }
-  .fia-q { padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid #d5cfc2; }
+  .fia-paper { background: #faf8f2; color: #141414; border: 2px solid #1a1a1a; border-top: 5px solid var(--team); border-radius: 4px; padding: 11px; max-height: 490px; overflow-y: auto; }
+  .fia-q { padding-bottom: 7px; margin-bottom: 7px; border-bottom: 1px solid #d5cfc2; }
   .fia-qt { font-family: Georgia, serif; font-size: 11.5px; font-weight: 900; margin-bottom: 4px; color: #111; }
-  .fia-opt { display: flex; gap: 6px; font-size: 11px; line-height: 1.3; padding: 3px 5px; border-radius: 3px; cursor: pointer; margin-bottom: 2px; }
+  .fia-opt { display: flex; gap: 6px; font-size: 10.5px; line-height: 1.3; padding: 3px 5px; border-radius: 3px; cursor: pointer; margin-bottom: 2px; }
   .fia-opt.chk { background: rgba(11, 30, 70, 0.09); color: #0b1e46; font-weight: 700; }
-  .evo-pill { background: var(--inp); border: 1px solid var(--brd); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 12px; }
-  .slider-row { margin-bottom: 9px; }
-.slider-row span { float: right; color: var(--gold); font-weight: 900; }
+  .evo-pill { background: var(--inp); border: 1px solid var(--brd); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 11.5px; }
+  .slider-row { margin-bottom: 8px; }
+  .slider-row span { float: right; color: var(--gold); font-weight: 900; }
   .tg-wrap { position: relative; margin: 6px 0; padding-left: 62px; }
   .tg-canvas { position: relative; width: 100%; border-left: 1px solid var(--brd); }
   .tg-hr-line { position: absolute; left: -32px; right: 0; border-top: 1px dashed var(--brd); pointer-events: none; }
@@ -57,8 +53,9 @@
   .tg-item { position: absolute; left: 6px; right: 0; box-sizing: border-box; overflow: hidden; }
   .tg-item.reg-block { background: repeating-linear-gradient(-45deg, var(--inp), var(--inp) 8px, #1f1f29 8px 16px); border: 1px solid var(--brd); border-left: 4px solid #777; border-radius: 8px; padding: 4px 10px; z-index: 2; }
   .tg-item.sys-road { left: 6px; z-index: 4; padding: 0 7px; font-size: 8.5px; line-height: 14px; height: 15px !important; background: var(--card); border: 1px dashed var(--brd); color: var(--sub); display: flex; align-items: center; border-radius: 5px; }
-  .tg-item.overlay-task { left: 18px; z-index: 5; background: var(--inp); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); border: 1px solid var(--brd); border-left: 4px solid var(--team); padding: 4px 8px; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
-  .tg-item.overlay-task.done { opacity: 0.5; border-left-color: var(--ok); }
+  .tg-item.overlay-task { left: 18px; z-index: 5; background: var(--inp); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); border: 1px solid var(--brd); border-left: 4px solid var(--team); padding: 4px 8px; border-radius: 8px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .tg-item.overlay-task:hover { border-color: var(--gold); z-index: 20; }
+  .tg-item.overlay-task.done { opacity: 0.72; border-left-color: var(--ok); }
   .tg-item.overlay-task.fail { border-left-color: var(--warn); background: #2b161b; }
   .f1-day-rail { position: absolute; left: 26px; top: 0; bottom: 0; width: 28px; background: #181922; border-radius: 6px; box-shadow: inset 0 0 8px rgba(0,0,0,0.75); }
   .f1-kerb-l { position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 3px 0 0 3px; background: repeating-linear-gradient(to bottom, #e10600 0 7px, #ffffff 7px 14px); }
@@ -69,126 +66,141 @@
 </style>
 </head>
 <body>
-
 <header>
   <div>
-    <h1>F1 <span>STRATEGY POLYGON</span> <span class="badge">AI LAB v0.3</span></h1>
-    <div style="font-size:11px;color:var(--sub);margin-top:2px;">7-дневный симулятор Менеджера: сон, анкета FIA, эволюция весов и телеметрия факта</div>
+    <h1>F1 <span>STRATEGY POLYGON</span> <span class="badge">7 STANDS • LIVE</span></h1>
+    <div id="standGoalBanner" style="font-size:11.5px;color:var(--gold);margin-top:3px;font-weight:700;"></div>
   </div>
-  <div style="display:flex;gap:8px;align-items:center;">
-    <button type="button" class="btn-mini" style="background:var(--inp);border:1px solid var(--brd);" id="seedDemoWeekBtn">🎲 Заполнить тестовую неделю</button>
-    <button type="button" class="btn-mini" style="background:#3b181c;color:#ff6b78;border:1px solid #6b242c;" id="resetPolyBtn">🗑️ Сбросить полигон</button>
-  </div>
+  <button type="button" class="btn-mini" style="background:#3b181c;color:#ff6b78;border:1px solid #6b242c;" id="resetStandBtn">↺ Сбросить текущий стенд</button>
 </header>
 
+<div class="stands-bar" id="standsBar"></div>
+
 <div class="poly-grid">
-  <!-- КОЛОНКА 1: ПУЛЬТ ЗАДАЧ И АНКЕТА FIA -->
   <div>
     <div class="box">
-      <div class="title"><span>1. Пульт задач (в 1 клик)</span><span id="queueCntBadge" style="color:var(--gold);">0 в очереди</span></div>
-      <div class="preset-grid" id="presetTasksGrid"></div>
-      <div id="queuePreviewList" style="margin-top:10px;max-height:170px;overflow-y:auto;"></div>
+      <div class="title"><span>1. Задачи стенда (фиксированы)</span><span id="ingCountLbl" style="color:var(--gold);"></span></div>
+      <div id="customAdderBox" style="display:none;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--brd);">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px;">
+          <select id="cLoadSel">
+            <option value="focus">🧠 Фокус</option>
+            <option value="routine">📋 Рутина</option>
+            <option value="phys">💪 Физика</option>
+            <option value="chores">🧹 Быт</option>
+            <option value="rest">🌿 Отдых</option>
+          </select>
+          <select id="cDurSel">
+            <option value="30">30 мин</option>
+            <option value="60" selected>60 мин</option>
+            <option value="90">90 мин</option>
+            <option value="150">150 мин</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px;">
+          <select id="cLocSel">
+            <option value="home">🏠 Дома</option>
+            <option value="city_uni">🏛️ Центр • Универ</option>
+            <option value="city_gym">🏋️ Центр • Зал</option>
+            <option value="road">🚗 В дороге</option>
+            <option value="any">📱 Везде</option>
+          </select>
+          <select id="cFlagSel">
+            <option value="none">Обычная</option>
+            <option value="split">🧩 Можно дробить</option>
+            <option value="hard">🔥 Тяжело начать</option>
+            <option value="split_hard">🧩🔥 Дробить + тяжело</option>
+          </select>
+        </div>
+        <button type="button" class="btn-mini" style="width:100%;" id="addCustomIngBtn">+ Добавить задачу в набор</button>
+      </div>
+      <div id="ingredientsHost"></div>
     </div>
 
     <div class="box">
       <div class="title"><span>2. Базовый режим дня</span></div>
       <div class="seg-row" id="baseRegRow">
-        <button type="button" class="seg-btn act" data-r="empty">Свободный день</button>
-        <button type="button" class="seg-btn" data-r="study">Учёба 09–14 + дорога</button>
-        <button type="button" class="seg-btn" data-r="work">Работа 10–18 + дорога</button>
+        <button type="button" class="seg-btn act" data-r="empty">Свободный</button>
+        <button type="button" class="seg-btn" data-r="study">Учёба 09–14 (Центр)</button>
+        <button type="button" class="seg-btn" data-r="work">Работа 10–18 (Центр)</button>
       </div>
-      <div style="font-size:11px;color:var(--sub);">Выбери скелет занятости для выбранного дня недели.</div>
     </div>
 
     <div class="box">
-      <div class="title"><span>3. Анкета пилота FIA (живая)</span><span style="font-size:9px;color:var(--gold);">МЕНЯЙ НА ХОДУ</span></div>
+      <div class="title"><span>3. Анкета пилота FIA</span><span style="font-size:9px;color:var(--ok);">АВТО-ПЕРЕСЧЁТ</span></div>
       <div class="fia-paper" id="polyFiaHost"></div>
     </div>
   </div>
 
-  <!-- КОЛОНКА 2: 7-ДНЕВНЫЙ ПОЛИГОН -->
   <div>
     <div class="box">
-      <div class="title"><span>Неделя полигона (ПН — ВС)</span><span id="curDayLabel" style="color:var(--team);">ПОНЕДЕЛЬНИК</span></div>
-      <div class="week-bar" id="weekBar"></div>
+      <div class="title"><span>Расписание дня (живой пересчёт)</span><span id="curDayLabel" style="color:var(--team);">ПОНЕДЕЛЬНИК</span></div>
+      <div class="week-bar" id="weekBar" style="display:none;"></div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;background:var(--inp);padding:10px;border-radius:12px;margin-bottom:12px;align-items:end;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;background:var(--inp);padding:9px;border-radius:12px;margin-bottom:10px;align-items:end;">
+        <div><label>🌙 Отбой</label><input type="time" id="polySleepInp" value="23:30"></div>
+        <div><label>☀️ Подъём (факт)</label><input type="time" id="polyWakeInp" value="07:30"></div>
         <div>
-          <label>🌙 Отбой (накануне)</label>
-          <input type="time" id="polySleepInp" value="23:30">
-        </div>
-        <div>
-          <label>☀️ Подъём (факт)</label>
-          <input type="time" id="polyWakeInp" value="07:30">
-        </div>
-        <div>
-          <div id="sleepSummaryPill" style="font-size:11px;font-weight:800;color:var(--ok);margin-bottom:4px;">Сон: 8ч 00м (норма)</div>
+          <div id="sleepSummaryPill" style="font-size:11px;font-weight:800;color:var(--ok);margin-bottom:3px;">Сон: 8ч 00м</div>
           <select id="polyMoodSel">
             <option value="high">⚡ Состояние: Бодрый</option>
             <option value="mid" selected>👌 Состояние: Норм</option>
             <option value="low">🪫 Состояние: Устал</option>
-            <option value="fog">🌫️ Состояние: Туман в голове</option>
+            <option value="fog">🌫️ Состояние: Туман</option>
           </select>
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:8px;margin-bottom:12px;">
-        <button type="button" class="btn" id="runStrategyBtn">🧠 Запустить Стратега на день</button>
-        <button type="button" class="btn-sec" id="runWeekStrategyBtn">📅 Разложить всю неделю</button>
-      </div>
-
       <div id="dayScheduleHost"></div>
 
-      <!-- СИМУЛЯТОР ПРОХОЖДЕНИЯ ДНЯ И ФИДБЭК -->
-      <div style="border-top:1px dashed var(--brd);padding-top:12px;margin-top:12px;">
-        <div class="title"><span>Симулятор выполнения дня (телеметрия факта)</span></div>
-        <div style="display:grid;grid-template-columns:repeat(3, 1fr);gap:6px;margin-bottom:10px;">
-          <button type="button" class="btn-sec" id="simFastBtn" style="font-size:11px;">⚡ Быстрее плана (−25%)</button>
-          <button type="button" class="btn-sec" id="simNormBtn" style="font-size:11px;">👌 Ровно по плану</button>
-          <button type="button" class="btn-sec" id="simSlowBtn" style="font-size:11px;">🐢 Затянул (+40%, тяжело)</button>
+      <div id="taskFactPanel" style="display:none;background:var(--inp);border:1.5px solid var(--gold);border-radius:12px;padding:10px;margin-top:10px;">
+        <div class="title" style="color:var(--gold);margin-bottom:6px;"><span id="tfTaskTitle">Отметка факта по задаче</span><button type="button" id="clsTfBtn" style="background:none;border:none;color:var(--sub);cursor:pointer;font-weight:900;">✕</button></div>
+        <label>1. Сколько времени заняло по факту?</label>
+        <div class="seg-row" id="tfTimeRow">
+          <button type="button" class="seg-btn" data-m="0.75">⚡ −25%</button>
+          <button type="button" class="seg-btn act" data-m="1.0">👌 По плану</button>
+          <button type="button" class="seg-btn" data-m="1.35">🐢 +35%</button>
+          <button type="button" class="seg-btn" data-m="1.65">🐌 +65%</button>
+          <button type="button" class="seg-btn" data-m="0">❌ Провал</button>
         </div>
+        <label>2. Как самочувствие после задачи?</label>
+        <div class="seg-row" id="tfFeelRow">
+          <button type="button" class="seg-btn act" data-f="fresh">🔥 Бодро / легко</button>
+          <button type="button" class="seg-btn" data-f="ok">👌 Норм</button>
+          <button type="button" class="seg-btn" data-f="drained">🥵 Выжат</button>
+          <button type="button" class="seg-btn" data-f="fog">🌫️ Голова не варит</button>
+        </div>
+        <button type="button" class="btn-mini" style="width:100%;margin-top:4px;" id="saveTaskFactBtn">Записать телеметрию задачи ✓</button>
+      </div>
 
-        <div style="background:var(--inp);border:1px solid var(--brd);border-radius:12px;padding:10px;">
-          <div class="title" style="margin-bottom:6px;"><span>Оценка работы Стратега за этот день</span></div>
-          <div class="seg-row" id="fbRatingRow">
-            <button type="button" class="seg-btn act" data-v="5">🔥 Супер</button>
-            <button type="button" class="seg-btn" data-v="3">👌 Нормально</button>
-            <button type="button" class="seg-btn" data-v="1">👎 Неудобно</button>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <input type="text" id="fbCommentInp" placeholder="Комментарий (например: слишком плотно утром, мало отдыха)...">
-            <button type="button" class="btn-mini" id="sendDayFeedbackBtn">Обучить 🧠</button>
-          </div>
+      <div style="background:var(--inp);border:1px solid var(--brd);border-radius:12px;padding:10px;margin-top:10px;">
+        <div class="title" style="margin-bottom:6px;"><span>Оценка работы Стратега за день</span></div>
+        <div class="seg-row" id="fbRatingRow">
+          <button type="button" class="seg-btn act" data-v="5">🔥 Супер</button>
+          <button type="button" class="seg-btn" data-v="3">👌 Норм</button>
+          <button type="button" class="seg-btn" data-v="1">👎 Неудобно</button>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <input type="text" id="fbCommentInp" placeholder="Комментарий (напр.: слишком плотно утром, мало отдыха после дороги)...">
+          <button type="button" class="btn-mini" id="sendDayFeedbackBtn">Обучить 🧠</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- КОЛОНКА 3: ОКНО МЫСЛЕЙ И ЭВОЛЮЦИЯ МЕНЕДЖЕРА -->
   <div>
     <div class="box" style="border-top:3px solid var(--gold);">
-      <div class="title"><span>🧠 Окно мыслей Менеджера</span><span id="thoughtDayBadge" style="color:var(--gold);">ПН</span></div>
-      <div id="thoughtsStreamHost" style="max-height:360px;overflow-y:auto;"></div>
+      <div class="title"><span style="color:var(--gold);">🧠 Мысли Менеджера (в реальном времени)</span></div>
+      <div id="thoughtsStreamHost" style="max-height:370px;overflow-y:auto;"></div>
     </div>
 
     <div class="box" style="border-top:3px solid #a855f7;">
-      <div class="title"><span>🧬 Эволюция и память программы</span><span id="evoLevelBadge" style="color:#a855f7;">0 дней опыта</span></div>
+      <div class="title"><span style="color:#c084fc;">🧬 Память и эволюция</span><span id="evoLevelBadge" style="color:#c084fc;">0 замеров</span></div>
       <div id="evoMemoryHost"></div>
-
-      <div style="border-top:1px dashed var(--brd);padding-top:10px;margin-top:10px;">
-        <div class="title" style="margin-bottom:8px;"><span>Тонкая настройка весов (ползунки)</span></div>
-        <div class="slider-row">
-          <label>Защита от недосыпа и перегруза <span id="wFatigueVal">1.0</span></label>
-          <input type="range" id="wFatigueInp" min="0.2" max="2.0" step="0.1" value="1.0">
-        </div>
-        <div class="slider-row">
-          <label>Буферы отдыха между делами <span id="wBufferVal">1.0</span></label>
-          <input type="range" id="wBufferInp" min="0.2" max="2.0" step="0.1" value="1.0">
-        </div>
-        <div class="slider-row">
-          <label>Бонус за совпадение локации <span id="wLocVal">1.0</span></label>
-          <input type="range" id="wLocInp" min="0.2" max="2.0" step="0.1" value="1.0">
-        </div>
+      <div style="border-top:1px dashed var(--brd);padding-top:9px;margin-top:9px;">
+        <div class="title" style="margin-bottom:6px;"><span>Ползунки характера (живые)</span></div>
+        <div class="slider-row"><label>Защита от усталости и недосыпа <span id="wFatigueVal">1.0</span></label><input type="range" id="wFatigueInp" min="0.2" max="2.0" step="0.1" value="1.0"></div>
+        <div class="slider-row"><label>Паузы отдыха между делами <span id="wBufferVal">1.0</span></label><input type="range" id="wBufferInp" min="0.2" max="2.0" step="0.1" value="1.0"></div>
+        <div class="slider-row" style="margin-bottom:0;"><label>Притяжение одинаковых локаций <span id="wLocVal">1.0</span></label><input type="range" id="wLocInp" min="0.2" max="2.0" step="0.1" value="1.0"></div>
       </div>
     </div>
   </div>
@@ -205,15 +217,103 @@ const DAYS_META = [
   { short: 'ВС', full: 'ВОСКРЕСЕНЬЕ' }
 ];
 
-const TASK_PRESETS = [
-  { code: '🧠 Фокус 1ч', sub: 'Дробится • Дома', load: 'focus', dur: 60, split: true, hard: false, loc: 'home', kind: 'once' },
-  { code: '🔥 Фокус 2ч', sub: 'Тяжело начать • Дома', load: 'focus', dur: 120, split: true, hard: true, loc: 'home', kind: 'once' },
-  { code: '⏳ Дедлайн 2.5ч', sub: 'Через 2 дня • Дробится', load: 'focus', dur: 150, split: true, hard: false, loc: 'home', kind: 'deadline', dlOffset: 2 },
-  { code: '📋 Рутина 40м', sub: 'Почта/отчёт • Везде', load: 'routine', dur: 40, split: false, hard: false, loc: 'any', kind: 'once' },
-  { code: '🧹 Быт 45м', sub: 'Уборка/готов. • Дома', load: 'chores', dur: 45, split: false, hard: false, loc: 'home', kind: 'once' },
-  { code: '💪 Зал 1.5ч', sub: 'В городе • Не дробить', load: 'phys', dur: 90, split: false, hard: false, loc: 'city', kind: 'once' },
-  { code: '🏛️ Дело в городе 1ч', sub: 'В городе • Не дробить', load: 'routine', dur: 60, split: false, hard: false, loc: 'city', kind: 'once' },
-  { code: '🌿 Отдых 30м', sub: 'Перезагрузка • Везде', load: 'rest', dur: 30, split: false, hard: false, loc: 'any', kind: 'once' }
+const STANDS_DEF = [
+  {
+    id: 'bio',
+    title: '🌅 1. Биоритмы и сон',
+    goal: 'Меняй пункт 1 в Анкете FIA (Жаворонок / Раскачка / Сова) или время отбоя — смотри, как тяжёлый Фокус сам переезжает по сетке.',
+    isWeek: false,
+    baseReg: 'empty',
+    sleep: '23:30',
+    wake: '07:30',
+    tasks: [
+      { id: 'b1', title: '🧠 Сложный проект (2ч)', load: 'focus', dur: 120, loc: 'home', split: false, hard: true },
+      { id: 'b2', title: '🧹 Утренний быт (40м)', load: 'chores', dur: 40, loc: 'home', split: false, hard: false },
+      { id: 'b3', title: '📋 Разбор почты (45м)', load: 'routine', dur: 45, loc: 'any', split: false, hard: false },
+      { id: 'b4', title: '🌿 Вечерний отдых (40м)', load: 'rest', dur: 40, loc: 'home', split: false, hard: false }
+    ]
+  },
+  {
+    id: 'split',
+    title: '🧩 2. Дробление и фокус',
+    goal: 'Переключай пункт 2 Анкеты («Короткие отрезки» ↔ «Длительные периоды») и смотри, как 3-часовая задача режется на подходы с паузами.',
+    isWeek: false,
+    baseReg: 'empty',
+    sleep: '23:30',
+    wake: '08:00',
+    tasks: [
+      { id: 's1', title: '🧠 Курсовая / код (3ч)', load: 'focus', dur: 180, loc: 'home', split: true, hard: true },
+      { id: 's2', title: '📋 Мелкие правки (30м)', load: 'routine', dur: 30, loc: 'any', split: false, hard: false },
+      { id: 's3', title: '🧹 Порядок на столе (30м)', load: 'chores', dur: 30, loc: 'home', split: false, hard: false }
+    ]
+  },
+  {
+    id: 'mix',
+    title: '🔀 3. Чередование задач',
+    goal: 'Меняй пункт 3 Анкеты («Чередовать нагрузки» ↔ «Однотипные одним блоком») и наблюдай за порядком блоков.',
+    isWeek: false,
+    baseReg: 'empty',
+    sleep: '23:30',
+    wake: '08:00',
+    tasks: [
+      { id: 'm1', title: '🧠 Аналитика #1 (50м)', load: 'focus', dur: 50, loc: 'home', split: false, hard: false },
+      { id: 'm2', title: '🧠 Аналитика #2 (50м)', load: 'focus', dur: 50, loc: 'home', split: false, hard: false },
+      { id: 'm3', title: '🧹 Готовка обеда (45м)', load: 'chores', dur: 45, loc: 'home', split: false, hard: false },
+      { id: 'm4', title: '📋 Заполнение таблиц (45м)', load: 'routine', dur: 45, loc: 'home', split: false, hard: false }
+    ]
+  },
+  {
+    id: 'geo',
+    title: '📍 4. География и локации',
+    goal: 'Включена Учёба в Центре (09–14). Смотри, как Стратег приклеит дело в Центре к учёбе и вставит отдых после дороги.',
+    isWeek: false,
+    baseReg: 'study',
+    sleep: '23:30',
+    wake: '07:30',
+    tasks: [
+      { id: 'g1', title: '🏋️ Тренировка (Центр • Зал)', load: 'phys', dur: 75, loc: 'city_gym', split: false, hard: false },
+      { id: 'g2', title: '📋 Конспект (Везде)', load: 'routine', dur: 35, loc: 'any', split: false, hard: false },
+      { id: 'g3', title: '🧠 Домашка (Дома)', load: 'focus', dur: 60, loc: 'home', split: false, hard: false }
+    ]
+  },
+  {
+    id: 'late',
+    title: '⏳ 5. Дедлайны и просып',
+    goal: 'Сдвинь фактический подъём с 07:30 на 10:30 или поменяй пункт 4 Анкеты («С запасом» ↔ «К дедлайну»).',
+    isWeek: false,
+    baseReg: 'empty',
+    sleep: '01:30',
+    wake: '07:30',
+    tasks: [
+      { id: 'l1', title: '⏳ Срочный отчёт (2.5ч)', load: 'focus', dur: 150, loc: 'home', split: true, hard: true },
+      { id: 'l2', title: '💪 Разминка (40м)', load: 'phys', dur: 40, loc: 'home', split: false, hard: false },
+      { id: 'l3', title: '🧹 Бытовые дела (45м)', load: 'chores', dur: 45, loc: 'home', split: false, hard: false }
+    ]
+  },
+  {
+    id: 'evo',
+    title: '🧬 6. Эволюция недели (ПН–ВС)',
+    goal: 'Кликай на задачи на сетке, отмечай реальное время и самочувствие после них + пиши отзывы, чтобы видеть эволюцию по дням.',
+    isWeek: true,
+    baseReg: 'study',
+    sleep: '23:30',
+    wake: '07:30',
+    tasks: [
+      { id: 'e1', title: '🧠 Главная задача (90м)', load: 'focus', dur: 90, loc: 'home', split: true, hard: true },
+      { id: 'e2', title: '📋 Текучка (40м)', load: 'routine', dur: 40, loc: 'any', split: false, hard: false },
+      { id: 'e3', title: '💪 Спорт / прогулка (60м)', load: 'phys', dur: 60, loc: 'city_gym', split: false, hard: false }
+    ]
+  },
+  {
+    id: 'custom',
+    title: '🛠️ 7. Свой конструктор',
+    goal: 'Собери свой набор задач слева — они зафиксируются и будут мгновенно реагировать на любые настройки.',
+    isWeek: true,
+    baseReg: 'empty',
+    sleep: '23:30',
+    wake: '07:30',
+    tasks: []
+  }
 ];
 
 const FIA_QUESTIONS = [
@@ -226,7 +326,7 @@ const FIA_QUESTIONS = [
   { id: 'focus', q: '2. Удержание внимания:', opts: [
     { v: 'sprint', t: 'Короткими отрезками по 30–40 мин' },
     { v: 'deep', t: 'Длительными периодами по 60–90 мин' },
-    { v: 'adaptive_load', t: 'Зависит от задачи (сложное дробить, интересное подряд)' },
+    { v: 'adaptive_load', t: 'Зависит от задачи (сложное дробить, лёгкое подряд)' },
     { v: 'unknown', t: 'Пока не знаю (определить по факту)' }
   ]},
   { id: 'switch', q: '3. Переключение задач:', opts: [
@@ -248,14 +348,16 @@ const FIA_QUESTIONS = [
   ]}
 ];
 
-const polyState = {
+const labState = {
+  standIdx: 0,
   activeDay: 0,
-  taskSeq: 1,
-  queue: [],
+  customSeq: 1,
+  selectedBlock: null,
   fia: { start: 'unknown', focus: 'unknown', switch: 'unknown', buffer: 'unknown', road_tax: 'unknown' },
   days: [],
+  factLogs: {},
   evo: {
-    simulatedDays: 0,
+    samples: 0,
     durFactor: { focus: 1.0, routine: 1.0, phys: 1.0, chores: 1.0, rest: 1.0 },
     inferredFia: {},
     morningScore: 0,
@@ -265,24 +367,24 @@ const polyState = {
   }
 };
 
-function initPolyDays() {
-  polyState.days = [];
+function resetLabForStand(idx) {
+  labState.standIdx = idx;
+  labState.activeDay = 0;
+  labState.selectedBlock = null;
+  const st = STANDS_DEF.at(idx);
+  labState.days = [];
   for (let i = 0; i < 7; i++) {
-    polyState.days.push({
+    labState.days.push({
       idx: i,
-      sleep: '23:30',
-      wake: '07:30',
+      sleep: st.sleep,
+      wake: st.wake,
       mood: 'mid',
-      baseReg: i < 5 ? 'study' : 'empty',
-      planned: [],
-      thoughts: [],
-      simResult: null,
-      fbRating: '5',
-      fbComment: ''
+      baseReg: (st.isWeek && i >= 5) ? 'empty' : st.baseReg,
+      fbRating: '5'
     });
   }
 }
-initPolyDays();
+resetLabForStand(0);
 
 function pad(n) { return n < 10 ? '0' + n : '' + n; }
 function t2m(s) {
@@ -299,59 +401,57 @@ function sleepMins(sl, wk) {
   const w = t2m(wk);
   return w >= s ? (w - s) : (1440 - s + w);
 }
-function getDeficitStreak(dayIdx) {
-  let streak = 0;
-  for (let i = dayIdx; i >= 0; i--) {
-    const d = polyState.days.at(i);
-    if (d && sleepMins(d.sleep, d.wake) < 420) streak++;
-    else break;
-  }
-  return streak;
-}
-  function getEffectiveFia(key) {
-  const raw = Reflect.get(polyState.fia, key);
+function getEffectiveFia(key) {
+  const raw = Reflect.get(labState.fia, key);
   if (raw && raw !== 'unknown') return raw;
-  return Reflect.get(polyState.evo.inferredFia, key) || 'unknown';
+  return Reflect.get(labState.evo.inferredFia, key) || 'unknown';
 }
 
-function getBaseBlocksForDay(dayObj) {
+function getBaseBlocks(dayObj) {
   if (dayObj.baseReg === 'study') {
     return [
       { start: 510, end: 540, title: '🚗 Дорога на учёбу', loc: 'city', isReg: true },
-      { start: 540, end: 840, title: '📚 Учёба (пары)', loc: 'city', isReg: true },
+      { start: 540, end: 840, title: '📚 Учёба (Центр)', loc: 'city', isReg: true },
       { start: 840, end: 870, title: '🚗 Дорога домой', loc: 'home', isReg: true, afterRoad: true }
     ];
   }
   if (dayObj.baseReg === 'work') {
     return [
       { start: 560, end: 600, title: '🚗 Дорога на работу', loc: 'city', isReg: true },
-      { start: 600, end: 1080, title: '💼 Работа', loc: 'city', isReg: true },
+      { start: 600, end: 1080, title: '💼 Работа (Центр)', loc: 'city', isReg: true },
       { start: 1080, end: 1120, title: '🚗 Дорога домой', loc: 'home', isReg: true, afterRoad: true }
     ];
   }
   return [];
 }
 
-function runStrategyForDay(dayIdx) {
-  const day = polyState.days.at(dayIdx);
+function computeLivePlan(dayIdx) {
+  const stand = STANDS_DEF.at(labState.standIdx);
+  const day = labState.days.at(dayIdx);
   const thoughts = [];
   const wStart = t2m(day.wake);
   let sEnd = t2m(day.sleep);
   if (sEnd <= wStart) sEnd += 1440;
 
+  let streak = 0;
+  for (let i = dayIdx; i >= 0; i--) {
+    const d = labState.days.at(i);
+    if (d && sleepMins(d.sleep, d.wake) < 420) streak++;
+    else break;
+  }
+
   const slDur = sleepMins(day.sleep, day.wake);
-  const streak = getDeficitStreak(dayIdx);
-  const fatigueW = polyState.evo.weights.fatigue;
-  const bufferW = polyState.evo.weights.buffer;
-  const locW = polyState.evo.weights.loc;
+  const fatW = labState.evo.weights.fatigue;
+  const bufW = labState.evo.weights.buffer;
+  const locW = labState.evo.weights.loc;
 
   let focusCap = 240;
   if (slDur < 420 || streak >= 2 || day.mood === 'low' || day.mood === 'fog') {
-    const pen = Math.round((streak >= 3 ? 0.5 : 0.3) * fatigueW * 100);
+    const pen = Math.round((streak >= 3 ? 0.5 : 0.3) * fatW * 100);
     focusCap = Math.max(60, Math.round(240 * (1 - pen / 100)));
-    thoughts.push({ lvl: 'warn', txt: '⚠️ Сон ' + Math.floor(slDur / 60) + 'ч ' + pad(slDur % 60) + 'м (серия недосыпа: ' + streak + ' дн.) и состояние «' + day.mood + '». Снижаю лимит тяжёлого Фокуса до ' + focusCap + ' мин.' });
+    thoughts.push({ lvl: 'warn', txt: '⚠️ Сон ' + Math.floor(slDur / 60) + 'ч ' + pad(slDur % 60) + 'м (серия недосыпа: ' + streak + ' дн.) и состояние «' + day.mood + '». Снижаю лимит Фокуса до ' + focusCap + ' мин.' });
   } else {
-    thoughts.push({ lvl: 'ok', txt: '✅ Восстановление в норме (' + Math.floor(slDur / 60) + 'ч ' + pad(slDur % 60) + 'м). Полный допуск к сложным задачам (' + focusCap + ' мин).' });
+    thoughts.push({ lvl: 'ok', txt: '✅ Восстановление в норме (' + Math.floor(slDur / 60) + 'ч ' + pad(slDur % 60) + 'м). Полный допуск к нагрузке (' + focusCap + ' мин).' });
   }
 
   const effStart = getEffectiveFia('start');
@@ -360,19 +460,19 @@ function runStrategyForDay(dayIdx) {
   const effBuffer = getEffectiveFia('buffer');
   const effRoad = getEffectiveFia('road_tax');
 
-  const roadRestMin = effRoad === 'unknown' ? 15 : parseInt(effRoad, 10);
-  const basePause = Math.round((effBuffer === 'safe' ? 20 : (effBuffer === 'tight' ? 5 : 10)) * bufferW);
+  const roadRest = effRoad === 'unknown' ? 15 : parseInt(effRoad, 10);
+  const pauseMin = Math.round((effBuffer === 'safe' ? 20 : (effBuffer === 'tight' ? 5 : 10)) * bufW);
 
-  const busy = getBaseBlocksForDay(day).map(function(b) {
-    return Object.assign({}, b, { end: b.afterRoad ? b.end + roadRestMin : b.end });
+  const busy = getBaseBlocks(day).map(function(b) {
+    return Object.assign({}, b, { end: b.afterRoad ? b.end + roadRest : b.end });
   });
-  if (busy.some(function(b) { return b.afterRoad; }) && roadRestMin > 0) {
-    thoughts.push({ lvl: 'info', txt: '🛣️ После дороги заложил ' + roadRestMin + ' мин на переключение и отдых (по Анкете FIA).' });
+  if (busy.some(function(b) { return b.afterRoad; }) && roadRest > 0) {
+    thoughts.push({ lvl: 'info', txt: '🛣️ После дороги заложил ' + roadRest + ' мин на переключение и отдых.' });
   }
 
   const slots = [];
   let cursor = wStart + (effStart === 'warm' ? 45 : 15);
-  if (effStart === 'warm') thoughts.push({ lvl: 'info', txt: '🌅 В анкете «Постепенное включение»: первые 45 мин после подъёма оставляю на раскачку.' });
+  if (effStart === 'warm') thoughts.push({ lvl: 'info', txt: '🌅 В анкете «Постепенное включение»: оставляю 45 мин после подъёма на раскачку.' });
 
   busy.sort(function(a, b) { return a.start - b.start; });
   busy.forEach(function(b) {
@@ -381,384 +481,379 @@ function runStrategyForDay(dayIdx) {
   });
   if (sEnd - cursor >= 25) slots.push({ start: cursor, end: sEnd, ctxLoc: 'home' });
 
-  const candidates = polyState.queue.filter(function(t) { return !t.assignedDay && t.assignedDay !== 0; });
-  candidates.sort(function(a, b) {
-    const aUrg = a.kind === 'deadline' ? (10 - (a.dlDay - dayIdx)) : 0;
-    const bUrg = b.kind === 'deadline' ? (10 - (b.dlDay - dayIdx)) : 0;
-    return bUrg - aUrg;
+  const workList = [];
+  stand.tasks.forEach(function(t) {
+    const f = Reflect.get(labState.evo.durFactor, t.load) || 1.0;
+    const realDur = Math.round(t.dur * f);
+    if (t.split && realDur > 60 && (effFocus === 'sprint' || effFocus === 'adaptive_load' || streak >= 2)) {
+      const partDur = 45;
+      const parts = Math.min(3, Math.ceil(realDur / partDur));
+      thoughts.push({ lvl: 'info', txt: '🧩 Режу «' + t.title + '» на ' + parts + ' подхода по ' + partDur + ' мин.' });
+      for (let p = 1; p <= parts; p++) {
+        workList.push(Object.assign({}, t, { uid: t.id + '_p' + p, title: t.title + ' [' + p + '/' + parts + ']', dur: partDur }));
+      }
+    } else {
+      workList.push(Object.assign({}, t, { uid: t.id + '_p1', dur: realDur }));
+    }
   });
+
+  if (effSwitch === 'mono') {
+    workList.sort(function(a, b) { return a.load.localeCompare(b.load); });
+    thoughts.push({ lvl: 'info', txt: '🧱 Режим «Однотипные блоком»: сгруппировал похожие задачи подряд.' });
+  } else if (effSwitch === 'mix') {
+    thoughts.push({ lvl: 'info', txt: '🔀 Режим «Чередование»: стараюсь не ставить две одинаковые нагрузки подряд.' });
+  }
 
   const placed = [];
   let usedFocus = 0;
 
-  candidates.forEach(function(task) {
-    const factor = Reflect.get(polyState.evo.durFactor, task.load) || 1.0;
-    const realDur = Math.round(task.dur * factor);
-    if (factor > 1.05) {
-      thoughts.push({ lvl: 'info', txt: '⏱️ По прошлой статистике «' + task.code + '» занимает ×' + factor.toFixed(2) + ' времени → закладываю ' + realDur + ' мин вместо ' + task.dur + ' мин.' });
-    }
-
-    if (task.load === 'focus' && usedFocus + Math.min(realDur, 45) > focusCap) {
-      thoughts.push({ lvl: 'warn', txt: '🛑 Отложил «' + task.title + '» на следующий день: дневной лимит Фокуса исчерпан, чтобы избежать перегрева.' });
+  workList.forEach(function(task) {
+    if (task.load === 'focus' && usedFocus + 30 > focusCap) {
+      thoughts.push({ lvl: 'warn', txt: '🛑 Отложил «' + task.title + '» на следующий день: дневной лимит Фокуса исчерпан.' });
       return;
     }
 
-    let chunkDur = realDur;
-    let isChunked = false;
-    if (task.split && realDur > 60 && (effFocus === 'sprint' || effFocus === 'adaptive_load' || streak >= 2)) {
-      chunkDur = 45;
-      isChunked = true;
-      thoughts.push({ lvl: 'info', txt: '🧩 Дроблю «' + task.title + '» на подход по 45 мин (учёт стиля внимания из Анкеты / усталости).' });
-    }
-
-    let bestSlot = null;
+    let bestSl = null;
     let bestScore = -999;
 
     slots.forEach(function(sl) {
-      if (sl.end - sl.start < chunkDur) return;
-      let score = 50;
-      const isEvening = sl.start >= 960;
+      if (sl.end - sl.start < task.dur) return;
+      let sc = 50;
+      const isEve = sl.start >= 960;
       if (task.load === 'focus') {
-        if (effStart === 'fast' && !isEvening) score += 25;
-        if (effStart === 'owl' && isEvening) score += 35;
-        if (effStart === 'owl' && !isEvening) score -= 20;
-        if (task.hard && isEvening && effStart !== 'owl') score -= 30;
+        if (effStart === 'fast' && !isEve) sc += 25;
+        if (effStart === 'owl' && isEve) sc += 35;
+        if (effStart === 'owl' && !isEve) sc -= 25;
+        if (task.hard && isEve && effStart !== 'owl') sc -= 30;
       }
-      if (task.loc !== 'any') {
-        if (sl.ctxLoc === task.loc) score += Math.round(30 * locW);
-        else score -= Math.round(25 * locW);
+      if (effBuffer === 'rush' && isEve) sc += 15;
+      const tZone = (task.loc || '').startsWith('city') ? 'city' : task.loc;
+      if (tZone !== 'any') {
+        if (sl.ctxLoc === tZone) sc += Math.round(35 * locW);
+        else sc -= Math.round(25 * locW);
       }
-      const prevPlaced = placed.at(-1);
-      if (prevPlaced) {
-        if (effSwitch === 'mix' && prevPlaced.load === task.load) score -= 20;
-        if (effSwitch === 'mono' && prevPlaced.load === task.load) score += 20;
+      const prev = placed.at(-1);
+      if (prev) {
+        if (effSwitch === 'mix' && prev.load === task.load) sc -= 25;
+        if (effSwitch === 'mono' && prev.load === task.load) sc += 20;
       }
-      if (score > bestScore) { bestScore = score; bestSlot = sl; }
+      if (sc > bestScore) { bestScore = sc; bestSl = sl; }
     });
 
-    if (!bestSlot) {
-      thoughts.push({ lvl: 'warn', txt: '📦 «' + task.title + '» (' + chunkDur + ' мин) не влезло в подходящие окна — остаётся в очереди.' });
+    if (!bestSl) {
+      thoughts.push({ lvl: 'warn', txt: '📦 «' + task.title + '» (' + task.dur + 'м) не влезло в свободные окна дня.' });
       return;
     }
 
-    const st = bestSlot.start;
-    const en = st + chunkDur;
-    bestSlot.start = en + basePause;
+    const st = bestSl.start;
+    const en = st + task.dur;
+    bestSl.start = en + pauseMin;
+    if (task.load === 'focus') usedFocus += task.dur;
 
-    if (task.load === 'focus') usedFocus += chunkDur;
-    if (isChunked && realDur - chunkDur >= 25) {
-      task.dur = Math.max(25, Math.round((realDur - chunkDur) / factor));
-      thoughts.push({ lvl: 'ok', txt: '📌 Поставил 1-й подход «' + task.title + '» на ' + m2t(st) + '–' + m2t(en) + ' (остаток ' + task.dur + ' мин пойдёт дальше).' });
-    } else {
-      task.assignedDay = dayIdx;
-      thoughts.push({ lvl: 'ok', txt: '📌 Поставил «' + task.title + '» на ' + m2t(st) + '–' + m2t(en) + ' (оценка слота: ' + bestScore + ' б.).' });
-    }
-
-    placed.push({
-      id: task.id + '_' + st,
-      taskId: task.id,
-      start: st,
-      end: en,
-      title: task.title + (isChunked ? ' (подход)' : ''),
-      load: task.load,
-      isReg: false,
-      status: 'plan'
-    });
+    thoughts.push({ lvl: 'ok', txt: '📌 ' + m2t(st) + '–' + m2t(en) + ' → «' + task.title + '» (оценка окна: ' + bestScore + ' б.).' });
+    placed.push({ uid: task.uid, start: st, end: en, title: task.title, load: task.load, isReg: false });
   });
 
-  const fullTimeline = getBaseBlocksForDay(day).concat(placed).sort(function(a, b) { return a.start - b.start; });
-  day.planned = fullTimeline;
-  day.thoughts = thoughts;
-  renderAllPolygon();
+  return {
+    blocks: getBaseBlocks(day).concat(placed).sort(function(a, b) { return a.start - b.start; }),
+    thoughts: thoughts
+  };
 }
+let pickedTimeMult = '1.0';
+let pickedFeel = 'fresh';
 
-function simulateDayExecution(mode) {
-  const day = polyState.days.at(polyState.activeDay);
-  const tasks = day.planned.filter(function(b) { return !b.isReg; });
-  if (tasks.length === 0) {
-    alert('Сначала нажми «Запустить Стратега на день», чтобы расставить задачи!');
-    return;
-  }
+function saveSelectedTaskFact() {
+  const blk = labState.selectedBlock;
+  if (!blk) return;
+  const key = labState.standIdx + '_' + labState.activeDay + '_' + blk.uid;
+  const mult = parseFloat(pickedTimeMult);
+  const isFail = mult === 0;
 
-  polyState.evo.simulatedDays++;
-  const mult = mode === 'fast' ? 0.75 : (mode === 'slow' ? 1.4 : 1.0);
+  Reflect.set(labState.factLogs, key, { mult: mult, feel: pickedFeel, fail: isFail });
+  labState.evo.samples++;
 
-  tasks.forEach(function(t) {
-    t.status = (mode === 'slow' && t.start >= 1020) ? 'fail' : 'done';
-    const curF = Reflect.get(polyState.evo.durFactor, t.load) || 1.0;
+  if (!isFail) {
+    const curF = Reflect.get(labState.evo.durFactor, blk.load) || 1.0;
     const nextF = Math.max(0.7, Math.min(1.8, curF * 0.7 + mult * 0.3));
-    Reflect.set(polyState.evo.durFactor, t.load, nextF);
+    Reflect.set(labState.evo.durFactor, blk.load, nextF);
+  }
 
-    if (t.load === 'focus') {
-      const isEve = t.start >= 960;
-      if (t.status === 'done' && mode === 'fast') {
-        if (isEve) polyState.evo.eveningScore += 2;
-        else polyState.evo.morningScore += 2;
-      } else if (t.status === 'fail' || mode === 'slow') {
-        if (isEve) polyState.evo.eveningScore -= 1;
-        else polyState.evo.morningScore -= 2;
-      }
-    }
-  });
-
-  if (polyState.evo.simulatedDays >= 2) {
-    if (polyState.evo.eveningScore - polyState.evo.morningScore >= 3) {
-      Reflect.set(polyState.evo.inferredFia, 'start', 'owl');
-    } else if (polyState.evo.morningScore - polyState.evo.eveningScore >= 3) {
-      Reflect.set(polyState.evo.inferredFia, 'start', 'fast');
-    } else if (polyState.evo.morningScore < 0) {
-      Reflect.set(polyState.evo.inferredFia, 'start', 'warm');
+  if (blk.load === 'focus') {
+    const isEve = blk.start >= 960;
+    const good = !isFail && mult <= 1.05 && (pickedFeel === 'fresh' || pickedFeel === 'ok');
+    if (good) {
+      if (isEve) labState.evo.eveningScore += 2;
+      else labState.evo.morningScore += 2;
+    } else {
+      if (isEve) labState.evo.eveningScore -= 1;
+      else labState.evo.morningScore -= 2;
     }
   }
 
-  const msg = mode === 'fast'
-    ? '⚡ Пилот прошёл день быстрее плана (−25%). Снижаю расчётный запас времени и фиксирую пик продуктивности.'
-    : (mode === 'slow'
-      ? '🐢 День затянулся (+40%). Увеличиваю коэффициент длительности для этих нагрузок и калибрую хронотип.'
-      : '👌 День пройден строго по расписанию. Текущие коэффициенты подтверждены.');
-  day.thoughts.unshift({ lvl: mode === 'slow' ? 'warn' : 'ok', txt: msg });
-  renderAllPolygon();
+  if (pickedFeel === 'drained' || pickedFeel === 'fog') {
+    labState.evo.weights.buffer = Math.min(2.0, +(labState.evo.weights.buffer + 0.1).toFixed(2));
+  }
+
+  if (labState.evo.samples >= 2) {
+    if (labState.evo.eveningScore - labState.evo.morningScore >= 2) Reflect.set(labState.evo.inferredFia, 'start', 'owl');
+    else if (labState.evo.morningScore - labState.evo.eveningScore >= 2) Reflect.set(labState.evo.inferredFia, 'start', 'fast');
+    else if (labState.evo.morningScore < 0) Reflect.set(labState.evo.inferredFia, 'start', 'warm');
+  }
+
+  labState.selectedBlock = null;
+  document.getElementById('taskFactPanel').style.display = 'none';
+  renderAllLab();
 }
 
-function applyFeedbackLearning() {
-  const day = polyState.days.at(polyState.activeDay);
+function applyDayFeedback() {
+  const day = labState.days.at(labState.activeDay);
   const rating = day.fbRating || '5';
   const comment = (document.getElementById('fbCommentInp').value || '').trim();
   if (rating !== '5' && !comment) {
-    alert('Если оценка ниже «Супер», напиши пару слов комментария — так Менеджер поймёт, что исправить!');
+    alert('Если оценка ниже «Супер», напиши комментарий — так Менеджер поймёт, что исправить!');
     return;
   }
-
-  day.fbComment = comment;
   const lowTxt = comment.toLowerCase();
-  const changes = [];
+  const changes = new Array();
 
   if (lowTxt.includes('утро') || lowTxt.includes('рано') || lowTxt.includes('раскач')) {
-    Reflect.set(polyState.evo.inferredFia, 'start', 'warm');
-    changes.push('утренний разгон → «Постепенно (45–90 мин)»');
+    Reflect.set(labState.evo.inferredFia, 'start', 'warm');
+    changes.push('утро → раскачка 45 мин');
   }
   if (lowTxt.includes('вечер') || lowTxt.includes('сова')) {
-    Reflect.set(polyState.evo.inferredFia, 'start', 'owl');
-    changes.push('пик продуктивности → «Вечер (Сова)»');
+    Reflect.set(labState.evo.inferredFia, 'start', 'owl');
+    changes.push('пик → вечер (Сова)');
   }
   if (lowTxt.includes('плотн') || lowTxt.includes('отдых') || lowTxt.includes('пауз') || lowTxt.includes('устал') || rating === '1') {
-    polyState.evo.weights.buffer = Math.min(2.0, +(polyState.evo.weights.buffer + 0.25).toFixed(2));
-    polyState.evo.weights.fatigue = Math.min(2.0, +(polyState.evo.weights.fatigue + 0.2).toFixed(2));
-    changes.push('вес пауз отдыха → ' + polyState.evo.weights.buffer + ', защита от усталости → ' + polyState.evo.weights.fatigue);
+    labState.evo.weights.buffer = Math.min(2.0, +(labState.evo.weights.buffer + 0.25).toFixed(2));
+    labState.evo.weights.fatigue = Math.min(2.0, +(labState.evo.weights.fatigue + 0.2).toFixed(2));
+    changes.push('паузы → ' + labState.evo.weights.buffer + ', защита от усталости → ' + labState.evo.weights.fatigue);
   }
   if (lowTxt.includes('дорог')) {
-    Reflect.set(polyState.evo.inferredFia, 'road_tax', '30');
+    Reflect.set(labState.evo.inferredFia, 'road_tax', '30');
     changes.push('отдых после дороги → 30 мин');
   }
 
-  const summary = changes.length > 0 ? changes.join('; ') : 'подтверждены текущие веса стратегии';
-  polyState.evo.feedbackLog.unshift({ day: DAYS_META.at(day.idx).short, rating: rating, comment: comment || 'Отличный план!', effect: summary });
-  day.thoughts.unshift({ lvl: 'ok', txt: '🧬 Отзыв учтён! Коррекция модели: ' + summary + '.' });
+  const eff = changes.length > 0 ? changes.join('; ') : 'подтверждены текущие настройки';
+  labState.evo.feedbackLog.unshift({ day: DAYS_META.at(day.idx).short, rating: rating, comment: comment || 'Отличный план!', effect: eff });
   document.getElementById('fbCommentInp').value = '';
-  renderAllPolygon();
+  renderAllLab();
 }
 
-function renderAllPolygon() {
-  const pGrid = document.getElementById('presetTasksGrid');
-  pGrid.innerHTML = '';
-  TASK_PRESETS.forEach(function(pr) {
+function renderAllLab() {
+  const stand = STANDS_DEF.at(labState.standIdx);
+  const day = labState.days.at(labState.activeDay);
+
+  const sBar = document.getElementById('standsBar');
+  sBar.innerHTML = '';
+  STANDS_DEF.forEach(function(st, i) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'preset-btn';
-    b.innerHTML = pr.code + '<small>' + pr.sub + '</small>';
-    b.onclick = function() {
-      const seq = polyState.taskSeq++;
-      polyState.queue.push({
-        id: 't_' + Date.now() + '_' + seq,
-        code: pr.code,
-        title: pr.code + ' #' + seq,
-        load: pr.load,
-        dur: pr.dur,
-        split: pr.split,
-        hard: pr.hard,
-        loc: pr.loc,
-        kind: pr.kind,
-        dlDay: pr.kind === 'deadline' ? Math.min(6, polyState.activeDay + (pr.dlOffset || 2)) : null,
-        assignedDay: null
-      });
-      renderAllPolygon();
-    };
-    pGrid.appendChild(b);
+    b.className = 'stand-tab' + (i === labState.standIdx ? ' act' : '');
+    b.textContent = st.title;
+    b.onclick = function() { resetLabForStand(i); renderAllLab(); };
+    sBar.appendChild(b);
   });
 
-  const qList = document.getElementById('queuePreviewList');
-  const waiting = polyState.queue.filter(function(t) { return !t.assignedDay && t.assignedDay !== 0; });
-  document.getElementById('queueCntBadge').textContent = waiting.length + ' в очереди';
-  qList.innerHTML = waiting.length === 0
-    ? '<div style="font-size:11px;color:var(--sub);text-align:center;padding:6px;">Очередь пуста — накидай задач кнопками выше</div>'
-    : waiting.map(function(t) {
-        return '<div style="display:flex;justify-content:space-between;font-size:11px;padding:4px 7px;background:var(--inp);border-radius:6px;margin-bottom:4px;"><span>' + t.title + '</span><span style="color:var(--sub);">' + t.dur + 'м</span></div>';
+  document.getElementById('standGoalBanner').textContent = '🎯 Задача теста: ' + stand.goal;
+  document.getElementById('customAdderBox').style.display = stand.id === 'custom' ? 'block' : 'none';
+  document.getElementById('ingCountLbl').textContent = stand.tasks.length + ' дел в наборе';
+
+  const ingHost = document.getElementById('ingredientsHost');
+  ingHost.innerHTML = stand.tasks.length === 0
+    ? '<div style="font-size:11px;color:var(--sub);text-align:center;padding:8px;">Добавь задачи формой выше — они зафиксируются для теста.</div>'
+    : stand.tasks.map(function(t) {
+        const flags = (t.split ? ' 🧩' : '') + (t.hard ? ' 🔥' : '');
+        const rmBtn = stand.id === 'custom' ? '<button type="button" class="rm-ing" data-id="' + t.id + '" style="background:none;border:none;color:var(--warn);cursor:pointer;font-weight:900;">✕</button>' : '';
+        return '<div class="ing-card"><div><b>' + t.title + '</b>' + flags + '<div style="font-size:10px;color:var(--sub);">Локация: ' + t.loc + ' • ' + t.dur + ' мин</div></div>' + rmBtn + '</div>';
       }).join('');
+
+  ingHost.querySelectorAll('.rm-ing').forEach(function(btn) {
+    btn.onclick = function() {
+      const id = btn.getAttribute('data-id');
+      stand.tasks = stand.tasks.filter(function(x) { return x.id !== id; });
+      renderAllLab();
+    };
+  });
 
   const fiaHost = document.getElementById('polyFiaHost');
   fiaHost.innerHTML = '';
   FIA_QUESTIONS.forEach(function(q) {
     const qDiv = document.createElement('div');
     qDiv.className = 'fia-q';
-    const curVal = Reflect.get(polyState.fia, q.id);
-    const infVal = Reflect.get(polyState.evo.inferredFia, q.id);
+    const curVal = Reflect.get(labState.fia, q.id);
+    const infVal = Reflect.get(labState.evo.inferredFia, q.id);
     const autoBadge = (curVal === 'unknown' && infVal) ? (' <span style="background:#0b1e46;color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;">ИИ: ' + infVal + '</span>') : '';
     qDiv.innerHTML = '<div class="fia-qt">' + q.q + autoBadge + '</div>';
     q.opts.forEach(function(o) {
       const opt = document.createElement('div');
       opt.className = 'fia-opt' + (curVal === o.v ? ' chk' : '');
       opt.innerHTML = '<span>' + (curVal === o.v ? '[✓]' : '[ ]') + '</span><span>' + o.t + '</span>';
-      opt.onclick = function() {
-        Reflect.set(polyState.fia, q.id, o.v);
-        renderAllPolygon();
-      };
+      opt.onclick = function() { Reflect.set(labState.fia, q.id, o.v); renderAllLab(); };
       qDiv.appendChild(opt);
     });
     fiaHost.appendChild(qDiv);
   });
 
   const wBar = document.getElementById('weekBar');
-  wBar.innerHTML = '';
-  polyState.days.forEach(function(d, idx) {
-    const pill = document.createElement('div');
-    pill.className = 'wday-pill' + (idx === polyState.activeDay ? ' act' : '');
-    const slM = sleepMins(d.sleep, d.wake);
-    pill.innerHTML = '<b>' + DAYS_META.at(idx).short + '</b><small>' + Math.floor(slM / 60) + 'ч' + (d.planned.length ? ' • ' + d.planned.length : '') + '</small>';
-    pill.onclick = function() { polyState.activeDay = idx; renderAllPolygon(); };
-    wBar.appendChild(pill);
-  });
+  wBar.style.display = stand.isWeek ? 'grid' : 'none';
+  if (stand.isWeek) {
+    wBar.innerHTML = '';
+    labState.days.forEach(function(d, idx) {
+      const pill = document.createElement('div');
+      pill.className = 'wday-pill' + (idx === labState.activeDay ? ' act' : '');
+      const slM = sleepMins(d.sleep, d.wake);
+      pill.innerHTML = '<b>' + DAYS_META.at(idx).short + '</b><small>' + Math.floor(slM / 60) + 'ч</small>';
+      pill.onclick = function() { labState.activeDay = idx; labState.selectedBlock = null; document.getElementById('taskFactPanel').style.display = 'none'; renderAllLab(); };
+      wBar.appendChild(pill);
+    });
+  }
 
-  const curDay = polyState.days.at(polyState.activeDay);
-  document.getElementById('curDayLabel').textContent = DAYS_META.at(polyState.activeDay).full;
-  document.getElementById('thoughtDayBadge').textContent = DAYS_META.at(polyState.activeDay).short;
-  document.getElementById('polySleepInp').value = curDay.sleep;
-  document.getElementById('polyWakeInp').value = curDay.wake;
-  document.getElementById('polyMoodSel').value = curDay.mood;
+  document.getElementById('curDayLabel').textContent = stand.isWeek ? DAYS_META.at(labState.activeDay).full : stand.title;
+  document.getElementById('polySleepInp').value = day.sleep;
+  document.getElementById('polyWakeInp').value = day.wake;
+  document.getElementById('polyMoodSel').value = day.mood;
 
-  const sDur = sleepMins(curDay.sleep, curDay.wake);
+  const sDur = sleepMins(day.sleep, day.wake);
   const sSum = document.getElementById('sleepSummaryPill');
-  sSum.textContent = 'Сон: ' + Math.floor(sDur / 60) + 'ч ' + pad(sDur % 60) + 'м' + (sDur < 420 ? ' (недосып!)' : ' (норма)');
+  sSum.textContent = 'Сон: ' + Math.floor(sDur / 60) + 'ч ' + pad(sDur % 60) + 'м' + (sDur < 420 ? ' (недосып!)' : '');
   sSum.style.color = sDur < 420 ? 'var(--warn)' : 'var(--ok)';
 
-  document.querySelectorAll('#baseRegRow .seg-btn').forEach(function(b) {
-    b.classList.toggle('act', b.getAttribute('data-r') === curDay.baseReg);
-  });
-  document.querySelectorAll('#fbRatingRow .seg-btn').forEach(function(b) {
-    b.classList.toggle('act', b.getAttribute('data-v') === curDay.fbRating);
-  });
+  document.querySelectorAll('#baseRegRow .seg-btn').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-r') === day.baseReg); });
+  document.querySelectorAll('#fbRatingRow .seg-btn').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-v') === day.fbRating); });
 
- const schHost = document.getElementById('dayScheduleHost');
-  const shownList = curDay.planned.length > 0 ? curDay.planned : getBaseBlocksForDay(curDay);
-  let gridStartM = t2m(curDay.wake);
-  shownList.forEach(function(b) { if (b.start < gridStartM && b.start >= 0) gridStartM = b.start; });
-  let gridEndM = t2m(curDay.sleep);
+  const plan = computeLivePlan(labState.activeDay);
+  const schHost = document.getElementById('dayScheduleHost');
+  let gridStartM = t2m(day.wake);
+  plan.blocks.forEach(function(b) { if (b.start < gridStartM && b.start >= 0) gridStartM = b.start; });
+  let gridEndM = t2m(day.sleep);
   if (gridEndM <= gridStartM) gridEndM += 1440;
-  const totalGridMin = Math.max(60, gridEndM - gridStartM);
-  const canvasH = 490;
-  const pxPerMin = canvasH / totalGridMin;
+  const canvasH = 470;
+  const pxPerMin = canvasH / Math.max(60, gridEndM - gridStartM);
   const clampTop = function(mVal) { return Math.max(0, Math.min(canvasH - 22, Math.round((mVal - gridStartM) * pxPerMin))); };
   const clampH = function(durM) { return Math.max(22, Math.round(durM * pxPerMin)); };
 
-  let gridInnerHtml = '';
+  let gridHtml = '';
   for (let h = Math.ceil(gridStartM / 60); h <= Math.floor(gridEndM / 60); h++) {
     const topPx = Math.round((h * 60 - gridStartM) * pxPerMin);
-    gridInnerHtml += '<div class="tg-hr-line" style="top:' + topPx + 'px;"></div><div class="tg-hr-lbl" style="top:' + topPx + 'px;">' + pad(h % 24) + ':00</div>';
+    gridHtml += '<div class="tg-hr-line" style="top:' + topPx + 'px;"></div><div class="tg-hr-lbl" style="top:' + topPx + 'px;">' + pad(h % 24) + ':00</div>';
   }
 
   const loadCols = { focus: '#e10600', routine: '#b138dd', phys: '#ffd100', chores: '#38bdf8', rest: '#22c55e' };
-  shownList.forEach(function(b) {
+  const feelIcons = { fresh: '🔥', ok: '👌', drained: '🥵', fog: '🌫️' };
+
+  plan.blocks.forEach(function(b) {
     const dur = Math.max(15, b.end - b.start);
     if (b.isReg && b.title.includes('Дорога')) {
-      gridInnerHtml += '<div class="tg-item sys-road" style="top:' + clampTop(b.start) + 'px;">' + b.title + ' (' + m2t(b.start) + '–' + m2t(b.end) + ')</div>';
+      gridHtml += '<div class="tg-item sys-road" style="top:' + clampTop(b.start) + 'px;">' + b.title + ' (' + m2t(b.start) + '–' + m2t(b.end) + ')</div>';
     } else if (b.isReg) {
-      gridInnerHtml += '<div class="tg-item reg-block" style="top:' + clampTop(b.start) + 'px;height:' + clampH(dur) + 'px;"><div style="display:flex;justify-content:space-between;font-size:11.5px;"><b>' + b.title + '</b><span style="font-family:monospace;font-size:10px;color:var(--sub);">' + m2t(b.start) + '–' + m2t(b.end) + '</span></div></div>';
+      gridHtml += '<div class="tg-item reg-block" style="top:' + clampTop(b.start) + 'px;height:' + clampH(dur) + 'px;"><div style="display:flex;justify-content:space-between;font-size:11px;"><b>' + b.title + '</b><span style="font-family:monospace;font-size:10px;color:var(--sub);">' + m2t(b.start) + '–' + m2t(b.end) + '</span></div></div>';
     } else {
+      const fKey = labState.standIdx + '_' + labState.activeDay + '_' + b.uid;
+      const fRec = Reflect.get(labState.factLogs, fKey);
       const bCol = Reflect.get(loadCols, b.load) || 'var(--team)';
-      const stCls = b.status === 'done' ? ' done' : (b.status === 'fail' ? ' fail' : '');
-      const stIco = b.status === 'done' ? '✓' : (b.status === 'fail' ? '✕' : '');
-      gridInnerHtml += '<div class="tg-item overlay-task' + stCls + '" style="top:' + clampTop(b.start) + 'px;height:' + clampH(dur) + 'px;border-left-color:' + bCol + ';"><span style="width:17px;height:17px;border:1.5px solid #666;border-radius:5px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0;">' + stIco + '</span><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:800;">' + m2t(b.start) + '–' + m2t(b.end) + ' • ' + b.title + '</div></div>';
+      const stCls = fRec ? (fRec.fail ? ' fail' : ' done') : '';
+      const stCls = fRec ? (fRec.fail ? ' fail' : ' done') : '';
+      const badge = fRec ? (fRec.fail ? '❌ Провал' : ('✓ ×' + fRec.mult + ' ' + (Reflect.get(feelIcons, fRec.feel) || ''))) : 'Нажми для факта';
+      gridHtml += '<div class="tg-item overlay-task' + stCls + '" data-uid="' + b.uid + '" style="top:' + clampTop(b.start) + 'px;height:' + clampH(dur) + 'px;border-left-color:' + bCol + ';"><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:800;">' + m2t(b.start) + '–' + m2t(b.end) + ' • ' + b.title + '</div><span style="font-size:10px;color:var(--gold);font-weight:800;white-space:nowrap;">' + badge + '</span></div>';
     }
   });
 
   schHost.innerHTML =
-    '<div class="sleep-pill-bar" style="margin-bottom:4px;border-left-color:' + (sDur < 420 ? 'var(--warn)' : 'var(--ok)') + ';"><span>☀️ Подъём (факт)</span><span>' + curDay.wake + '</span></div>' +
-    '<div class="tg-wrap"><div class="f1-day-rail"><div class="f1-kerb-l"></div><div class="f1-kerb-r"></div><div class="f1-start-grid"></div><div class="f1-finish-line"></div></div><div class="tg-canvas" style="height:' + canvasH + 'px;">' + gridInnerHtml + '</div></div>' +
-    '<div class="sleep-pill-bar" style="margin-top:4px;"><span>🌙 Отбой (план)</span><span>' + curDay.sleep + '</span></div>';
+    '<div class="sleep-pill-bar" style="margin-bottom:4px;border-left-color:' + (sDur < 420 ? 'var(--warn)' : 'var(--ok)') + ';"><span>☀️ Подъём (факт)</span><span>' + day.wake + '</span></div>' +
+    '<div class="tg-wrap"><div class="f1-day-rail"><div class="f1-kerb-l"></div><div class="f1-kerb-r"></div><div class="f1-start-grid"></div><div class="f1-finish-line"></div></div><div class="tg-canvas" style="height:' + canvasH + 'px;">' + gridHtml + '</div></div>' +
+    '<div class="sleep-pill-bar" style="margin-top:4px;"><span>🌙 Отбой (план)</span><span>' + day.sleep + '</span></div>';
 
-  document.getElementById('evoLevelBadge').textContent = polyState.evo.simulatedDays + ' дн. телеметрии';
-  const evoHost = document.getElementById('evoMemoryHost');
-  const fFocus = polyState.evo.durFactor.focus.toFixed(2);
-  const fRout = polyState.evo.durFactor.routine.toFixed(2);
-  const infKeys = Object.keys(polyState.evo.inferredFia);
+  schHost.querySelectorAll('.overlay-task').forEach(function(el) {
+    el.onclick = function() {
+      const uid = el.getAttribute('data-uid');
+      const found = plan.blocks.find(function(x) { return x.uid === uid; });
+      if (!found) return;
+      labState.selectedBlock = found;
+      document.getElementById('tfTaskTitle').textContent = 'Факт: ' + found.title;
+      document.getElementById('taskFactPanel').style.display = 'block';
+    };
+  });
+
+  document.getElementById('thoughtsStreamHost').innerHTML = plan.thoughts.map(function(t) {
+    return '<div class="thought-line ' + (t.lvl || '') + '">' + t.txt + '</div>';
+  }).join('');
+
+  document.getElementById('evoLevelBadge').textContent = labState.evo.samples + ' замеров';
+  const infKeys = Object.keys(labState.evo.inferredFia);
   const infTxt = infKeys.length === 0
-    ? 'Пока нет (отметь «Пока не знаю» в анкете и прогони 2–3 дня)'
-    : infKeys.map(function(k) { return k + ' → <b>' + Reflect.get(polyState.evo.inferredFia, k) + '</b>'; }).join(', ');
+    ? 'Пока не определено (отметь «Пока не знаю» и запиши 2+ замера факта)'
+    : infKeys.map(function(k) { return k + ' → <b>' + Reflect.get(labState.evo.inferredFia, k) + '</b>'; }).join(', ');
 
-  const fbHistHtml = polyState.evo.feedbackLog.slice(0, 3).map(function(f) {
+  const fbHtml = labState.evo.feedbackLog.slice(0, 3).map(function(f) {
     return '<div style="margin-top:4px;padding-top:4px;border-top:1px dashed var(--brd);"><b>[' + f.day + ' • ' + f.rating + '★]</b> «' + f.comment + '»<br><span style="color:var(--ok);">↳ ' + f.effect + '</span></div>';
   }).join('');
 
-  evoHost.innerHTML =
-    '<div class="evo-pill"><b>⏱️ Поправка реализма времени:</b><br>Фокус: ×' + fFocus + ' • Рутина: ×' + fRout + '</div>' +
-    '<div class="evo-pill"><b>🧩 Авто-определённая анкета FIA:</b><br>' + infTxt + '</div>' +
-    '<div class="evo-pill" style="margin-bottom:0;"><b>💬 Последние правки от отзывов:</b>' + (fbHistHtml || '<br><span style="color:var(--sub);">Отзывов пока нет</span>') + '</div>';
-
-  document.getElementById('wFatigueInp').value = polyState.evo.weights.fatigue;
-  document.getElementById('wFatigueVal').textContent = polyState.evo.weights.fatigue;
-  document.getElementById('wBufferInp').value = polyState.evo.weights.buffer;
-  document.getElementById('wBufferVal').textContent = polyState.evo.weights.buffer;
-  document.getElementById('wLocInp').value = polyState.evo.weights.loc;
-  document.getElementById('wLocVal').textContent = polyState.evo.weights.loc;
+  document.getElementById('evoMemoryHost').innerHTML =
+    '<div class="evo-pill"><b>⏱️ Поправка времени:</b> Фокус ×' + labState.evo.durFactor.focus.toFixed(2) + ' • Рутина ×' + labState.evo.durFactor.routine.toFixed(2) + ' • Физика ×' + labState.evo.durFactor.phys.toFixed(2) + '</div>' +
+    '<div class="evo-pill"><b>🧩 Авто-анкета FIA:</b><br>' + infTxt + '</div>' +
+    '<div class="evo-pill" style="margin-bottom:0;"><b>💬 Правки от отзывов:</b>' + (fbHtml || '<br><span style="color:var(--sub);">Отзывов пока нет</span>') + '</div>';
+  document.getElementById('wFatigueInp').value = labState.evo.weights.fatigue;
+  document.getElementById('wFatigueVal').textContent = labState.evo.weights.fatigue;
+  document.getElementById('wBufferInp').value = labState.evo.weights.buffer;
+  document.getElementById('wBufferVal').textContent = labState.evo.weights.buffer;
+  document.getElementById('wLocInp').value = labState.evo.weights.loc;
+  document.getElementById('wLocVal').textContent = labState.evo.weights.loc;
 }
 
-document.getElementById('polySleepInp').onchange = function(e) { polyState.days.at(polyState.activeDay).sleep = e.target.value; renderAllPolygon(); };
-document.getElementById('polyWakeInp').onchange = function(e) { polyState.days.at(polyState.activeDay).wake = e.target.value; renderAllPolygon(); };
-document.getElementById('polyMoodSel').onchange = function(e) { polyState.days.at(polyState.activeDay).mood = e.target.value; renderAllPolygon(); };
+document.getElementById('polySleepInp').onchange = function(e) { labState.days.at(labState.activeDay).sleep = e.target.value; renderAllLab(); };
+document.getElementById('polyWakeInp').onchange = function(e) { labState.days.at(labState.activeDay).wake = e.target.value; renderAllLab(); };
+document.getElementById('polyMoodSel').onchange = function(e) { labState.days.at(labState.activeDay).mood = e.target.value; renderAllLab(); };
 
 document.querySelectorAll('#baseRegRow .seg-btn').forEach(function(b) {
-  b.onclick = function() { polyState.days.at(polyState.activeDay).baseReg = b.getAttribute('data-r'); renderAllPolygon(); };
+  b.onclick = function() { labState.days.at(labState.activeDay).baseReg = b.getAttribute('data-r'); renderAllLab(); };
 });
 document.querySelectorAll('#fbRatingRow .seg-btn').forEach(function(b) {
-  b.onclick = function() { polyState.days.at(polyState.activeDay).fbRating = b.getAttribute('data-v'); renderAllPolygon(); };
+  b.onclick = function() { labState.days.at(labState.activeDay).fbRating = b.getAttribute('data-v'); renderAllLab(); };
+});
+document.querySelectorAll('#tfTimeRow .seg-btn').forEach(function(b) {
+  b.onclick = function() { pickedTimeMult = b.getAttribute('data-m'); document.querySelectorAll('#tfTimeRow .seg-btn').forEach(function(x) { x.classList.toggle('act', x === b); }); };
+});
+document.querySelectorAll('#tfFeelRow .seg-btn').forEach(function(b) {
+  b.onclick = function() { pickedFeel = b.getAttribute('data-f'); document.querySelectorAll('#tfFeelRow .seg-btn').forEach(function(x) { x.classList.toggle('act', x === b); }); };
 });
 
-document.getElementById('runStrategyBtn').onclick = function() { runStrategyForDay(polyState.activeDay); };
-document.getElementById('runWeekStrategyBtn').onclick = function() {
-  for (let i = 0; i < 7; i++) runStrategyForDay(i);
-};
-document.getElementById('simFastBtn').onclick = function() { simulateDayExecution('fast'); };
-document.getElementById('simNormBtn').onclick = function() { simulateDayExecution('norm'); };
-document.getElementById('simSlowBtn').onclick = function() { simulateDayExecution('slow'); };
-document.getElementById('sendDayFeedbackBtn').onclick = applyFeedbackLearning;
+document.getElementById('clsTfBtn').onclick = function() { document.getElementById('taskFactPanel').style.display = 'none'; };
+document.getElementById('saveTaskFactBtn').onclick = saveSelectedTaskFact;
+document.getElementById('sendDayFeedbackBtn').onclick = applyDayFeedback;
 
-document.getElementById('wFatigueInp').oninput = function(e) { polyState.evo.weights.fatigue = parseFloat(e.target.value); renderAllPolygon(); };
-document.getElementById('wBufferInp').oninput = function(e) { polyState.evo.weights.buffer = parseFloat(e.target.value); renderAllPolygon(); };
-document.getElementById('wLocInp').oninput = function(e) { polyState.evo.weights.loc = parseFloat(e.target.value); renderAllPolygon(); };
-
-document.getElementById('seedDemoWeekBtn').onclick = function() {
-  polyState.days.at(0).sleep = '02:00'; polyState.days.at(0).wake = '07:00';
-  polyState.days.at(1).sleep = '02:30'; polyState.days.at(1).wake = '07:15';
-  polyState.days.at(2).sleep = '03:00'; polyState.days.at(2).wake = '07:00';
-  const demoIds = new Array(0, 1, 2, 3, 4, 5, 6, 7);
-  demoIds.forEach(function(idx) {
-    const pr = TASK_PRESETS.at(idx);
-    const seq = polyState.taskSeq++;
-    polyState.queue.push({ id: 'd_' + seq, code: pr.code, title: pr.code + ' #' + seq, load: pr.load, dur: pr.dur, split: pr.split, hard: pr.hard, loc: pr.loc, kind: pr.kind, dlDay: 4, assignedDay: null });
+document.getElementById('addCustomIngBtn').onclick = function() {
+  const customStand = STANDS_DEF.at(6);
+  const load = document.getElementById('cLoadSel').value;
+  const dur = parseInt(document.getElementById('cDurSel').value, 10) || 60;
+  const loc = document.getElementById('cLocSel').value;
+  const flg = document.getElementById('cFlagSel').value;
+  const seq = labState.customSeq++;
+  const names = { focus: '🧠 Фокус', routine: '📋 Рутина', phys: '💪 Физика', chores: '🧹 Быт', rest: '🌿 Отдых' };
+  customStand.tasks.push({
+    id: 'c_' + seq,
+    title: Reflect.get(names, load) + ' #' + seq + ' (' + dur + 'м)',
+    load: load,
+    dur: dur,
+    loc: loc,
+    split: flg.includes('split'),
+    hard: flg.includes('hard')
   });
-  renderAllPolygon();
+  renderAllLab();
 };
 
-document.getElementById('resetPolyBtn').onclick = function() {
-  polyState.queue = new Array();
-  polyState.taskSeq = 1;
-  polyState.evo = { simulatedDays: 0, durFactor: { focus: 1.0, routine: 1.0, phys: 1.0, chores: 1.0, rest: 1.0 }, inferredFia: {}, morningScore: 0, eveningScore: 0, feedbackLog: new Array(), weights: { fatigue: 1.0, buffer: 1.0, loc: 1.0 } };
-  initPolyDays();
-  renderAllPolygon();
+document.getElementById('wFatigueInp').oninput = function(e) { labState.evo.weights.fatigue = parseFloat(e.target.value); renderAllLab(); };
+document.getElementById('wBufferInp').oninput = function(e) { labState.evo.weights.buffer = parseFloat(e.target.value); renderAllLab(); };
+document.getElementById('wLocInp').oninput = function(e) { labState.evo.weights.loc = parseFloat(e.target.value); renderAllLab(); };
+
+document.getElementById('resetStandBtn').onclick = function() {
+  labState.factLogs = {};
+  labState.evo = { samples: 0, durFactor: { focus: 1.0, routine: 1.0, phys: 1.0, chores: 1.0, rest: 1.0 }, inferredFia: {}, morningScore: 0, eveningScore: 0, feedbackLog: new Array(), weights: { fatigue: 1.0, buffer: 1.0, loc: 1.0 } };
+  resetLabForStand(labState.standIdx);
+  renderAllLab();
 };
 
-renderAllPolygon();
+renderAllLab();
 </script>
 </body>
 </html>
-
-
