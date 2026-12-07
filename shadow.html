@@ -441,10 +441,15 @@ body.light .pts-badge { background: #f4f6fa; }
             <div><label>Конец</label><input type="time" id="rtEnd" value="10:30"></div>
           </div>
           <input type="text" id="rtTitle" placeholder="Пара, работа, тренировка..." style="margin-bottom:8px;">
-                    <div class="row" style="margin-bottom:8px;">
+                              <div class="row" style="margin-bottom:8px;">
             <div><label>Дорога (мин в одну сторону)</label><input type="number" id="rtCommute" value="0" min="0" max="240"></div>
             <div><label>Награда XP</label><input type="number" id="rtXp" value="20" min="1" max="500"></div>
           </div>
+          <div style="margin-bottom:8px;">
+            <label>📍 Локация занятия / дела</label>
+            <div id="rtDynamicLocHost"></div>
+          </div>
+
           <div id="rtColorPickerRow" style="display:flex;align-items:center;gap:7px;margin-bottom:10px;flex-wrap:wrap;">
             <span style="font-size:11px;color:var(--sub);font-weight:800;">Цвет блока:</span>
           </div>
@@ -584,13 +589,9 @@ body.light .pts-badge { background: #f4f6fa; }
               <button type="button" class="seg-btn va-ld" data-ld="rest" style="padding:6px 2px;font-size:10px;">🌿<br>Отдых</button>
             </div>
 
-            <label style="margin-bottom:4px;">2. Место выполнения</label>
-            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;">
-              <button type="button" class="seg-btn va-pl act" data-pl="any" style="padding:6px 2px;font-size:10px;">📱 Везде</button>
-              <button type="button" class="seg-btn va-pl" data-pl="home" style="padding:6px 2px;font-size:10px;">🏠 Дома</button>
-              <button type="button" class="seg-btn va-pl" data-pl="city" style="padding:6px 2px;font-size:10px;">🌍 В городе</button>
-              <button type="button" class="seg-btn va-pl" data-pl="road" style="padding:6px 2px;font-size:10px;">🚗 В дороге</button>
-            </div>
+                     <label style="margin-bottom:4px;">2. Локация (где выполняется)</label>
+            <div id="vaDynamicLocHost" style="margin-bottom:8px;"></div>
+
 
                      <label style="margin-bottom:4px;">3. Особенности задачи</label>
             <div style="display:flex;flex-wrap:wrap;gap:5px;">
@@ -856,7 +857,12 @@ body.light .pts-badge { background: #f4f6fa; }
       <select id="evTrack"></select>
     </div>
 
-    <div style="margin-bottom:10px;"><label>Название события</label><input type="text" id="evTitleInp" placeholder="Например: ГП Сдача проекта"></div>
+      <div style="margin-bottom:10px;"><label>Название события</label><input type="text" id="evTitleInp" placeholder="Например: ГП Сдача проекта"></div>
+    <div style="margin-bottom:10px;">
+      <label>📍 Локация события</label>
+      <div id="evDynamicLocHost"></div>
+    </div>
+
     <div class="row" style="margin-bottom:10px;">
       <div><label>Время: С</label><input type="time" id="evTimeStart" value="14:00"></div>
       <div><label>Время: По</label><input type="time" id="evTimeEnd" value="16:00"></div>
@@ -1955,10 +1961,12 @@ onTap('saveCalEvBtn', function() {
   if (!title) { alert('Введи название события!'); return; }
   const list = getDayEventsList(selectedDate);
   const prevObj = editingEventIdx !== null ? list.at(editingEventIdx) : null;
+   const evLocChain = window._curEvLocSel ? window._curEvLocSel.getValue() : { mode: 'any', parts: [] };
   const evObj = {
     lvl: activeLvl,
     track: activeLvl === 'gp' ? document.getElementById('evTrack').value : '',
     title: title,
+    locChain: evLocChain,
     start: document.getElementById('evTimeStart').value,
     end: document.getElementById('evTimeEnd').value,
     desc: document.getElementById('evDescInp').value.trim(),
@@ -2545,16 +2553,17 @@ onTap('addRtItemBtn', function() {
   const wkObj = editActiveWk === 1 ? draftRoutine.w1 : draftRoutine.w2;
   let list = Reflect.get(wkObj, '' + editActiveWd) || [];
 
+  const locChain = window._curRtLocSel ? window._curRtLocSel.getValue() : { mode: 'any', parts: [] };
   if (editingRtItemId !== null) {
     list = list.map(function(item) {
       return item.id === editingRtItemId
-        ? { id: item.id, start: start, end: end, title: title, commute: commute, xp: xp, color: pickedRtColor }
+        ? { id: item.id, start: start, end: end, title: title, commute: commute, xp: xp, color: pickedRtColor, locChain: locChain }
         : item;
     });
     editingRtItemId = null;
     document.getElementById('addRtItemBtn').textContent = '+ Добавить в расписание дня';
   } else {
-    list.push({ id: Date.now(), start: start, end: end, title: title, commute: commute, xp: xp, color: pickedRtColor });
+    list.push({ id: Date.now(), start: start, end: end, title: title, commute: commute, xp: xp, color: pickedRtColor, locChain: locChain });
   }
 
   const syncSameTitle = function(wMap) {
@@ -3567,10 +3576,143 @@ function commitSmartTask(isQuick) {
   saveAll();
 }
 
-onTap('vaQuickBtn', function() { commitSmartTask(true); });
+   onTap('vaQuickBtn', function() { commitSmartTask(true); });
 onTap('saveBlockBtn', function() { commitSmartTask(false); });
 
+const COSMIC_LOC_EXAMPLES = [
+  'Сильверстоун', 'Нортгемптоншир', 'Великобритания', 'Европа', 'Земля',
+  'Солнечная система', 'Млечный Путь', 'Местная группа галактик',
+  'Сверхскопление Ланиакея', 'Наблюдаемая Вселенная'
+];
 
+function getSavedLocChains() {
+  let list = Reflect.get(schedule, '_loc_chains');
+  if (!Array.isArray(list)) {
+    list = [];
+    Reflect.set(schedule, '_loc_chains', list);
+  }
+  return list;
+}
+
+function addSavedLocChain(partsArr) {
+  const clean = partsArr.map(function(s) { return (s || '').trim(); }).filter(Boolean);
+  if (clean.length === 0) return null;
+  const list = getSavedLocChains();
+  const key = clean.join(' • ').toLowerCase();
+  let found = list.find(function(x) { return x.parts.join(' • ').toLowerCase() === key; });
+  if (!found) {
+    found = { id: 'loc_' + Date.now(), parts: clean };
+    list.unshift(found);
+    Reflect.set(schedule, '_loc_chains', list);
+  }
+  return found;
+}
+
+function getLocLevelPlaceholder(idx) {
+  const ex = COSMIC_LOC_EXAMPLES.at(idx - 1);
+  const exTxt = ex ? (' (например: ' + ex + ')') : '';
+  return idx === 1 ? ('1. Локация' + exTxt) : (idx + '. Место, в котором находится локация ' + (idx - 1) + exTxt);
+}
+
+function mountLocationSelector(hostEl, initialVal, onSelect) {
+  if (!hostEl) return null;
+  let selected = initialVal || { mode: 'any', parts: [] };
+
+  function render() {
+    const customList = getSavedLocChains();
+    const baseChips = [
+      { mode: 'any', label: '📱 Везде', parts: [] },
+      { mode: 'road', label: '🚗 В дороге', parts: [] },
+      { mode: 'home', label: '🏠 Дома', parts: ['Дом'] }
+    ];
+
+    let chipsHtml = baseChips.map(function(b) {
+      const isAct = selected.mode === b.mode;
+      return '<button type="button" class="seg-btn loc-chip-btn' + (isAct ? ' act' : '') + '" data-mode="' + b.mode + '" data-parts="' + b.parts.join('|') + '" style="flex:none;padding:5px 9px;font-size:10px;">' + b.label + '</button>';
+    }).join('');
+
+    customList.forEach(function(item) {
+      const isAct = selected.mode === 'custom' && selected.parts.join('|') === item.parts.join('|');
+      chipsHtml += '<button type="button" class="seg-btn loc-chip-btn' + (isAct ? ' act' : '') + '" data-mode="custom" data-parts="' + item.parts.join('|') + '" style="flex:none;padding:5px 9px;font-size:10px;">📍 ' + item.parts.join(' • ') + '</button>';
+    });
+
+    chipsHtml += '<button type="button" class="seg-btn loc-add-toggle" style="flex:none;padding:5px 9px;font-size:10px;border-style:dashed;color:var(--team);">+ Локация</button>';
+
+    hostEl.innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px;">' + chipsHtml + '</div>' +
+      '<div class="loc-builder-box" style="display:none;background:var(--inp);border:1px solid var(--brd);border-radius:8px;padding:7px 8px;margin-top:4px;">' +
+        '<div style="font-size:10px;color:var(--sub);line-height:1.35;margin-bottom:6px;">🔒 Для приватности не обязательно указывать реальные адреса или города — подойдут любые условные названия (например: <b>«Яс Марина • Остров Яс • Абу-Даби»</b>). Менеджер смотрит только на порядок уровней от частного к общему.</div>' +
+        '<div class="loc-levels-wrap" style="display:flex;flex-direction:column;gap:4px;">' +
+          '<div style="display:flex;gap:4px;align-items:center;">' +
+            '<input type="text" class="loc-lvl-inp" placeholder="' + getLocLevelPlaceholder(1) + '" style="flex:1;padding:6px 8px;font-size:11px;">' +
+            '<button type="button" class="btn-mini loc-more-lvl" style="background:var(--card);color:var(--sub);border:1px solid var(--brd);padding:6px 8px;font-size:10px;white-space:nowrap;">+ уровень</button>' +
+            '<button type="button" class="btn-mini loc-save-new" style="padding:6px 10px;font-size:11px;">✓</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    hostEl.querySelectorAll('.loc-chip-btn').forEach(function(btn) {
+      btn.onclick = function() {
+        const m = btn.getAttribute('data-mode');
+        const rawP = btn.getAttribute('data-parts');
+        selected = { mode: m, parts: rawP ? rawP.split('|') : [] };
+        render();
+        if (onSelect) onSelect(selected);
+      };
+    });
+
+    const bBox = hostEl.querySelector('.loc-builder-box');
+    hostEl.querySelector('.loc-add-toggle').onclick = function() {
+      bBox.style.display = bBox.style.display === 'none' ? 'block' : 'none';
+    };
+
+    hostEl.querySelector('.loc-more-lvl').onclick = function() {
+      const w = hostEl.querySelector('.loc-levels-wrap');
+      const idx = w.querySelectorAll('.loc-lvl-inp').length + 1;
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'loc-lvl-inp';
+      inp.placeholder = getLocLevelPlaceholder(idx);
+      inp.style.cssText = 'padding:6px 8px;font-size:11px;';
+      w.appendChild(inp);
+    };
+
+    hostEl.querySelector('.loc-save-new').onclick = function() {
+      const vals = [];
+      hostEl.querySelectorAll('.loc-lvl-inp').forEach(function(i) { vals.push(i.value); });
+      const created = addSavedLocChain(vals);
+      if (!created) { alert('Введи хотя бы название первой локации!'); return; }
+      selected = { mode: 'custom', parts: created.parts };
+      render();
+      if (onSelect) onSelect(selected);
+    };
+  }
+
+  render();
+  return {
+    getValue: function() { return selected; },
+    setValue: function(val) { selected = val || { mode: 'any', parts: [] }; render(); },
+    refresh: render
+  };
+}
+
+window._curTaskLocSel = mountLocationSelector(document.getElementById('vaDynamicLocHost'), { mode: 'any', parts: [] });
+window._curRtLocSel = mountLocationSelector(document.getElementById('rtDynamicLocHost'), { mode: 'any', parts: [] });
+window._curEvLocSel = mountLocationSelector(document.getElementById('evDynamicLocHost'), { mode: 'any', parts: [] });
+
+const _prevCommitForLoc = commitSmartTask;
+commitSmartTask = function(isQuick) {
+  const wasEdit = editingSmartTaskId;
+  _prevCommitForLoc(isQuick);
+  const arr = Reflect.get(schedule, selectedDate) || [];
+  const target = wasEdit ? arr.find(function(x) { return x.id === wasEdit; }) : arr.at(-1);
+  if (target) {
+    target.locChain = (!isQuick && window._curTaskLocSel) ? window._curTaskLocSel.getValue() : { mode: 'any', parts: [] };
+    target.place = target.locChain.mode === 'custom' ? 'city' : target.locChain.mode;
+    Reflect.set(schedule, selectedDate, arr);
+    saveAll();
+  }
+};
 
 function openPlanner() {
   document.documentElement.style.setProperty('--team', pilot.team ? pilot.team.col : '#e10600');
