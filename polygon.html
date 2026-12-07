@@ -756,7 +756,7 @@ function renderAllLab() {
       const fRec = Reflect.get(labState.factLogs, fKey);
       const bCol = Reflect.get(loadCols, b.load) || 'var(--team)';
       const stCls = fRec ? (fRec.fail ? ' fail' : ' done') : '';
-      const stCls = fRec ? (fRec.fail ? ' fail' : ' done') : '';
+
       const badge = fRec ? (fRec.fail ? '❌ Провал' : ('✓ ×' + fRec.mult + ' ' + (Reflect.get(feelIcons, fRec.feel) || ''))) : 'Нажми для факта';
       gridHtml += '<div class="tg-item overlay-task' + stCls + '" data-uid="' + b.uid + '" style="top:' + clampTop(b.start) + 'px;height:' + clampH(dur) + 'px;border-left-color:' + bCol + ';"><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:800;">' + m2t(b.start) + '–' + m2t(b.end) + ' • ' + b.title + '</div><span style="font-size:10px;color:var(--gold);font-weight:800;white-space:nowrap;">' + badge + '</span></div>';
     }
