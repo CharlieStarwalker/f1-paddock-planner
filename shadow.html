@@ -3767,40 +3767,48 @@ const TEAM_WELCOME_LETTERS = {
 };
 
 const FIA_STRATEGY_QUESTIONS = [
-  { id: 'start', q: '1. Холодный старт: как включается мозг после сна?', opts: [
-    { v: 'fast', t: 'Сразу в бой (через 15–20 мин голова ясная)' },
-    { v: 'warm', t: 'Нужен утренний прогрев (1–1.5 часа на раскачку)' },
-    { v: 'owl', t: 'Долгая раскачка (пик ближе к вечеру или ночи)' },
-    { v: 'wave', t: 'Волнами (бывает по-разному каждый день)' }
+  { id: 'start', q: '1. Включение в работу после пробуждения:', opts: [
+    { v: 'fast', t: 'Сразу после сна: ясная концентрация появляется через 15–20 минут, можно сразу приступать к сложным задачам.' },
+    { v: 'warm', t: 'Постепенно: требуется около 60–90 минут на утренние дела, прежде чем переходить к серьёзной работе.' },
+    { v: 'owl', t: 'Во второй половине дня: утром и днём работоспособность ниже, максимальная продуктивность приходится на вечер.' },
+    { v: 'wave', t: 'Без чёткого графика: каждый день проходит по-разному, фиксированного времени высокой активности нет.' },
+    { v: 'unknown', t: 'Пока не знаю (определить автоматически по итогам выполнения задач).' }
   ]},
-  { id: 'focus', q: '2. Порог перегрева: как долго держишь фокус на одном деле?', opts: [
-    { v: 'sprint', t: 'Короткими спринтами (25–40 мин, потом нужна смена)' },
-    { v: 'deep', t: 'Глубоким потоком (60–90 мин, короткие куски бесят)' },
-    { v: 'hard_start', t: 'Тяжело только начать (после 15 мин лечу часами)' }
+  { id: 'focus', q: '2. Удержание внимания на одной задаче:', opts: [
+    { v: 'sprint', t: 'Короткими отрезками: комфортнее работать подходами по 25–40 минут с небольшими перерывами.' },
+    { v: 'deep', t: 'Длительными периодами: проще сосредоточиться на одной задаче на 60–90 минут без переключений.' },
+    { v: 'adaptive_load', t: 'Зависит от самой задачи: сложные и монотонные дела лучше разбивать на короткие подходы со сменой деятельности; в привычных или интересных задачах главное — начать, после чего работа идёт долго и без пауз.' },
+    { v: 'unknown', t: 'Пока не знаю (определить автоматически по итогам выполнения задач).' }
   ]},
-  { id: 'switch', q: '3. Смена контекста между разными предметами/делами:', opts: [
-    { v: 'mix', t: 'Заряжает (после математики в кайф поучить язык)' },
-    { v: 'mono', t: 'Выматывает (лучше закрыть один блок задач целиком)' }
+  { id: 'switch', q: '3. Переключение между разными задачами и дисциплинами:', opts: [
+    { v: 'mix', t: 'Чередование помогает: смена вида деятельности освежает внимание и снижает усталость.' },
+    { v: 'mono', t: 'Переключения утомляют: эффективнее закрывать однотипные задачи единым блоком.' },
+    { v: 'adaptive_bore', t: 'Зависит от интереса к задаче: рутинную и скучную работу лучше чередовать с другими делами, а привычные или интересные задачи выполнять подряд одним блоком.' },
+    { v: 'unknown', t: 'Пока не знаю (определить автоматически по итогам выполнения задач).' }
   ]},
-  { id: 'buffer', q: '4. Запас прочности по времени:', opts: [
-    { v: 'safe', t: 'Нужна подушка безопасности (+20% воздуха)' },
-    { v: 'tight', t: 'Еду вплотную (плотный график без пустых дыр)' },
-    { v: 'rush', t: 'Работаю от адреналина дедлайнов' }
+  { id: 'buffer', q: '4. Резерв времени в расписании:', opts: [
+    { v: 'safe', t: 'С запасом: комфортнее, когда между делами заложено 15–20% свободного времени на непредвиденные задержки.' },
+    { v: 'tight', t: 'Плотный график: лучше распределять задачи без лишних пауз, чтобы сохранять собранность.' },
+    { v: 'rush', t: 'Работа к сроку: максимальная концентрация появляется ближе к установленному дедлайну.' },
+    { v: 'unknown', t: 'Пока не знаю (определить автоматически по итогам выполнения задач).' }
   ]},
-  { id: 'sabotage', q: '5. Главная точка саботажа (на чём тормозишь):', opts: [
-    { v: 'fear', t: 'Страх белого листа (тяжело сделать первый шаг)' },
-    { v: 'bored', t: 'Скука и рутина (не хватает дофамина)' },
-    { v: 'choice', t: 'Паралич выбора (много дел, не знаю за что взяться)' }
+  { id: 'sabotage', multi: true, q: '5. Основные сложности при следовании плану (можно выбрать несколько):', opts: [
+    { v: 'fear', t: 'Сложно приступить к задаче (когда она кажется слишком объёмной или непонятной).' },
+    { v: 'bored', t: 'Быстрая потеря интереса (на однообразных и рутинных делах).' },
+    { v: 'choice', t: 'Трудно определить приоритет (когда накапливается много разных задач одновременно).' },
+    { v: 'unknown', t: 'Пока не знаю (определить автоматически по итогам выполнения задач).' }
   ]},
-  { id: 'road_tax', q: '6. Пит-стоп после дороги / возвращения домой:', opts: [
-    { v: '0', t: '0 мин — готов сразу включаться в дела' },
-    { v: '20', t: '20 мин — перевести дух и переодеться' },
-    { v: '45', t: '45 мин — полноценно поесть и перезагрузиться' }
+  { id: 'road_tax', q: '6. Время на отдых после дороги и смены обстановки:', opts: [
+    { v: '0', t: '0 минут — готов сразу переходить к следующим делам по возвращении.' },
+    { v: '20', t: '20 минут — требуется небольшой перерыв, чтобы отдохнуть и переключиться.' },
+    { v: '45', t: '45 минут — требуется полноценный отдых и приём пищи перед продолжением дел.' },
+    { v: 'unknown', t: 'Пока не знаю (определить автоматически по итогам выполнения задач).' }
   ]},
-  { id: 'win', q: '7. Критерий победы на финише дня:', opts: [
-    { v: 'trophy', t: 'Главный трофей (1–2 сложнейшие задачи закрыты)' },
-    { v: 'inbox', t: 'Чистый список (максимум закрытых дел без хвостов)' },
-    { v: 'balance', t: 'Гармония (и поработал, и время для себя осталось)' }
+  { id: 'win', q: '7. Главный критерий продуктивного дня:', opts: [
+    { v: 'trophy', t: 'Ключевой результат: выполнены 1–2 самые важные и сложные задачи дня.' },
+    { v: 'inbox', t: 'Выполнение списка: закрыто максимальное количество запланированных дел без остатка.' },
+    { v: 'balance', t: 'Баланс: удалось продуктивно поработать и сохранить время на личный отдых.' },
+    { v: 'unknown', t: 'Пока не знаю (определить автоматически по итогам выполнения задач).' }
   ]}
 ];
 
@@ -4063,79 +4071,137 @@ function openPilotArchiveModal() {
   if (fBtn) fBtn.onclick = function() { openFiaDossierModal(true); };
 }
 
+function formatFiaOptText(txt) {
+  const colonIdx = txt.indexOf(':');
+  if (colonIdx > 0 && colonIdx < 38) return '<b>' + txt.slice(0, colonIdx + 1) + '</b>' + txt.slice(colonIdx + 1);
+  const dashIdx = txt.indexOf(' — ');
+  if (dashIdx > 0 && dashIdx < 20) return '<b>' + txt.slice(0, dashIdx) + '</b>' + txt.slice(dashIdx);
+  return txt;
+}
+
 function openFiaDossierModal(fromArchive) {
   const ov = getOrCreateTplOverlay();
   const closeDossier = function() {
     if (fromArchive) openPilotArchiveModal();
-    else {
-      ov.onclick = function(e) { if (e.target === ov) ov.style.display = 'none'; };
-      ov.style.display = 'none';
-    }
+    else { ov.onclick = function(e) { if (e.target === ov) ov.style.display = 'none'; }; ov.style.display = 'none'; }
   };
   ov.onclick = function(e) { if (e.target === ov) closeDossier(); };
 
   const savedAns = Reflect.get(schedule, '_ai_profile') || {};
   const draftAns = {};
   FIA_STRATEGY_QUESTIONS.forEach(function(qObj) {
-    Reflect.set(draftAns, qObj.id, Reflect.get(savedAns, qObj.id) || qObj.opts.at(0).v);
+    const prev = Reflect.get(savedAns, qObj.id);
+    if (qObj.multi) Reflect.set(draftAns, qObj.id, Array.isArray(prev) ? prev.slice() : [prev || 'unknown']);
+    else Reflect.set(draftAns, qObj.id, prev || 'unknown');
   });
+
   let curPage = 1;
+  const isMob = window.innerWidth < 768;
   const navLinkStyle = 'font-family:Georgia,serif;font-size:11px;font-weight:900;color:#0b1e46;border-bottom:1.5px solid #0b1e46;padding:2px 4px;cursor:pointer;text-transform:uppercase;letter-spacing:0.3px;';
 
   function renderSheet() {
     const pageQs = curPage === 1 ? FIA_STRATEGY_QUESTIONS.slice(0, 4) : FIA_STRATEGY_QUESTIONS.slice(4);
     const col = (pilot.team && pilot.team.col) ? pilot.team.col : '#e10600';
     let itemsHtml = '';
-    pageQs.forEach(function(qObj) {
+
+    pageQs.forEach(function(qObj, idx) {
       const picked = Reflect.get(draftAns, qObj.id);
+      const qNum = qObj.q.slice(0, 2).replace('.', '').padStart(2, '0');
+      const qTitle = qObj.q.replace(/^\d+\.\s*/, '');
+      const isLastOnP1 = curPage === 1 && idx === pageQs.length - 1;
+
       const optsHtml = qObj.opts.map(function(o) {
-        const isChk = o.v === picked;
-        return '<div class="fia-paper-opt" data-qid="' + qObj.id + '" data-val="' + o.v + '" style="display:flex;align-items:flex-start;gap:7px;padding:3px 0;cursor:pointer;font-size:clamp(10.5px, 1.48vh, 12px);line-height:1.28;color:' + (isChk ? '#0b1e46' : '#2b2b2b') + ';font-weight:' + (isChk ? '700' : '400') + ';">' +
-          '<span style="font-family:monospace;font-size:12px;font-weight:900;color:' + (isChk ? col : '#777') + ';flex-shrink:0;">' + (isChk ? '[✓]' : '[ ]') + '</span>' +
-          '<span style="' + (isChk ? 'text-decoration:underline;text-decoration-color:' + col + ';' : '') + '">' + o.t + '</span>' +
+        const isChk = qObj.multi ? (Array.isArray(picked) && picked.includes(o.v)) : (o.v === picked);
+        return '<div class="fia-paper-opt" data-qid="' + qObj.id + '" data-val="' + o.v + '" style="display:flex;align-items:flex-start;gap:7px;padding:2.5px 5px;margin-bottom:1.5px;border-radius:2px;cursor:pointer;font-size:clamp(10px, 1.32vh, 11.4px);line-height:1.25;color:' + (isChk ? '#0b1e46' : '#222') + ';background:' + (isChk ? 'rgba(11,30,70,0.07)' : 'transparent') + ';">' +
+          '<span style="font-family:monospace;font-size:11px;font-weight:900;color:' + (isChk ? col : '#777') + ';flex-shrink:0;">' + (isChk ? '[✓]' : '[ ]') + '</span>' +
+          '<span>' + formatFiaOptText(o.t) + '</span>' +
         '</div>';
       }).join('');
-      itemsHtml += '<div style="margin-bottom:clamp(8px, 1.3vh, 13px);padding-bottom:clamp(6px, 1vh, 10px);border-bottom:1px solid #d5cfc2;"><div style="font-family:Georgia,serif;font-size:clamp(11px, 1.55vh, 12.5px);font-weight:700;color:#111;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.2px;">' + qObj.q + '</div>' + optsHtml + '</div>';
+
+      itemsHtml +=
+        '<div style="padding-bottom:clamp(5px, 0.85vh, 9px);' + (isLastOnP1 ? '' : 'border-bottom:1px solid #d5cfc2;') + '">' +
+          '<div style="display:flex;align-items:center;gap:7px;margin-bottom:3px;">' +
+            '<span style="background:#1a1a1a;color:#faf8f2;font-family:monospace;font-size:9.5px;font-weight:900;padding:1.5px 5px;">' + qNum + '</span>' +
+            '<div style="font-family:Georgia,serif;font-size:clamp(10.5px, 1.38vh, 12px);font-weight:700;color:#111;text-transform:uppercase;letter-spacing:0.15px;">' + qTitle + '</div>' +
+          '</div>' +
+          optsHtml +
+        '</div>';
     });
+
     if (curPage === 2) {
-      itemsHtml += '<div style="background:#f1ede2;border:1px solid #ccc6b8;padding:8px 10px;font-family:Georgia,serif;font-size:10.5px;line-height:1.4;color:#444;margin-top:4px;"><b>ПРИМЕЧАНИЕ ГОНОЧНОГО ШТАБА:</b> Данные телеметрии используются инженером стратегии для расчёта оптимальных окон концентрации и отдыха. Параметры могут быть пересмотрены в любой момент через Архив документов.</div>';
+      itemsHtml +=
+        '<div style="border:1px solid #1a1a1a;background:rgba(241,237,226,0.92);padding:10px 12px;margin-top:8px;">' +
+          '<div style="font-family:monospace;font-size:9px;font-weight:900;letter-spacing:0.5px;color:#111;margin-bottom:3px;">ДЕКЛАРАЦИЯ И ПРИМЕЧАНИЕ РЕГЛАМЕНТА FIA</div>' +
+          '<div style="font-family:Georgia,serif;font-size:clamp(10px, 1.32vh, 11.2px);line-height:1.4;color:#333;">Если по отдельным пунктам выбран вариант «Пока не знаю», система автоматически определит оптимальный режим на основе ваших дальнейших результатов. Вы можете пересмотреть и перезаверить ответы в любое время через Архив документов пилота.</div>' +
+        '</div>';
     }
+    const metaStripHtml = curPage === 1
+      ? '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:9px;font-family:monospace;background:rgba(241,237,226,0.92);border:1px solid #ccc6b8;padding:4px 8px;margin-bottom:8px;position:relative;z-index:1;">' +
+          '<div>ПИЛОТ: <b>' + (pilot.name || 'DRIVER') + '</b></div><div>БОЛИД: <b>#' + (pilot.num || 16) + '</b></div><div>КОМАНДА: <b>' + (pilot.team ? pilot.team.s : 'F1') + '</b></div><div>ФОРМА: <b>F1-2026</b></div>' +
+        '</div>'
+      : '<div style="font-family:monospace;font-size:9px;color:#555;border-bottom:1px dashed #bbb;padding-bottom:4px;margin-bottom:10px;display:flex;justify-content:space-between;position:relative;z-index:1;">' +
+          '<span>CONTINUATION SHEET • ДОСЬЕ ПИЛОТА #' + (pilot.num || 16) + '</span><span>FORM F1-2026</span>' +
+        '</div>';
+
     const footerHtml = curPage === 1
-      ? '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:8px;border-top:1.5px solid #1a1a1a;"><span style="font-family:monospace;font-size:9.5px;color:#555;">FIA FORMULA ONE WORLD CHAMPIONSHIP™</span><div id="fiaNextPageBtn" style="' + navLinkStyle + '">Лист 2 / 2 →</div></div>'
-      : '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;padding-top:8px;border-top:1.5px solid #1a1a1a;gap:8px;"><div id="fiaPrevPageBtn" style="' + navLinkStyle + '">← Лист 1 / 2</div><div><div style="font-size:8px;font-family:monospace;color:#555;">ПОДПИСЬ ПИЛОТА:</div><div style="font-family:\'Palatino Linotype\',Georgia,serif;font-size:16px;color:#0b1e46;border-bottom:1px solid #1a1a1a;padding-right:10px;">' + (pilot.tag || '@pilot') + '</div></div><div id="stampSignPaperBtn" style="border:2px solid ' + col + ';color:' + col + ';padding:5px 9px;font-family:Georgia,serif;font-size:10px;font-weight:900;letter-spacing:0.4px;text-transform:uppercase;cursor:pointer;transform:rotate(-2deg);background:rgba(225,6,0,0.04);white-space:nowrap;">✓ ЗАВЕРИТЬ ДОСЬЕ</div></div>';
+      ? '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:6px;border-top:1.5px solid #1a1a1a;position:relative;z-index:1;"><span style="font-family:monospace;font-size:9px;color:#555;">FIA FORMULA ONE WORLD CHAMPIONSHIP™</span><div id="fiaNextPageBtn" style="' + navLinkStyle + '">Лист 2 / 2 →</div></div>'
+      : '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto;padding-top:6px;border-top:1.5px solid #1a1a1a;gap:8px;position:relative;z-index:1;"><div id="fiaPrevPageBtn" style="' + navLinkStyle + '">← Лист 1 / 2</div><div><div style="font-size:7.5px;font-family:monospace;color:#555;">ПОДПИСЬ ПИЛОТА:</div><div style="font-family:\'Palatino Linotype\',Georgia,serif;font-size:15px;color:#0b1e46;border-bottom:1px solid #1a1a1a;padding-right:10px;">' + (pilot.tag || '@pilot') + '</div></div><div id="stampSignPaperBtn" style="border:2px solid ' + col + ';color:' + col + ';padding:4px 9px;font-family:Georgia,serif;font-size:10px;font-weight:900;letter-spacing:0.4px;text-transform:uppercase;cursor:pointer;transform:rotate(-2deg);background:rgba(225,6,0,0.04);white-space:nowrap;">✓ ЗАВЕРИТЬ АНКЕТУ</div></div>';
+
+    const bodyLayout = curPage === 1
+      ? 'display:flex;flex-direction:column;justify-content:space-between;'
+      : 'display:flex;flex-direction:column;gap:12px;';
 
     ov.innerHTML =
-      '<div style="background:#faf8f2;color:#141414;aspect-ratio:210 / 297;height:min(90vh, 840px);width:auto;max-width:94vw;padding:clamp(10px, 1.6vh, 16px);box-shadow:0 22px 55px rgba(0,0,0,0.85);border-radius:2px;display:flex;flex-direction:column;position:relative;overflow:hidden;">' +
-        '<div style="border:2px solid #1a1a1a;border-top:5px solid ' + col + ';padding:clamp(10px, 1.8vh, 18px);flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden;">' +
-          '<div style="position:absolute;right:16px;bottom:52px;font-size:clamp(80px, 13vh, 120px);font-weight:900;font-style:italic;color:rgba(0,0,0,0.04);pointer-events:none;user-select:none;">#' + (pilot.num || 16) + '</div>' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1a1a1a;padding-bottom:7px;margin-bottom:8px;gap:8px;">' +
-            '<div style="display:flex;align-items:center;gap:9px;">' + FIA_MINI_LOGO_SVG + '<div><div style="font-family:Georgia,serif;font-size:8px;letter-spacing:1.2px;font-weight:700;color:#444;">FIA FORMULA 1 • RACE STRATEGY & TELEMETRY</div><div style="font-family:Georgia,serif;font-size:clamp(13px, 2vh, 16px);font-weight:900;">ОФИЦИАЛЬНОЕ ДОСЬЕ ПИЛОТА</div></div></div>' +
-            '<div style="display:flex;align-items:center;gap:6px;"><span style="font-family:monospace;font-size:10px;font-weight:900;background:#111;color:#fff;padding:2px 6px;">ЛИСТ ' + curPage + ' / 2</span><button type="button" id="clsPaperFiaBtn" style="background:transparent;border:1px solid #888;color:#333;padding:1px 6px;font-size:11px;cursor:pointer;">✕</button></div>' +
+      '<div style="background:#faf8f2;color:#141414;aspect-ratio:210 / 297;height:min(93vh, 880px);width:auto;max-width:95vw;padding:clamp(9px, 1.3vh, 14px);box-shadow:0 22px 55px rgba(0,0,0,0.85);border-radius:2px;display:flex;flex-direction:column;position:relative;overflow:hidden;">' +
+        '<div style="border:2px solid #1a1a1a;border-top:5px solid ' + col + ';padding:clamp(10px, 1.5vh, 15px);flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden;">' +
+          '<div style="position:absolute;right:16px;bottom:42px;font-size:clamp(115px, 17vh, 165px);font-weight:900;font-style:italic;color:rgba(0,0,0,0.045);pointer-events:none;user-select:none;z-index:0;">#' + (pilot.num || 16) + '</div>' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1a1a1a;padding-bottom:6px;margin-bottom:6px;gap:8px;position:relative;z-index:1;">' +
+            '<div style="display:flex;align-items:center;gap:8px;">' + FIA_MINI_LOGO_SVG + '<div><div style="font-family:Georgia,serif;font-size:7.5px;letter-spacing:1.1px;font-weight:700;color:#444;">FIA FORMULA 1 • STRATEGY & PLANNING</div><div style="font-family:Georgia,serif;font-size:clamp(12px, 1.85vh, 15px);font-weight:900;">АНКЕТА ПЛАНИРОВАНИЯ ПИЛОТА</div></div></div>' +
+            '<div style="display:flex;align-items:center;gap:6px;"><span style="font-family:monospace;font-size:9.5px;font-weight:900;background:#111;color:#fff;padding:2px 6px;">ЛИСТ ' + curPage + ' / 2</span><button type="button" id="clsPaperFiaBtn" style="background:transparent;border:1px solid #888;color:#333;padding:1px 6px;font-size:11px;cursor:pointer;">✕</button></div>' +
           '</div>' +
-          '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:9.5px;font-family:monospace;background:#f1ede2;border:1px solid #ccc6b8;padding:5px 8px;margin-bottom:10px;">' +
-            '<div>ПИЛОТ: <b>' + (pilot.name || 'DRIVER') + '</b></div><div>БОЛИД: <b>#' + (pilot.num || 16) + '</b></div><div>КОМАНДА: <b>' + (pilot.team ? pilot.team.s : 'F1') + '</b></div><div>ФОРМА: <b>F1-2026</b></div>' +
-          '</div>' +
-          '<div style="flex:1;overflow-y:auto;padding-right:2px;">' + itemsHtml + '</div>' + footerHtml +
+          metaStripHtml +
+          '<div style="flex:1;overflow-y:' + (isMob ? 'auto' : 'hidden') + ';padding-right:2px;position:relative;z-index:1;' + bodyLayout + '">' + itemsHtml + '</div>' + footerHtml +
         '</div>' +
       '</div>';
+    ov.style.display = 'flex';
     document.getElementById('clsPaperFiaBtn').onclick = closeDossier;
-    ov.querySelectorAll('.fia-paper-opt').forEach(function(el) { el.onclick = function() { Reflect.set(draftAns, el.getAttribute('data-qid'), el.getAttribute('data-val')); renderSheet(); }; });
+    ov.querySelectorAll('.fia-paper-opt').forEach(function(el) {
+      el.onclick = function() {
+        const qid = el.getAttribute('data-qid');
+        const val = el.getAttribute('data-val');
+        const qMeta = FIA_STRATEGY_QUESTIONS.find(function(x) { return x.id === qid; });
+        if (qMeta && qMeta.multi) {
+          let curList = Array.isArray(Reflect.get(draftAns, qid)) ? Reflect.get(draftAns, qid).slice() : [];
+          if (val === 'unknown') curList = ['unknown'];
+          else {
+            curList = curList.filter(function(x) { return x !== 'unknown'; });
+            if (curList.includes(val)) curList = curList.filter(function(x) { return x !== val; });
+            else curList.push(val);
+            if (curList.length === 0) curList = ['unknown'];
+          }
+          Reflect.set(draftAns, qid, curList);
+        } else {
+          Reflect.set(draftAns, qid, val);
+        }
+        renderSheet();
+      };
+    });
     if (document.getElementById('fiaNextPageBtn')) document.getElementById('fiaNextPageBtn').onclick = function() { curPage = 2; renderSheet(); };
     if (document.getElementById('fiaPrevPageBtn')) document.getElementById('fiaPrevPageBtn').onclick = function() { curPage = 1; renderSheet(); };
     if (document.getElementById('stampSignPaperBtn')) document.getElementById('stampSignPaperBtn').onclick = function() {
       Reflect.set(schedule, '_ai_profile', draftAns);
       const docs = Reflect.get(schedule, '_docs') || [];
-      docs.push({ id: 'fia_strat_' + Date.now(), title: 'Досье стратегии FIA (Форма F1-2026)', date: formatRuDate(selectedDate), answers: Object.assign({}, draftAns) });
+      docs.push({ id: 'fia_strat_' + Date.now(), title: 'Анкета планирования FIA (Форма F1-2026)', date: formatRuDate(selectedDate), answers: Object.assign({}, draftAns) });
       Reflect.set(schedule, '_docs', docs);
       updatePaddockMailUI();
       saveAll();
       closeDossier();
-      alert('Досье FIA заверено и подшито в Архив документов!');
+      alert('Анкета FIA заверена и подшита в Архив документов!');
     };
-
   }
   renderSheet();
 }
+
 
       
 onTap('btnLogout', async function() {
