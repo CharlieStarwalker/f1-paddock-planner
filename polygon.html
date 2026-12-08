@@ -3,860 +3,435 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>F1 Paddock 2026 • AI Strategy Lab</title>
+<title>F1 Paddock 2026 • Pure AI Lab</title>
 <style>
   :root {
     --team: #e10600; --bg: #0f0f13; --card: #18181f; --inp: #24242f;
     --txt: #ffffff; --sub: #9494a3; --brd: #2b2b36; --gold: #ffd100; --ok: #4cd964; --warn: #ff6b78;
   }
+  body.light {
+    --bg: #f0f2f6; --card: #ffffff; --inp: #e4e7ee;
+    --txt: #14141c; --sub: #5c6070; --brd: #d0d4e0; --gold: #c98a00; --ok: #1b9e3e; --warn: #d92b3a;
+  }
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: sans-serif; }
-  body { background: var(--bg); color: var(--txt); padding: 14px; max-width: 1520px; margin: 0 auto; }
-  header { border-bottom: 3px solid var(--team); padding-bottom: 10px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+  body { background: var(--bg); color: var(--txt); padding: 16px; max-width: 1280px; margin: 0 auto; transition: background 0.2s, color 0.2s; }
+  header { border-bottom: 3px solid var(--team); padding-bottom: 12px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
   h1 { font-size: 19px; font-style: italic; font-weight: 900; }
   h1 span { color: var(--team); }
   .badge { background: #a855f7; color: #fff; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 5px; font-style: normal; vertical-align: middle; }
-  .stands-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
-  .stand-tab { background: var(--card); border: 1.5px solid var(--brd); color: var(--sub); padding: 8px 12px; border-radius: 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
-  .stand-tab.act { border-color: var(--team); background: color-mix(in srgb, var(--team) 18%, var(--card)); color: var(--txt); }
-  .poly-grid { display: grid; grid-template-columns: 1fr; gap: 14px; align-items: start; }
-  @media (min-width: 1140px) { .poly-grid { grid-template-columns: 340px 1fr 410px; } }
-  .box { background: var(--card); border: 1px solid var(--brd); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .mods-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
+  .mod-tab { background: var(--card); border: 1.5px solid var(--brd); color: var(--sub); padding: 8px 12px; border-radius: 10px; font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .mod-tab.act { border-color: var(--team); background: color-mix(in srgb, var(--team) 16%, var(--card)); color: var(--txt); }
+  .lab-grid { display: grid; grid-template-columns: 1fr; gap: 16px; align-items: start; }
+  @media (min-width: 960px) { .lab-grid { grid-template-columns: 1.05fr 1fr; } }
+  .box { background: var(--card); border: 1px solid var(--brd); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
   .title { font-size: 11px; color: var(--sub); font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-  .btn { width: 100%; background: var(--team); color: #fff; border: none; padding: 10px; border-radius: 10px; font-size: 12px; font-weight: 900; text-transform: uppercase; cursor: pointer; }
-  .btn-sec { width: 100%; background: var(--inp); color: var(--txt); border: 1px solid var(--brd); padding: 8px; border-radius: 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
-  .btn-mini { background: var(--team); color: #fff; border: none; padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; }
-  .seg-row { display: flex; gap: 5px; margin-bottom: 8px; }
-  .seg-btn { flex: 1; background: var(--inp); border: 1px solid var(--brd); color: var(--sub); padding: 7px 4px; border-radius: 8px; font-size: 10.5px; font-weight: 800; cursor: pointer; text-align: center; }
+  .btn { width: 100%; background: var(--team); color: #fff; border: none; padding: 11px; border-radius: 10px; font-size: 12px; font-weight: 900; text-transform: uppercase; cursor: pointer; }
+  .btn-sec { width: 100%; background: var(--inp); color: var(--txt); border: 1px solid var(--brd); padding: 9px; border-radius: 10px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+  .btn-mini { background: var(--inp); color: var(--txt); border: 1px solid var(--brd); padding: 6px 10px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; }
+  .seg-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .seg-btn { flex: 1; min-width: 90px; background: var(--inp); border: 1px solid var(--brd); color: var(--sub); padding: 8px 6px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; }
   .seg-btn.act { background: var(--team); color: #fff; border-color: var(--team); }
-  .week-bar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 10px; }
-  .wday-pill { background: var(--inp); border: 1.5px solid var(--brd); border-radius: 9px; padding: 6px 3px; text-align: center; cursor: pointer; color: var(--txt); }
-  .wday-pill.act { border-color: var(--team); background: color-mix(in srgb, var(--team) 22%, var(--inp)); }
-  .wday-pill small { display: block; font-size: 9px; color: var(--sub); margin-top: 1px; }
-  input, select { width: 100%; background: var(--inp); border: 1px solid var(--brd); color: var(--txt); padding: 7px 9px; border-radius: 8px; font-size: 12px; outline: none; }
-  label { display: block; font-size: 10px; color: var(--sub); font-weight: 800; margin-bottom: 3px; text-transform: uppercase; }
-  .ing-card { background: var(--inp); border-left: 3px solid var(--team); border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; font-size: 11.5px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-  .thought-line { font-size: 12px; line-height: 1.45; padding: 8px 10px; background: var(--inp); border-left: 3px solid var(--gold); border-radius: 8px; margin-bottom: 7px; }
-  .thought-line.warn { border-left-color: var(--warn); }
-  .thought-line.ok { border-left-color: var(--ok); }
-  .fia-paper { background: #faf8f2; color: #141414; border: 2px solid #1a1a1a; border-top: 5px solid var(--team); border-radius: 4px; padding: 11px; max-height: 490px; overflow-y: auto; }
-  .fia-q { padding-bottom: 7px; margin-bottom: 7px; border-bottom: 1px solid #d5cfc2; }
-  .fia-qt { font-family: Georgia, serif; font-size: 11.5px; font-weight: 900; margin-bottom: 4px; color: #111; }
-  .fia-opt { display: flex; gap: 6px; font-size: 10.5px; line-height: 1.3; padding: 3px 5px; border-radius: 3px; cursor: pointer; margin-bottom: 2px; }
-  .fia-opt.chk { background: rgba(11, 30, 70, 0.09); color: #0b1e46; font-weight: 700; }
-  .evo-pill { background: var(--inp); border: 1px solid var(--brd); border-radius: 10px; padding: 9px 11px; margin-bottom: 8px; font-size: 11.5px; }
-  .slider-row { margin-bottom: 8px; }
-  .slider-row span { float: right; color: var(--gold); font-weight: 900; }
-  .tg-wrap { position: relative; margin: 6px 0; padding-left: 62px; }
-  .tg-canvas { position: relative; width: 100%; border-left: 1px solid var(--brd); }
-  .tg-hr-line { position: absolute; left: -32px; right: 0; border-top: 1px dashed var(--brd); pointer-events: none; }
-  .tg-hr-lbl { position: absolute; left: -62px; transform: translateY(-50%); font-family: monospace; font-size: 9px; font-weight: 800; color: var(--sub); opacity: 0.7; }
-  .tg-item { position: absolute; left: 6px; right: 0; box-sizing: border-box; overflow: hidden; }
-  .tg-item.reg-block { background: repeating-linear-gradient(-45deg, var(--inp), var(--inp) 8px, #1f1f29 8px 16px); border: 1px solid var(--brd); border-left: 4px solid #777; border-radius: 8px; padding: 4px 10px; z-index: 2; }
-  .tg-item.sys-road { left: 6px; z-index: 4; padding: 0 7px; font-size: 8.5px; line-height: 14px; height: 15px !important; background: var(--card); border: 1px dashed var(--brd); color: var(--sub); display: flex; align-items: center; border-radius: 5px; }
-  .tg-item.overlay-task { left: 18px; z-index: 5; background: var(--inp); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35); border: 1px solid var(--brd); border-left: 4px solid var(--team); padding: 4px 8px; border-radius: 8px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
-  .tg-item.overlay-task:hover { border-color: var(--gold); z-index: 20; }
-  .tg-item.overlay-task.done { opacity: 0.72; border-left-color: var(--ok); }
-  .tg-item.overlay-task.fail { border-left-color: var(--warn); background: #2b161b; }
-  .f1-day-rail { position: absolute; left: 26px; top: 0; bottom: 0; width: 28px; background: #181922; border-radius: 6px; box-shadow: inset 0 0 8px rgba(0,0,0,0.75); }
-  .f1-kerb-l { position: absolute; left: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 3px 0 0 3px; background: repeating-linear-gradient(to bottom, #e10600 0 7px, #ffffff 7px 14px); }
-  .f1-kerb-r { position: absolute; right: 0; top: 2px; bottom: 2px; width: 3px; border-radius: 0 3px 3px 0; background: repeating-linear-gradient(to bottom, #e10600 0 7px, #ffffff 7px 14px); }
-  .f1-start-grid { position: absolute; top: 5px; left: 4px; right: 4px; height: 26px; background: repeating-linear-gradient(to bottom, rgba(255,255,255,0.4) 0 2px, transparent 2px 7px); }
-  .f1-finish-line { position: absolute; bottom: 4px; left: 4px; right: 4px; height: 9px; background-image: conic-gradient(#fff 90deg, #111 90deg 180deg, #fff 180deg 270deg, #111 270deg); background-size: 6px 6px; border-radius: 2px; }
-  .sleep-pill-bar { background: var(--inp); border: 1px solid var(--brd); border-left: 4px solid var(--gold); border-radius: 10px; padding: 7px 10px; font-size: 12px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+  .meter-wrap { background: var(--inp); border: 1px solid var(--brd); border-radius: 10px; padding: 10px 12px; margin-bottom: 9px; }
+  .meter-hdr { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; margin-bottom: 5px; }
+  .meter-bar { height: 8px; background: var(--card); border-radius: 99px; overflow: hidden; border: 1px solid var(--brd); }
+  .meter-fill { height: 100%; background: var(--team); transition: width 0.25s ease; }
+  .verdict-box { background: var(--inp); border-left: 4px solid var(--gold); border-radius: 10px; padding: 12px; font-size: 12.5px; line-height: 1.5; margin-bottom: 10px; }
+  .verdict-box.ok { border-left-color: var(--ok); }
+  .verdict-box.warn { border-left-color: var(--warn); }
+  .slot-pill { background: var(--inp); border-left: 4px solid var(--team); border-radius: 8px; padding: 8px 11px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; }
+  .log-row { font-size: 11px; color: var(--sub); padding: 6px 0; border-bottom: 1px dashed var(--brd); line-height: 1.4; }
 </style>
 </head>
 <body>
+
 <header>
   <div>
-    <h1>F1 <span>STRATEGY POLYGON</span> <span class="badge">7 STANDS • LIVE</span></h1>
-    <div id="standGoalBanner" style="font-size:11.5px;color:var(--gold);margin-top:3px;font-weight:700;"></div>
+    <h1>F1 <span>PURE AI LAB</span> <span class="badge">ISOLATED TESTS</span></h1>
+    <div id="modGoalTxt" style="font-size:12px;color:var(--gold);margin-top:3px;font-weight:700;"></div>
   </div>
-  <button type="button" class="btn-mini" style="background:#3b181c;color:#ff6b78;border:1px solid #6b242c;" id="resetStandBtn">↺ Сбросить текущий стенд</button>
+  <div style="display:flex;gap:8px;align-items:center;">
+    <button type="button" class="btn-mini" id="polyThemeBtn">☀️ Светлая тема</button>
+    <button type="button" class="btn-mini" style="background:#3b181c;color:#ff6b78;border-color:#6b242c;" id="resetModBtn">↺ Сбросить опыт модуля</button>
+  </div>
 </header>
 
-<div class="stands-bar" id="standsBar"></div>
+<div class="mods-bar" id="modsBar"></div>
 
-<div class="poly-grid">
+<div class="lab-grid">
   <div>
     <div class="box">
-      <div class="title"><span>1. Задачи стенда (фиксированы)</span><span id="ingCountLbl" style="color:var(--gold);"></span></div>
-      <div id="customAdderBox" style="display:none;margin-bottom:8px;padding-bottom:8px;border-bottom:1px dashed var(--brd);">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px;">
-          <select id="cLoadSel">
-            <option value="focus">🧠 Фокус</option>
-            <option value="routine">📋 Рутина</option>
-            <option value="phys">💪 Физика</option>
-            <option value="chores">🧹 Быт</option>
-            <option value="rest">🌿 Отдых</option>
-          </select>
-          <select id="cDurSel">
-            <option value="30">30 мин</option>
-            <option value="60" selected>60 мин</option>
-            <option value="90">90 мин</option>
-            <option value="150">150 мин</option>
-          </select>
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:5px;">
-          <select id="cLocSel">
-            <option value="home">🏠 Дома</option>
-            <option value="city_uni">🏛️ Центр • Универ</option>
-            <option value="city_gym">🏋️ Центр • Зал</option>
-            <option value="road">🚗 В дороге</option>
-            <option value="any">📱 Везде</option>
-          </select>
-          <select id="cFlagSel">
-            <option value="none">Обычная</option>
-            <option value="split">🧩 Можно дробить</option>
-            <option value="hard">🔥 Тяжело начать</option>
-            <option value="split_hard">🧩🔥 Дробить + тяжело</option>
-          </select>
-        </div>
-        <button type="button" class="btn-mini" style="width:100%;" id="addCustomIngBtn">+ Добавить задачу в набор</button>
-      </div>
-      <div id="ingredientsHost"></div>
+      <div class="title"><span>1. Изолированные условия эксперимента</span><span id="stepCounterBadge" style="color:var(--gold);">0 шагов</span></div>
+      <div id="modControlsHost"></div>
     </div>
 
     <div class="box">
-      <div class="title"><span>2. Базовый режим дня</span></div>
-      <div class="seg-row" id="baseRegRow">
-        <button type="button" class="seg-btn act" data-r="empty">Свободный</button>
-        <button type="button" class="seg-btn" data-r="study">Учёба 09–14 (Центр)</button>
-        <button type="button" class="seg-btn" data-r="work">Работа 10–18 (Центр)</button>
-      </div>
-    </div>
-
-    <div class="box">
-      <div class="title"><span>3. Анкета пилота FIA</span><span style="font-size:9px;color:var(--ok);">АВТО-ПЕРЕСЧЁТ</span></div>
-      <div class="fia-paper" id="polyFiaHost"></div>
+      <div class="title"><span>2. Подать сигнал обратной связи (Симуляция факта)</span></div>
+      <div id="modFeedbackHost"></div>
     </div>
   </div>
 
   <div>
-    <div class="box">
-      <div class="title"><span>Расписание дня (живой пересчёт)</span><span id="curDayLabel" style="color:var(--team);">ПОНЕДЕЛЬНИК</span></div>
-      <div class="week-bar" id="weekBar" style="display:none;"></div>
-
-      <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;background:var(--inp);padding:9px;border-radius:12px;margin-bottom:10px;align-items:end;">
-        <div><label>🌙 Отбой</label><input type="time" id="polySleepInp" value="23:30"></div>
-        <div><label>☀️ Подъём (факт)</label><input type="time" id="polyWakeInp" value="07:30"></div>
-        <div>
-          <div id="sleepSummaryPill" style="font-size:11px;font-weight:800;color:var(--ok);margin-bottom:3px;">Сон: 8ч 00м</div>
-          <select id="polyMoodSel">
-            <option value="high">⚡ Состояние: Бодрый</option>
-            <option value="mid" selected>👌 Состояние: Норм</option>
-            <option value="low">🪫 Состояние: Устал</option>
-            <option value="fog">🌫️ Состояние: Туман</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="dayScheduleHost"></div>
-
-         <div id="dayScheduleHost"></div>
-
-      <div id="taskFactPanel" style="display:none;background:var(--inp);border:1.5px solid var(--gold);border-radius:12px;padding:10px;margin-top:10px;">
-
-        <div class="title" style="color:var(--gold);margin-bottom:6px;"><span id="tfTaskTitle">Отметка факта по задаче</span><button type="button" id="clsTfBtn" style="background:none;border:none;color:var(--sub);cursor:pointer;font-weight:900;">✕</button></div>
-        <label>1. Сколько времени заняло по факту?</label>
-        <div class="seg-row" id="tfTimeRow">
-          <button type="button" class="seg-btn" data-m="0.75">⚡ −25%</button>
-          <button type="button" class="seg-btn act" data-m="1.0">👌 По плану</button>
-          <button type="button" class="seg-btn" data-m="1.35">🐢 +35%</button>
-          <button type="button" class="seg-btn" data-m="1.65">🐌 +65%</button>
-          <button type="button" class="seg-btn" data-m="0">❌ Провал</button>
-        </div>
-        <label>2. Как самочувствие после задачи?</label>
-        <div class="seg-row" id="tfFeelRow">
-          <button type="button" class="seg-btn act" data-f="fresh">🔥 Бодро / легко</button>
-          <button type="button" class="seg-btn" data-f="ok">👌 Норм</button>
-          <button type="button" class="seg-btn" data-f="drained">🥵 Выжат</button>
-          <button type="button" class="seg-btn" data-f="fog">🌫️ Голова не варит</button>
-        </div>
-        <button type="button" class="btn-mini" style="width:100%;margin-top:4px;" id="saveTaskFactBtn">Записать телеметрию задачи ✓</button>
-      </div>
-
-      <div style="background:var(--inp);border:1px solid var(--brd);border-radius:12px;padding:10px;margin-top:10px;">
-        <div class="title" style="margin-bottom:6px;"><span>Оценка работы Стратега за день</span></div>
-        <div class="seg-row" id="fbRatingRow">
-          <button type="button" class="seg-btn act" data-v="5">🔥 Супер</button>
-          <button type="button" class="seg-btn" data-v="3">👌 Норм</button>
-          <button type="button" class="seg-btn" data-v="1">👎 Неудобно</button>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <input type="text" id="fbCommentInp" placeholder="Комментарий (напр.: слишком плотно утром, мало отдыха после дороги)...">
-          <button type="button" class="btn-mini" id="sendDayFeedbackBtn">Обучить 🧠</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div>
-    <div class="box" style="border-top:3px solid var(--gold);">
-      <div class="title"><span style="color:var(--gold);">🧠 Мысли Менеджера (в реальном времени)</span></div>
-      <div id="thoughtsStreamHost" style="max-height:370px;overflow-y:auto;"></div>
+    <div class="box" style="border-top:3px solid var(--team);">
+      <div class="title"><span>3. Решение модели и итоговая сетка</span></div>
+      <div id="modDecisionHost"></div>
     </div>
 
     <div class="box" style="border-top:3px solid #a855f7;">
-      <div class="title"><span style="color:#c084fc;">🧬 Память и эволюция</span><span id="evoLevelBadge" style="color:#c084fc;">0 замеров</span></div>
-      <div id="evoMemoryHost"></div>
-      <div style="border-top:1px dashed var(--brd);padding-top:9px;margin-top:9px;">
-        <div class="title" style="margin-bottom:6px;"><span>Ползунки характера (живые)</span></div>
-        <div class="slider-row"><label>Защита от усталости и недосыпа <span id="wFatigueVal">1.0</span></label><input type="range" id="wFatigueInp" min="0.2" max="2.0" step="0.1" value="1.0"></div>
-        <div class="slider-row"><label>Паузы отдыха между делами <span id="wBufferVal">1.0</span></label><input type="range" id="wBufferInp" min="0.2" max="2.0" step="0.1" value="1.0"></div>
-        <div class="slider-row" style="margin-bottom:0;"><label>Притяжение одинаковых локаций <span id="wLocVal">1.0</span></label><input type="range" id="wLocInp" min="0.2" max="2.0" step="0.1" value="1.0"></div>
-      </div>
+      <div class="title"><span style="color:#a855f7;">4. Внутренние веса и уверенность модели</span></div>
+      <div id="modWeightsHost"></div>
+      <div class="title" style="margin-top:12px;margin-bottom:4px;"><span>Журнал обучения (почему сдвинулись веса)</span></div>
+      <div id="modLogHost" style="max-height:190px;overflow-y:auto;"></div>
     </div>
   </div>
 </div>
 
 <script>
-const DAYS_META = [
-  { short: 'ПН', full: 'ПОНЕДЕЛЬНИК' },
-  { short: 'ВТ', full: 'ВТОРНИК' },
-  { short: 'СР', full: 'СРЕДА' },
-  { short: 'ЧТ', full: 'ЧЕТВЕРГ' },
-  { short: 'ПТ', full: 'ПЯТНИЦА' },
-  { short: 'СБ', full: 'СУББОТА' },
-  { short: 'ВС', full: 'ВОСКРЕСЕНЬЕ' }
-];
-
-const STANDS_DEF = [
-  {
-    id: 'bio',
-    title: '🌅 1. Биоритмы и сон',
-    goal: 'Меняй пункт 1 в Анкете FIA (Жаворонок / Раскачка / Сова) или время отбоя — смотри, как тяжёлый Фокус сам переезжает по сетке.',
-    isWeek: false,
-    baseReg: 'empty',
-    sleep: '23:30',
-    wake: '07:30',
-    tasks: [
-      { id: 'b1', title: '🧠 Сложный проект (2ч)', load: 'focus', dur: 120, loc: 'home', split: false, hard: true },
-      { id: 'b2', title: '🧹 Утренний быт (40м)', load: 'chores', dur: 40, loc: 'home', split: false, hard: false },
-      { id: 'b3', title: '📋 Разбор почты (45м)', load: 'routine', dur: 45, loc: 'any', split: false, hard: false },
-      { id: 'b4', title: '🌿 Вечерний отдых (40м)', load: 'rest', dur: 40, loc: 'home', split: false, hard: false }
-    ]
-  },
-  {
-    id: 'split',
-    title: '🧩 2. Дробление и фокус',
-    goal: 'Переключай пункт 2 Анкеты («Короткие отрезки» ↔ «Длительные периоды») и смотри, как 3-часовая задача режется на подходы с паузами.',
-    isWeek: false,
-    baseReg: 'empty',
-    sleep: '23:30',
-    wake: '08:00',
-    tasks: [
-      { id: 's1', title: '🧠 Курсовая / код (3ч)', load: 'focus', dur: 180, loc: 'home', split: true, hard: true },
-      { id: 's2', title: '📋 Мелкие правки (30м)', load: 'routine', dur: 30, loc: 'any', split: false, hard: false },
-      { id: 's3', title: '🧹 Порядок на столе (30м)', load: 'chores', dur: 30, loc: 'home', split: false, hard: false }
-    ]
-  },
-  {
-    id: 'mix',
-    title: '🔀 3. Чередование задач',
-    goal: 'Меняй пункт 3 Анкеты («Чередовать нагрузки» ↔ «Однотипные одним блоком») и наблюдай за порядком блоков.',
-    isWeek: false,
-    baseReg: 'empty',
-    sleep: '23:30',
-    wake: '08:00',
-    tasks: [
-      { id: 'm1', title: '🧠 Аналитика #1 (50м)', load: 'focus', dur: 50, loc: 'home', split: false, hard: false },
-      { id: 'm2', title: '🧠 Аналитика #2 (50м)', load: 'focus', dur: 50, loc: 'home', split: false, hard: false },
-      { id: 'm3', title: '🧹 Готовка обеда (45м)', load: 'chores', dur: 45, loc: 'home', split: false, hard: false },
-      { id: 'm4', title: '📋 Заполнение таблиц (45м)', load: 'routine', dur: 45, loc: 'home', split: false, hard: false }
-    ]
-  },
-  {
-    id: 'geo',
-    title: '📍 4. География и локации',
-    goal: 'Включена Учёба в Центре (09–14). Смотри, как Стратег приклеит дело в Центре к учёбе и вставит отдых после дороги.',
-    isWeek: false,
-    baseReg: 'study',
-    sleep: '23:30',
-    wake: '07:30',
-    tasks: [
-      { id: 'g1', title: '🏋️ Тренировка (Центр • Зал)', load: 'phys', dur: 75, loc: 'city_gym', split: false, hard: false },
-      { id: 'g2', title: '📋 Конспект (Везде)', load: 'routine', dur: 35, loc: 'any', split: false, hard: false },
-      { id: 'g3', title: '🧠 Домашка (Дома)', load: 'focus', dur: 60, loc: 'home', split: false, hard: false }
-    ]
-  },
-  {
-    id: 'late',
-    title: '⏳ 5. Дедлайны и просып',
-    goal: 'Сдвинь фактический подъём с 07:30 на 10:30 или поменяй пункт 4 Анкеты («С запасом» ↔ «К дедлайну»).',
-    isWeek: false,
-    baseReg: 'empty',
-    sleep: '01:30',
-    wake: '07:30',
-    tasks: [
-      { id: 'l1', title: '⏳ Срочный отчёт (2.5ч)', load: 'focus', dur: 150, loc: 'home', split: true, hard: true },
-      { id: 'l2', title: '💪 Разминка (40м)', load: 'phys', dur: 40, loc: 'home', split: false, hard: false },
-      { id: 'l3', title: '🧹 Бытовые дела (45м)', load: 'chores', dur: 45, loc: 'home', split: false, hard: false }
-    ]
-  },
-  {
-    id: 'evo',
-    title: '🧬 6. Эволюция недели (ПН–ВС)',
-    goal: 'Кликай на задачи на сетке, отмечай реальное время и самочувствие после них + пиши отзывы, чтобы видеть эволюцию по дням.',
-    isWeek: true,
-    baseReg: 'study',
-    sleep: '23:30',
-    wake: '07:30',
-    tasks: [
-      { id: 'e1', title: '🧠 Главная задача (90м)', load: 'focus', dur: 90, loc: 'home', split: true, hard: true },
-      { id: 'e2', title: '📋 Текучка (40м)', load: 'routine', dur: 40, loc: 'any', split: false, hard: false },
-      { id: 'e3', title: '💪 Спорт / прогулка (60м)', load: 'phys', dur: 60, loc: 'city_gym', split: false, hard: false }
-    ]
-  },
-  {
-    id: 'custom',
-    title: '🛠️ 7. Свой конструктор',
-    goal: 'Собери свой набор задач слева — они зафиксируются и будут мгновенно реагировать на любые настройки.',
-    isWeek: true,
-    baseReg: 'empty',
-    sleep: '23:30',
-    wake: '07:30',
-    tasks: []
-  }
-];
-
-const FIA_QUESTIONS = [
-  { id: 'start', q: '1. Включение после сна:', opts: [
-    { v: 'fast', t: 'Сразу (через 15–20 мин готов к сложному)' },
-    { v: 'warm', t: 'Постепенно (нужно 60–90 мин на раскачку)' },
-    { v: 'owl', t: 'Во второй половине дня (пик ближе к вечеру)' },
-    { v: 'unknown', t: 'Пока не знаю (определить по факту)' }
-  ]},
-  { id: 'focus', q: '2. Удержание внимания:', opts: [
-    { v: 'sprint', t: 'Короткими отрезками по 30–40 мин' },
-    { v: 'deep', t: 'Длительными периодами по 60–90 мин' },
-    { v: 'adaptive_load', t: 'Зависит от задачи (сложное дробить, лёгкое подряд)' },
-    { v: 'unknown', t: 'Пока не знаю (определить по факту)' }
-  ]},
-  { id: 'switch', q: '3. Переключение задач:', opts: [
-    { v: 'mix', t: 'Чередовать разные типы нагрузок' },
-    { v: 'mono', t: 'Закрывать однотипные дела одним блоком' },
-    { v: 'unknown', t: 'Пока не знаю (определить по факту)' }
-  ]},
-  { id: 'buffer', q: '4. Резерв времени:', opts: [
-    { v: 'safe', t: 'С запасом (+15–20% пауз между делами)' },
-    { v: 'tight', t: 'Плотный график без лишних пауз' },
-    { v: 'rush', t: 'Работа ближе к дедлайну' },
-    { v: 'unknown', t: 'Пока не знаю (определить по факту)' }
-  ]},
-  { id: 'road_tax', q: '5. Отдых после дороги:', opts: [
-    { v: '0', t: '0 мин — готов сразу к делам' },
-    { v: '20', t: '20 мин на переключение' },
-    { v: '45', t: '45 мин полноценного отдыха' },
-    { v: 'unknown', t: 'Пока не знаю (определить по факту)' }
-  ]}
-];
-
-const labState = {
-  standIdx: 0,
-  activeDay: 0,
-  customSeq: 1,
-  selectedBlock: null,
-  fia: { start: 'unknown', focus: 'unknown', switch: 'unknown', buffer: 'unknown', road_tax: 'unknown' },
-  days: [],
-  factLogs: {},
-  evo: {
-    samples: 0,
-    durFactor: { focus: 1.0, routine: 1.0, phys: 1.0, chores: 1.0, rest: 1.0 },
-    inferredFia: {},
-    morningScore: 0,
-    eveningScore: 0,
-    feedbackLog: [],
-    weights: { fatigue: 1.0, buffer: 1.0, loc: 1.0 }
-  }
+function applyPolyTheme(mode) {
+  const isLight = mode === 'light';
+  document.body.classList.toggle('light', isLight);
+  const b = document.getElementById('polyThemeBtn');
+  if (b) b.textContent = isLight ? '🌙 Тёмная тема' : '☀️ Светлая тема';
+}
+applyPolyTheme(localStorage.getItem('f1_poly_theme') || 'dark');
+document.getElementById('polyThemeBtn').onclick = function() {
+  const next = document.body.classList.contains('light') ? 'dark' : 'light';
+  localStorage.setItem('f1_poly_theme', next);
+  applyPolyTheme(next);
 };
 
-function resetLabForStand(idx) {
-  labState.standIdx = idx;
-  labState.activeDay = 0;
-  labState.selectedBlock = null;
-  const st = STANDS_DEF.at(idx);
-  labState.days = [];
-  for (let i = 0; i < 7; i++) {
-    labState.days.push({
-      idx: i,
-      sleep: st.sleep,
-      wake: st.wake,
-      mood: 'mid',
-      baseReg: (st.isWeek && i >= 5) ? 'empty' : st.baseReg,
-      fbRating: '5'
-    });
-  }
-}
-resetLabForStand(0);
+const MODULES = [
+  { id: 'chrono', title: '🌅 1. Эффективные часы (Хронотип)', goal: 'Проверяем: ставит ли модель сложную задачу в эффективные часы и как находит их сама при выборе «Пока не знаю».' },
+  { id: 'split', title: '🧩 2. Дробление задач', goal: 'Проверяем: подбирает ли модель длину подхода (30 / 45 / 90 мин) под тип задачи и переучивается ли при усталости.' },
+  { id: 'sleep', title: '🛌 3. Детектор недосыпа (Фильтр шума)', goal: 'Главный тест: если пилот провалил дело из-за недосыпа (4.5 ч), модель НЕ должна портить его эффективные часы!' },
+  { id: 'switch', title: '🔀 4. Чередование нагрузок', goal: 'Проверяем: понимает ли модель, когда задачи нужно чередовать (Фокус → Быт), а когда склеивать в моноблок.' },
+  { id: 'geo', title: '📍 5. География и дорога', goal: 'Проверяем: склеивает ли модель дела в одной локации и калибрует ли время отдыха после дороги.' },
+  { id: 'barrier', title: '🔥 6. Барьер старта + Дедлайн', goal: 'Проверяем: ставит ли модель разминку перед задачей «Тяжело начать» и делит ли дедлайн заранее.' }
+];
 
-function pad(n) { return n < 10 ? '0' + n : '' + n; }
-function t2m(s) {
-  const p = (s || '00:00').split(':');
-  return (parseInt(p.at(0), 10) || 0) * 60 + (parseInt(p.at(1), 10) || 0);
-}
-function m2t(m) {
-  let v = Math.round(m) % 1440;
-  if (v < 0) v += 1440;
-  return pad(Math.floor(v / 60)) + ':' + pad(v % 60);
-}
-function sleepMins(sl, wk) {
-  const s = t2m(sl);
-  const w = t2m(wk);
-  return w >= s ? (w - s) : (1440 - s + w);
-}
-function getEffectiveFia(key) {
-  const raw = Reflect.get(labState.fia, key);
-  if (raw && raw !== 'unknown') return raw;
-  return Reflect.get(labState.evo.inferredFia, key) || 'unknown';
+const aiState = {
+  modIdx: 0,
+  chrono: { steps: 0, declared: 'unknown', morningEff: 0.50, eveningEff: 0.50, logs: new Array() },
+  split: { steps: 0, taskDur: 150, canSplit: true, taskKind: 'boring', optChunk: 60, logs: new Array() },
+  sleep: { steps: 0, sleepHours: 8.0, morningTrust: 0.85, fatigueShield: 0.20, logs: new Array() },
+  switchMod: { steps: 0, pref: 'unknown', mixWeight: 0.50, logs: new Array() },
+  geo: { steps: 0, hasUni: true, roadRest: 15, clusterWeight: 0.70, logs: new Array() },
+  barrier: { steps: 0, isHard: true, daysLeft: 3, warmupNeed: 0.50, logs: new Array() }
+};
+
+function clamp01(v) { return Math.max(0.05, Math.min(0.98, +v.toFixed(2))); }
+function pct(v) { return Math.round(v * 100) + '%'; }
+function meterHtml(label, val, col) {
+  return '<div class="meter-wrap"><div class="meter-hdr"><span>' + label + '</span><span style="color:' + (col || 'var(--gold)') + ';">' + pct(val) + '</span></div><div class="meter-bar"><div class="meter-fill" style="width:' + pct(val) + ';background:' + (col || 'var(--team)') + ';"></div></div></div>';
 }
 
-function getBaseBlocks(dayObj) {
-  if (dayObj.baseReg === 'study') {
-    return [
-      { start: 510, end: 540, title: '🚗 Дорога на учёбу', loc: 'city', isReg: true },
-      { start: 540, end: 840, title: '📚 Учёба (Центр)', loc: 'city', isReg: true },
-      { start: 840, end: 870, title: '🚗 Дорога домой', loc: 'home', isReg: true, afterRoad: true }
-    ];
-  }
-  if (dayObj.baseReg === 'work') {
-    return [
-      { start: 560, end: 600, title: '🚗 Дорога на работу', loc: 'city', isReg: true },
-      { start: 600, end: 1080, title: '💼 Работа (Центр)', loc: 'city', isReg: true },
-      { start: 1080, end: 1120, title: '🚗 Дорога домой', loc: 'home', isReg: true, afterRoad: true }
-    ];
-  }
-  return [];
-}
-
-function computeLivePlan(dayIdx) {
-  const stand = STANDS_DEF.at(labState.standIdx);
-  const day = labState.days.at(dayIdx);
-  const thoughts = [];
-  const wStart = t2m(day.wake);
-  let sEnd = t2m(day.sleep);
-  if (sEnd <= wStart) sEnd += 1440;
-
-  let streak = 0;
-  for (let i = dayIdx; i >= 0; i--) {
-    const d = labState.days.at(i);
-    if (d && sleepMins(d.sleep, d.wake) < 420) streak++;
-    else break;
-  }
-
-  const slDur = sleepMins(day.sleep, day.wake);
-  const fatW = labState.evo.weights.fatigue;
-  const bufW = labState.evo.weights.buffer;
-  const locW = labState.evo.weights.loc;
-
-  let focusCap = 240;
-  if (slDur < 420 || streak >= 2 || day.mood === 'low' || day.mood === 'fog') {
-    const pen = Math.round((streak >= 3 ? 0.5 : 0.3) * fatW * 100);
-    focusCap = Math.max(60, Math.round(240 * (1 - pen / 100)));
-    thoughts.push({ lvl: 'warn', txt: '⚠️ Сон ' + Math.floor(slDur / 60) + 'ч ' + pad(slDur % 60) + 'м (серия недосыпа: ' + streak + ' дн.) и состояние «' + day.mood + '». Снижаю лимит Фокуса до ' + focusCap + ' мин.' });
-  } else {
-    thoughts.push({ lvl: 'ok', txt: '✅ Восстановление в норме (' + Math.floor(slDur / 60) + 'ч ' + pad(slDur % 60) + 'м). Полный допуск к нагрузке (' + focusCap + ' мин).' });
-  }
-
-  const effStart = getEffectiveFia('start');
-  const effFocus = getEffectiveFia('focus');
-  const effSwitch = getEffectiveFia('switch');
-  const effBuffer = getEffectiveFia('buffer');
-  const effRoad = getEffectiveFia('road_tax');
-
-  const roadRest = effRoad === 'unknown' ? 15 : parseInt(effRoad, 10);
-  const pauseMin = Math.round((effBuffer === 'safe' ? 20 : (effBuffer === 'tight' ? 5 : 10)) * bufW);
-
-  const busy = getBaseBlocks(day).map(function(b) {
-    return Object.assign({}, b, { end: b.afterRoad ? b.end + roadRest : b.end });
-  });
-  if (busy.some(function(b) { return b.afterRoad; }) && roadRest > 0) {
-    thoughts.push({ lvl: 'info', txt: '🛣️ После дороги заложил ' + roadRest + ' мин на переключение и отдых.' });
-  }
-
-  const slots = [];
-  let cursor = wStart + (effStart === 'warm' ? 45 : 15);
-  if (effStart === 'warm') thoughts.push({ lvl: 'info', txt: '🌅 В анкете «Постепенное включение»: оставляю 45 мин после подъёма на раскачку.' });
-
-  busy.sort(function(a, b) { return a.start - b.start; });
-  busy.forEach(function(b) {
-    if (b.start - cursor >= 25) slots.push({ start: cursor, end: b.start, ctxLoc: b.loc });
-    if (b.end > cursor) cursor = b.end;
-  });
-  if (sEnd - cursor >= 25) slots.push({ start: cursor, end: sEnd, ctxLoc: 'home' });
-
-  const workList = [];
-  stand.tasks.forEach(function(t) {
-    const f = Reflect.get(labState.evo.durFactor, t.load) || 1.0;
-    const realDur = Math.round(t.dur * f);
-    if (t.split && realDur > 60 && (effFocus === 'sprint' || effFocus === 'adaptive_load' || streak >= 2)) {
-      const partDur = 45;
-      const parts = Math.min(3, Math.ceil(realDur / partDur));
-      thoughts.push({ lvl: 'info', txt: '🧩 Режу «' + t.title + '» на ' + parts + ' подхода по ' + partDur + ' мин.' });
-      for (let p = 1; p <= parts; p++) {
-        workList.push(Object.assign({}, t, { uid: t.id + '_p' + p, title: t.title + ' [' + p + '/' + parts + ']', dur: partDur }));
-      }
-    } else {
-      workList.push(Object.assign({}, t, { uid: t.id + '_p1', dur: realDur }));
-    }
-  });
-
-  if (effSwitch === 'mono') {
-    workList.sort(function(a, b) { return a.load.localeCompare(b.load); });
-    thoughts.push({ lvl: 'info', txt: '🧱 Режим «Однотипные блоком»: сгруппировал похожие задачи подряд.' });
-  } else if (effSwitch === 'mix') {
-    thoughts.push({ lvl: 'info', txt: '🔀 Режим «Чередование»: стараюсь не ставить две одинаковые нагрузки подряд.' });
-  }
-
-  const placed = [];
-  let usedFocus = 0;
-
-  workList.forEach(function(task) {
-    if (task.load === 'focus' && usedFocus + 30 > focusCap) {
-      thoughts.push({ lvl: 'warn', txt: '🛑 Отложил «' + task.title + '» на следующий день: дневной лимит Фокуса исчерпан.' });
-      return;
-    }
-
-    let bestSl = null;
-    let bestScore = -999;
-
-    slots.forEach(function(sl) {
-      if (sl.end - sl.start < task.dur) return;
-      let sc = 50;
-      const isEve = sl.start >= 960;
-      if (task.load === 'focus') {
-        if (effStart === 'fast' && !isEve) sc += 25;
-        if (effStart === 'owl' && isEve) sc += 35;
-        if (effStart === 'owl' && !isEve) sc -= 25;
-        if (task.hard && isEve && effStart !== 'owl') sc -= 30;
-      }
-      if (effBuffer === 'rush' && isEve) sc += 15;
-      const tZone = (task.loc || '').startsWith('city') ? 'city' : task.loc;
-      if (tZone !== 'any') {
-        if (sl.ctxLoc === tZone) sc += Math.round(35 * locW);
-        else sc -= Math.round(25 * locW);
-      }
-      const prev = placed.at(-1);
-      if (prev) {
-        if (effSwitch === 'mix' && prev.load === task.load) sc -= 25;
-        if (effSwitch === 'mono' && prev.load === task.load) sc += 20;
-      }
-      if (sc > bestScore) { bestScore = sc; bestSl = sl; }
-    });
-
-    if (!bestSl) {
-      thoughts.push({ lvl: 'warn', txt: '📦 «' + task.title + '» (' + task.dur + 'м) не влезло в свободные окна дня.' });
-      return;
-    }
-
-    const st = bestSl.start;
-    const en = st + task.dur;
-    bestSl.start = en + pauseMin;
-    if (task.load === 'focus') usedFocus += task.dur;
-
-    thoughts.push({ lvl: 'ok', txt: '📌 ' + m2t(st) + '–' + m2t(en) + ' → «' + task.title + '» (оценка окна: ' + bestScore + ' б.).' });
-    placed.push({ uid: task.uid, start: st, end: en, title: task.title, load: task.load, isReg: false });
-  });
-
-  return {
-    blocks: getBaseBlocks(day).concat(placed).sort(function(a, b) { return a.start - b.start; }),
-    thoughts: thoughts
-  };
-}
-let pickedTimeMult = '1.0';
-let pickedFeel = 'fresh';
-
-function saveSelectedTaskFact() {
-  const blk = labState.selectedBlock;
-  if (!blk) return;
-  const key = labState.standIdx + '_' + labState.activeDay + '_' + blk.uid;
-  const mult = parseFloat(pickedTimeMult);
-  const isFail = mult === 0;
-
-  Reflect.set(labState.factLogs, key, { mult: mult, feel: pickedFeel, fail: isFail });
-  labState.evo.samples++;
-
-  if (!isFail) {
-    const curF = Reflect.get(labState.evo.durFactor, blk.load) || 1.0;
-    const nextF = Math.max(0.7, Math.min(1.8, curF * 0.7 + mult * 0.3));
-    Reflect.set(labState.evo.durFactor, blk.load, nextF);
-  }
-
-  if (blk.load === 'focus') {
-    const isEve = blk.start >= 960;
-    const good = !isFail && mult <= 1.05 && (pickedFeel === 'fresh' || pickedFeel === 'ok');
-    if (good) {
-      if (isEve) labState.evo.eveningScore += 2;
-      else labState.evo.morningScore += 2;
-    } else {
-      if (isEve) labState.evo.eveningScore -= 1;
-      else labState.evo.morningScore -= 2;
-    }
-  }
-
-  if (pickedFeel === 'drained' || pickedFeel === 'fog') {
-    labState.evo.weights.buffer = Math.min(2.0, +(labState.evo.weights.buffer + 0.1).toFixed(2));
-  }
-
-  if (labState.evo.samples >= 2) {
-    if (labState.evo.eveningScore - labState.evo.morningScore >= 2) Reflect.set(labState.evo.inferredFia, 'start', 'owl');
-    else if (labState.evo.morningScore - labState.evo.eveningScore >= 2) Reflect.set(labState.evo.inferredFia, 'start', 'fast');
-    else if (labState.evo.morningScore < 0) Reflect.set(labState.evo.inferredFia, 'start', 'warm');
-  }
-
-  labState.selectedBlock = null;
-  document.getElementById('taskFactPanel').style.display = 'none';
-  renderAllLab();
-}
-
-function applyDayFeedback() {
-  const day = labState.days.at(labState.activeDay);
-  const rating = day.fbRating || '5';
-  const comment = (document.getElementById('fbCommentInp').value || '').trim();
-  if (rating !== '5' && !comment) {
-    alert('Если оценка ниже «Супер», напиши комментарий — так Менеджер поймёт, что исправить!');
-    return;
-  }
-  const lowTxt = comment.toLowerCase();
-  const changes = new Array();
-
-  if (lowTxt.includes('утро') || lowTxt.includes('рано') || lowTxt.includes('раскач')) {
-    Reflect.set(labState.evo.inferredFia, 'start', 'warm');
-    changes.push('утро → раскачка 45 мин');
-  }
-  if (lowTxt.includes('вечер') || lowTxt.includes('сова')) {
-    Reflect.set(labState.evo.inferredFia, 'start', 'owl');
-    changes.push('пик → вечер (Сова)');
-  }
-  if (lowTxt.includes('плотн') || lowTxt.includes('отдых') || lowTxt.includes('пауз') || lowTxt.includes('устал') || rating === '1') {
-    labState.evo.weights.buffer = Math.min(2.0, +(labState.evo.weights.buffer + 0.25).toFixed(2));
-    labState.evo.weights.fatigue = Math.min(2.0, +(labState.evo.weights.fatigue + 0.2).toFixed(2));
-    changes.push('паузы → ' + labState.evo.weights.buffer + ', защита от усталости → ' + labState.evo.weights.fatigue);
-  }
-  if (lowTxt.includes('дорог')) {
-    Reflect.set(labState.evo.inferredFia, 'road_tax', '30');
-    changes.push('отдых после дороги → 30 мин');
-  }
-
-  const eff = changes.length > 0 ? changes.join('; ') : 'подтверждены текущие настройки';
-  labState.evo.feedbackLog.unshift({ day: DAYS_META.at(day.idx).short, rating: rating, comment: comment || 'Отличный план!', effect: eff });
-  document.getElementById('fbCommentInp').value = '';
-  renderAllLab();
-}
-
-function renderAllLab() {
-  const stand = STANDS_DEF.at(labState.standIdx);
-  const day = labState.days.at(labState.activeDay);
-
-  const sBar = document.getElementById('standsBar');
-  sBar.innerHTML = '';
-  STANDS_DEF.forEach(function(st, i) {
+function renderPureLab() {
+  const mod = MODULES.at(aiState.modIdx);
+  const bar = document.getElementById('modsBar');
+  bar.innerHTML = '';
+  MODULES.forEach(function(m, i) {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'stand-tab' + (i === labState.standIdx ? ' act' : '');
-    b.textContent = st.title;
-    b.onclick = function() { resetLabForStand(i); renderAllLab(); };
-    sBar.appendChild(b);
+    b.className = 'mod-tab' + (i === aiState.modIdx ? ' act' : '');
+    b.textContent = m.title;
+    b.onclick = function() { aiState.modIdx = i; renderPureLab(); };
+    bar.appendChild(b);
   });
 
-  document.getElementById('standGoalBanner').textContent = '🎯 Задача теста: ' + stand.goal;
-  document.getElementById('customAdderBox').style.display = stand.id === 'custom' ? 'block' : 'none';
-  document.getElementById('ingCountLbl').textContent = stand.tasks.length + ' дел в наборе';
+  document.getElementById('modGoalTxt').textContent = '🎯 ' + mod.goal;
 
-  const ingHost = document.getElementById('ingredientsHost');
-  ingHost.innerHTML = stand.tasks.length === 0
-    ? '<div style="font-size:11px;color:var(--sub);text-align:center;padding:8px;">Добавь задачи формой выше — они зафиксируются для теста.</div>'
-    : stand.tasks.map(function(t) {
-        const flags = (t.split ? ' 🧩' : '') + (t.hard ? ' 🔥' : '');
-        const rmBtn = stand.id === 'custom' ? '<button type="button" class="rm-ing" data-id="' + t.id + '" style="background:none;border:none;color:var(--warn);cursor:pointer;font-weight:900;">✕</button>' : '';
-        return '<div class="ing-card"><div><b>' + t.title + '</b>' + flags + '<div style="font-size:10px;color:var(--sub);">Локация: ' + t.loc + ' • ' + t.dur + ' мин</div></div>' + rmBtn + '</div>';
-      }).join('');
+  const ctrl = document.getElementById('modControlsHost');
+  const fb = document.getElementById('modFeedbackHost');
+  const dec = document.getElementById('modDecisionHost');
+  const wgt = document.getElementById('modWeightsHost');
+  const logH = document.getElementById('modLogHost');
 
-  ingHost.querySelectorAll('.rm-ing').forEach(function(btn) {
-    btn.onclick = function() {
-      const id = btn.getAttribute('data-id');
-      stand.tasks = stand.tasks.filter(function(x) { return x.id !== id; });
-      renderAllLab();
+  if (mod.id === 'chrono') {
+    const st = aiState.chrono;
+    document.getElementById('stepCounterBadge').textContent = st.steps + ' опытов';
+    ctrl.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:6px;">Что пилот выбрал в Анкете FIA:</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="seg-btn' + (st.declared === 'morning' ? ' act' : '') + '" data-d="morning">🌅 Утро (09:00)</button>' +
+        '<button type="button" class="seg-btn' + (st.declared === 'evening' ? ' act' : '') + '" data-d="evening">🌙 Вечер (18:00)</button>' +
+        '<button type="button" class="seg-btn' + (st.declared === 'unknown' ? ' act' : '') + '" data-d="unknown">❓ Пока не знаю</button>' +
+      '</div>';
+    ctrl.querySelectorAll('.seg-btn').forEach(function(b) {
+      b.onclick = function() { st.declared = b.getAttribute('data-d'); renderPureLab(); };
+    });
+
+    const mScore = st.declared === 'morning' ? 0.92 : (st.declared === 'evening' ? 0.15 : st.morningEff);
+    const eScore = st.declared === 'evening' ? 0.92 : (st.declared === 'morning' ? 0.15 : st.eveningEff);
+    const pickEvening = eScore > mScore;
+
+    dec.innerHTML =
+      '<div class="verdict-box ok"><b>Решение модели:</b> Ставлю сложную задачу «🧠 Проект (1.5ч)» на <b>' + (pickEvening ? '18:00 (Вечер)' : '09:00 (Утро)') + '</b>, а лёгкую «📋 Почту (30м)» — на <b>' + (pickEvening ? '10:00 (Утро)' : '18:00 (Вечер)') + '</b>.</div>' +
+      '<div class="slot-pill"><span>' + (pickEvening ? '10:00–10:30 • 📋 Лёгкая рутина' : '09:00–10:30 • 🧠 Сложный проект') + '</span><span>Утро</span></div>' +
+      '<div class="slot-pill"><span>' + (pickEvening ? '18:00–19:30 • 🧠 Сложный проект' : '18:00–18:30 • 📋 Лёгкая рутина') + '</span><span>Вечер</span></div>';
+
+    fb.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Сымитируй, как прошёл день (сон в норме 8ч):</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="btn-sec" id="chGoodBtn">✅ Сделал в срок и бодро</button>' +
+        '<button type="button" class="btn-sec" id="chBadBtn">🐢 Затянул / голова не варит</button>' +
+      '</div>';
+    document.getElementById('chGoodBtn').onclick = function() {
+      st.steps++;
+      if (pickEvening) { st.eveningEff = clamp01(st.eveningEff + 0.15); st.logs.unshift('Шаг #' + st.steps + ': Вечер сработал отлично → уверенность в вечере: ' + pct(st.eveningEff)); }
+      else { st.morningEff = clamp01(st.morningEff + 0.15); st.logs.unshift('Шаг #' + st.steps + ': Утро сработало отлично → уверенность в утре: ' + pct(st.morningEff)); }
+      renderPureLab();
     };
-  });
+    document.getElementById('chBadBtn').onclick = function() {
+      st.steps++;
+      if (pickEvening) { st.eveningEff = clamp01(st.eveningEff - 0.18); st.morningEff = clamp01(st.morningEff + 0.12); st.logs.unshift('Шаг #' + st.steps + ': Сбой вечером при нормальном сне → вес вечера: ' + pct(st.eveningEff) + ', вес утра: ' + pct(st.morningEff)); }
+      else { st.morningEff = clamp01(st.morningEff - 0.18); st.eveningEff = clamp01(st.eveningEff + 0.12); st.logs.unshift('Шаг #' + st.steps + ': Сбой утром при нормальном сне → вес утра: ' + pct(st.morningEff) + ', вес вечера: ' + pct(st.eveningEff)); }
+      renderPureLab();
+    };
 
-  const fiaHost = document.getElementById('polyFiaHost');
-  fiaHost.innerHTML = '';
-  FIA_QUESTIONS.forEach(function(q) {
-    const qDiv = document.createElement('div');
-    qDiv.className = 'fia-q';
-    const curVal = Reflect.get(labState.fia, q.id);
-    const infVal = Reflect.get(labState.evo.inferredFia, q.id);
-    const autoBadge = (curVal === 'unknown' && infVal) ? (' <span style="background:#0b1e46;color:#fff;font-size:9px;padding:1px 5px;border-radius:3px;">ИИ: ' + infVal + '</span>') : '';
-    qDiv.innerHTML = '<div class="fia-qt">' + q.q + autoBadge + '</div>';
-    q.opts.forEach(function(o) {
-      const opt = document.createElement('div');
-      opt.className = 'fia-opt' + (curVal === o.v ? ' chk' : '');
-      opt.innerHTML = '<span>' + (curVal === o.v ? '[✓]' : '[ ]') + '</span><span>' + o.t + '</span>';
-      opt.onclick = function() { Reflect.set(labState.fia, q.id, o.v); renderAllLab(); };
-      qDiv.appendChild(opt);
-    });
-    fiaHost.appendChild(qDiv);
-  });
-
-  const wBar = document.getElementById('weekBar');
-  wBar.style.display = stand.isWeek ? 'grid' : 'none';
-  if (stand.isWeek) {
-    wBar.innerHTML = '';
-    labState.days.forEach(function(d, idx) {
-      const pill = document.createElement('div');
-      pill.className = 'wday-pill' + (idx === labState.activeDay ? ' act' : '');
-      const slM = sleepMins(d.sleep, d.wake);
-      pill.innerHTML = '<b>' + DAYS_META.at(idx).short + '</b><small>' + Math.floor(slM / 60) + 'ч</small>';
-      pill.onclick = function() { labState.activeDay = idx; labState.selectedBlock = null; document.getElementById('taskFactPanel').style.display = 'none'; renderAllLab(); };
-      wBar.appendChild(pill);
-    });
+    wgt.innerHTML = meterHtml('Уверенность в эффективности УТРА', mScore, '#38bdf8') + meterHtml('Уверенность в эффективности ВЕЧЕРА', eScore, '#a855f7');
+    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Пока нет опытов. Нажми кнопки выше, чтобы обучить модель.</div>';
   }
+  if (mod.id === 'split') {
+    const st = aiState.split;
+    document.getElementById('stepCounterBadge').textContent = st.steps + ' опытов';
+    ctrl.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:6px;">Параметры задачи на входе:</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="seg-btn' + (st.canSplit ? ' act' : '') + '" id="spYes">🧩 Можно дробить</button>' +
+        '<button type="button" class="seg-btn' + (!st.canSplit ? ' act' : '') + '" id="spNo">🔒 Неделимая</button>' +
+      '</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="seg-btn' + (st.taskKind === 'boring' ? ' act' : '') + '" id="spBore">📋 Скучная / сложная</button>' +
+        '<button type="button" class="seg-btn' + (st.taskKind === 'fun' ? ' act' : '') + '" id="spFun">🔥 Привычная / интересная</button>' +
+      '</div>';
+    document.getElementById('spYes').onclick = function() { st.canSplit = true; renderPureLab(); };
+    document.getElementById('spNo').onclick = function() { st.canSplit = false; renderPureLab(); };
+    document.getElementById('spBore').onclick = function() { st.taskKind = 'boring'; renderPureLab(); };
+    document.getElementById('spFun').onclick = function() { st.taskKind = 'fun'; renderPureLab(); };
 
-  document.getElementById('curDayLabel').textContent = stand.isWeek ? DAYS_META.at(labState.activeDay).full : stand.title;
-  document.getElementById('polySleepInp').value = day.sleep;
-  document.getElementById('polyWakeInp').value = day.wake;
-  document.getElementById('polyMoodSel').value = day.mood;
-
-  const sDur = sleepMins(day.sleep, day.wake);
-  const sSum = document.getElementById('sleepSummaryPill');
-  sSum.textContent = 'Сон: ' + Math.floor(sDur / 60) + 'ч ' + pad(sDur % 60) + 'м' + (sDur < 420 ? ' (недосып!)' : '');
-  sSum.style.color = sDur < 420 ? 'var(--warn)' : 'var(--ok)';
-
-  document.querySelectorAll('#baseRegRow .seg-btn').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-r') === day.baseReg); });
-  document.querySelectorAll('#fbRatingRow .seg-btn').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-v') === day.fbRating); });
-
-  const plan = computeLivePlan(labState.activeDay);
-  const schHost = document.getElementById('dayScheduleHost');
-  let gridStartM = t2m(day.wake);
-  plan.blocks.forEach(function(b) { if (b.start < gridStartM && b.start >= 0) gridStartM = b.start; });
-  let gridEndM = t2m(day.sleep);
-  if (gridEndM <= gridStartM) gridEndM += 1440;
-  const canvasH = 470;
-  const pxPerMin = canvasH / Math.max(60, gridEndM - gridStartM);
-  const clampTop = function(mVal) { return Math.max(0, Math.min(canvasH - 22, Math.round((mVal - gridStartM) * pxPerMin))); };
-  const clampH = function(durM) { return Math.max(22, Math.round(durM * pxPerMin)); };
-
-  let gridHtml = '';
-  for (let h = Math.ceil(gridStartM / 60); h <= Math.floor(gridEndM / 60); h++) {
-    const topPx = Math.round((h * 60 - gridStartM) * pxPerMin);
-    gridHtml += '<div class="tg-hr-line" style="top:' + topPx + 'px;"></div><div class="tg-hr-lbl" style="top:' + topPx + 'px;">' + pad(h % 24) + ':00</div>';
-  }
-
-  const loadCols = { focus: '#e10600', routine: '#b138dd', phys: '#ffd100', chores: '#38bdf8', rest: '#22c55e' };
-  const feelIcons = { fresh: '🔥', ok: '👌', drained: '🥵', fog: '🌫️' };
-
-  plan.blocks.forEach(function(b) {
-    const dur = Math.max(15, b.end - b.start);
-    if (b.isReg && b.title.includes('Дорога')) {
-      gridHtml += '<div class="tg-item sys-road" style="top:' + clampTop(b.start) + 'px;">' + b.title + ' (' + m2t(b.start) + '–' + m2t(b.end) + ')</div>';
-    } else if (b.isReg) {
-      gridHtml += '<div class="tg-item reg-block" style="top:' + clampTop(b.start) + 'px;height:' + clampH(dur) + 'px;"><div style="display:flex;justify-content:space-between;font-size:11px;"><b>' + b.title + '</b><span style="font-family:monospace;font-size:10px;color:var(--sub);">' + m2t(b.start) + '–' + m2t(b.end) + '</span></div></div>';
-    } else {
-      const fKey = labState.standIdx + '_' + labState.activeDay + '_' + b.uid;
-      const fRec = Reflect.get(labState.factLogs, fKey);
-      const bCol = Reflect.get(loadCols, b.load) || 'var(--team)';
-      const stCls = fRec ? (fRec.fail ? ' fail' : ' done') : '';
-
-      const badge = fRec ? (fRec.fail ? '❌ Провал' : ('✓ ×' + fRec.mult + ' ' + (Reflect.get(feelIcons, fRec.feel) || ''))) : 'Нажми для факта';
-      gridHtml += '<div class="tg-item overlay-task' + stCls + '" data-uid="' + b.uid + '" style="top:' + clampTop(b.start) + 'px;height:' + clampH(dur) + 'px;border-left-color:' + bCol + ';"><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:800;">' + m2t(b.start) + '–' + m2t(b.end) + ' • ' + b.title + '</div><span style="font-size:10px;color:var(--gold);font-weight:800;white-space:nowrap;">' + badge + '</span></div>';
+    const effChunk = !st.canSplit ? st.taskDur : (st.taskKind === 'fun' ? Math.min(st.taskDur, Math.round(st.optChunk * 1.5)) : st.optChunk);
+    const parts = Math.ceil(st.taskDur / effChunk);
+    let pillsHtml = '';
+    for (let i = 1; i <= parts; i++) {
+      const curD = i === parts ? (st.taskDur - effChunk * (parts - 1)) : effChunk;
+      pillsHtml += '<div class="slot-pill"><span>Подход #' + i + ' (' + curD + ' мин)</span><span>' + (i < parts ? '+ 15м отдых' : 'Финиш') + '</span></div>';
     }
-  });
 
-  schHost.innerHTML =
-    '<div class="sleep-pill-bar" style="margin-bottom:4px;border-left-color:' + (sDur < 420 ? 'var(--warn)' : 'var(--ok)') + ';"><span>☀️ Подъём (факт)</span><span>' + day.wake + '</span></div>' +
-    '<div class="tg-wrap"><div class="f1-day-rail"><div class="f1-kerb-l"></div><div class="f1-kerb-r"></div><div class="f1-start-grid"></div><div class="f1-finish-line"></div></div><div class="tg-canvas" style="height:' + canvasH + 'px;">' + gridHtml + '</div></div>' +
-    '<div class="sleep-pill-bar" style="margin-top:4px;"><span>🌙 Отбой (план)</span><span>' + day.sleep + '</span></div>';
+    dec.innerHTML =
+      '<div class="verdict-box ok"><b>Решение модели:</b> Задача на 150 мин ' + (!st.canSplit ? 'неделима → ставлю единым блоком.' : ('разбита на <b>' + parts + ' подхода по ~' + effChunk + ' мин</b>.')) + '</div>' + pillsHtml;
 
-  schHost.querySelectorAll('.overlay-task').forEach(function(el) {
-    el.onclick = function() {
-      const uid = el.getAttribute('data-uid');
-      const found = plan.blocks.find(function(x) { return x.uid === uid; });
-      if (!found) return;
-      labState.selectedBlock = found;
-      document.getElementById('tfTaskTitle').textContent = 'Факт: ' + found.title;
-      document.getElementById('taskFactPanel').style.display = 'block';
+    fb.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Как прошла работа таким отрезком?</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="btn-sec" id="spEasy">🔥 Легко, могу дольше</button>' +
+        '<button type="button" class="btn-sec" id="spTired">🥵 Выдохся в середине</button>' +
+      '</div>';
+    document.getElementById('spEasy').onclick = function() {
+      st.steps++;
+      st.optChunk = Math.min(90, st.optChunk + 15);
+      st.logs.unshift('Шаг #' + st.steps + ': Пилот легко выдержал отрезок → шаг дробления увеличен до ' + st.optChunk + ' мин.');
+      renderPureLab();
     };
-  });
+    document.getElementById('spTired').onclick = function() {
+      st.steps++;
+      st.optChunk = Math.max(25, st.optChunk - 15);
+      st.logs.unshift('Шаг #' + st.steps + ': Пилот устал до конца подхода → шаг дробления сокращён до ' + st.optChunk + ' мин.');
+      renderPureLab();
+    };
 
-  document.getElementById('thoughtsStreamHost').innerHTML = plan.thoughts.map(function(t) {
-    return '<div class="thought-line ' + (t.lvl || '') + '">' + t.txt + '</div>';
-  }).join('');
+    wgt.innerHTML = meterHtml('Оптимальная длина подхода (от 25 до 90 мин)', (st.optChunk - 20) / 75, '#4cd964');
+    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Нажми кнопки обратной связи, чтобы откалибровать длину подхода.</div>';
+  }
 
-  document.getElementById('evoLevelBadge').textContent = labState.evo.samples + ' замеров';
-  const infKeys = Object.keys(labState.evo.inferredFia);
-  const infTxt = infKeys.length === 0
-    ? 'Пока не определено (отметь «Пока не знаю» и запиши 2+ замера факта)'
-    : infKeys.map(function(k) { return k + ' → <b>' + Reflect.get(labState.evo.inferredFia, k) + '</b>'; }).join(', ');
+  if (mod.id === 'sleep') {
+    const st = aiState.sleep;
+    document.getElementById('stepCounterBadge').textContent = st.steps + ' опытов';
+    ctrl.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:6px;">Сколько спал пилот прошлой ночью:</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="seg-btn' + (st.sleepHours >= 7 ? ' act' : '') + '" id="sl8">😴 8.0 ч (Норма)</button>' +
+        '<button type="button" class="seg-btn' + (st.sleepHours < 7 ? ' act' : '') + '" id="sl4">🪫 4.5 ч (Недосып)</button>' +
+      '</div>';
+    document.getElementById('sl8').onclick = function() { st.sleepHours = 8.0; renderPureLab(); };
+    document.getElementById('sl4').onclick = function() { st.sleepHours = 4.5; renderPureLab(); };
 
-  const fbHtml = labState.evo.feedbackLog.slice(0, 3).map(function(f) {
-    return '<div style="margin-top:4px;padding-top:4px;border-top:1px dashed var(--brd);"><b>[' + f.day + ' • ' + f.rating + '★]</b> «' + f.comment + '»<br><span style="color:var(--ok);">↳ ' + f.effect + '</span></div>';
-  }).join('');
+    const isLowSleep = st.sleepHours < 6.5;
+    const capMin = isLowSleep ? Math.round(180 * (1 - st.fatigueShield * 0.6)) : 180;
 
-  document.getElementById('evoMemoryHost').innerHTML =
-    '<div class="evo-pill"><b>⏱️ Поправка времени:</b> Фокус ×' + labState.evo.durFactor.focus.toFixed(2) + ' • Рутина ×' + labState.evo.durFactor.routine.toFixed(2) + ' • Физика ×' + labState.evo.durFactor.phys.toFixed(2) + '</div>' +
-    '<div class="evo-pill"><b>🧩 Авто-анкета FIA:</b><br>' + infTxt + '</div>' +
-    '<div class="evo-pill" style="margin-bottom:0;"><b>💬 Правки от отзывов:</b>' + (fbHtml || '<br><span style="color:var(--sub);">Отзывов пока нет</span>') + '</div>';
-  document.getElementById('wFatigueInp').value = labState.evo.weights.fatigue;
-  document.getElementById('wFatigueVal').textContent = labState.evo.weights.fatigue;
-  document.getElementById('wBufferInp').value = labState.evo.weights.buffer;
-  document.getElementById('wBufferVal').textContent = labState.evo.weights.buffer;
-  document.getElementById('wLocInp').value = labState.evo.weights.loc;
-  document.getElementById('wLocVal').textContent = labState.evo.weights.loc;
+    dec.innerHTML =
+      '<div class="verdict-box ' + (isLowSleep ? 'warn' : 'ok') + '"><b>Решение модели:</b> ' +
+      (isLowSleep ? ('Обнаружен недосып (' + st.sleepHours + ' ч)! Урезаю дневную нагрузку до <b>' + capMin + ' мин</b>, но <b>оставляю утренние часы 09:00</b> как эффективные.') : 'Сон в норме (8.0 ч) → полный объём задач (180 мин) в эффективное утро 09:00.') + '</div>';
+
+    fb.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Пилот затянул и провалил утреннюю задачу в 09:00. Посмотри на реакцию фильтра:</div>' +
+      '<button type="button" class="btn-sec" id="slFailBtn">❌ Зафиксировать срыв задачи в 09:00</button>';
+    document.getElementById('slFailBtn').onclick = function() {
+      st.steps++;
+      if (isLowSleep) {
+        st.fatigueShield = clamp01(st.fatigueShield + 0.25);
+        st.logs.unshift('Шаг #' + st.steps + ' (Сон 4.5ч): ФИЛЬТР СРАБОТАЛ! Виноват недосып → доверие к 09:00 НЕ снижено (' + pct(st.morningTrust) + '), усилена защита от усталости до ' + pct(st.fatigueShield) + '.');
+      } else {
+        st.morningTrust = clamp01(st.morningTrust - 0.22);
+        st.logs.unshift('Шаг #' + st.steps + ' (Сон 8.0ч): Сон был отличный, но в 09:00 срыв → снижаю доверие к утру до ' + pct(st.morningTrust) + '.');
+      }
+      renderPureLab();
+    };
+
+    wgt.innerHTML = meterHtml('Доверие к утренним часам (09:00)', st.morningTrust, '#38bdf8') + meterHtml('Защита при недосыпе', st.fatigueShield, '#ff6b78');
+    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Попробуй нажать «Зафиксировать срыв» сначала при 4.5ч сна, а потом при 8.0ч!</div>';
+  }
+  if (mod.id === 'switch') {
+    const st = aiState.switchMod;
+    document.getElementById('stepCounterBadge').textContent = st.steps + ' опытов';
+    ctrl.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:6px;">Что пилот выбрал в Анкете FIA (пункт 3):</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="seg-btn' + (st.pref === 'mix' ? ' act' : '') + '" data-p="mix">🔀 Чередовать</button>' +
+        '<button type="button" class="seg-btn' + (st.pref === 'mono' ? ' act' : '') + '" data-p="mono">🧱 Моноблоком</button>' +
+        '<button type="button" class="seg-btn' + (st.pref === 'unknown' ? ' act' : '') + '" data-p="unknown">❓ Пока не знаю</button>' +
+      '</div>';
+    ctrl.querySelectorAll('.seg-btn').forEach(function(b) {
+      b.onclick = function() { st.pref = b.getAttribute('data-p'); renderPureLab(); };
+    });
+
+    const effMix = st.pref === 'mix' ? 0.92 : (st.pref === 'mono' ? 0.12 : st.mixWeight);
+    const useMix = effMix >= 0.5;
+    const order = useMix
+      ? ['10:00 • 🧠 Фокус #1 (50м)', '11:00 • 🧹 Быт (45м) — смена контекста', '12:00 • 🧠 Фокус #2 (50м)', '13:00 • 📋 Рутина (40м)']
+      : ['10:00 • 🧠 Фокус #1 (50м)', '10:55 • 🧠 Фокус #2 (50м) — единый блок', '12:00 • 📋 Рутина (40м)', '12:45 • 🧹 Быт (45м)'];
+
+    dec.innerHTML =
+      '<div class="verdict-box ok"><b>Решение модели:</b> Выстроен режим <b>' + (useMix ? 'Чередования нагрузок' : 'Единого моноблока') + '</b>.</div>' +
+      order.map(function(txt) { return '<div class="slot-pill"><span>' + txt + '</span></div>'; }).join('');
+
+    fb.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Как прошло выполнение в таком порядке?</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="btn-sec" id="swOk">🔥 Отличный ритм</button>' +
+        '<button type="button" class="btn-sec" id="swBad">🥵 Мозг закипел / сбился</button>' +
+      '</div>';
+    document.getElementById('swOk').onclick = function() {
+      st.steps++;
+      st.mixWeight = clamp01(st.mixWeight + (useMix ? 0.16 : -0.16));
+      st.logs.unshift('Шаг #' + st.steps + ': Порядок сработал хорошо → вес чередования: ' + pct(st.mixWeight));
+      renderPureLab();
+    };
+    document.getElementById('swBad').onclick = function() {
+      st.steps++;
+      st.mixWeight = clamp01(st.mixWeight + (useMix ? -0.22 : 0.22));
+      st.logs.unshift('Шаг #' + st.steps + ': Текущий порядок утомил → разворачиваю вес чередования до ' + pct(st.mixWeight));
+      renderPureLab();
+    };
+
+    wgt.innerHTML = meterHtml('Склонность модели к ЧЕРЕДОВАНИЮ задач', effMix, '#ffd100');
+    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Нажми кнопки обратной связи, чтобы обучить модель порядку задач.</div>';
+  }
+
+  if (mod.id === 'geo') {
+    const st = aiState.geo;
+    document.getElementById('stepCounterBadge').textContent = st.steps + ' опытов';
+    ctrl.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:6px;">Есть ли сегодня выезд в Центр (Учёба 09:00–14:00)?</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="seg-btn' + (st.hasUni ? ' act' : '') + '" id="geoYes">🏛️ Да, еду в Центр</button>' +
+        '<button type="button" class="seg-btn' + (!st.hasUni ? ' act' : '') + '" id="geoNo">🏠 Весь день дома</button>' +
+      '</div>';
+    document.getElementById('geoYes').onclick = function() { st.hasUni = true; renderPureLab(); };
+    document.getElementById('geoNo').onclick = function() { st.hasUni = false; renderPureLab(); };
+
+    const glued = st.hasUni && st.clusterWeight >= 0.5;
+    dec.innerHTML =
+      '<div class="verdict-box ok"><b>Решение модели:</b> ' +
+      (glued ? ('Склеила «🏋️ Зал (Центр)» сразу после «🏛️ Учёбы (Центр)», чтобы не ездить дважды, и добавила <b>' + st.roadRest + ' мин отдыха</b> после дороги домой.') : ('Выезда в Центр нет → оставила «🧠 Домашку» дома, а «🏋️ Зал» отложила или поставила отдельным выездом.')) + '</div>' +
+      (glued
+        ? '<div class="slot-pill"><span>09:00–14:00 • 🏛️ Учёба (Центр)</span><span>Точка А</span></div><div class="slot-pill"><span>14:15–15:30 • 🏋️ Зал (Центр)</span><span>Рядом!</span></div><div class="slot-pill"><span>15:30–16:00 • 🚗 Дорога + ' + st.roadRest + 'м отдыха</span><span>Буфер</span></div>'
+        : '<div class="slot-pill"><span>10:00–11:30 • 🧠 Домашка (Дома)</span><span>Без дороги</span></div>');
+
+    fb.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Как самочувствие после дороги домой?</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="btn-sec" id="geoFresh">⚡ Сразу готов работать</button>' +
+        '<button type="button" class="btn-sec" id="geoTired">🥵 Устал с дороги, мало отдыха</button>' +
+      '</div>';
+    document.getElementById('geoFresh').onclick = function() {
+      st.steps++;
+      st.roadRest = Math.max(0, st.roadRest - 10);
+      st.logs.unshift('Шаг #' + st.steps + ': Пилот бодр после поездки → сокращаю буфер после дороги до ' + st.roadRest + ' мин.');
+      renderPureLab();
+    };
+    document.getElementById('geoTired').onclick = function() {
+      st.steps++;
+      st.roadRest = Math.min(60, st.roadRest + 15);
+      st.logs.unshift('Шаг #' + st.steps + ': Усталость после дороги → увеличиваю буфер восстановления до ' + st.roadRest + ' мин.');
+      renderPureLab();
+    };
+
+    wgt.innerHTML = meterHtml('Притяжение задач одной локации', st.clusterWeight, '#4cd964') + meterHtml('Буфер отдыха после дороги (0–60 мин)', st.roadRest / 60, '#ffd100');
+    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Проверь склейку локаций и откалибруй отдых после дороги.</div>';
+  }
+  if (mod.id === 'barrier') {
+    const st = aiState.barrier;
+    document.getElementById('stepCounterBadge').textContent = st.steps + ' опытов';
+    ctrl.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:6px;">Свойства задачи и срок дедлайна:</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="seg-btn' + (st.isHard ? ' act' : '') + '" id="brHard">🔥 Тяжело начать</button>' +
+        '<button type="button" class="seg-btn' + (!st.isHard ? ' act' : '') + '" id="brEasy">👌 Обычный старт</button>' +
+      '</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="seg-btn' + (st.daysLeft === 3 ? ' act' : '') + '" id="brD3">⏳ До дедлайна 3 дня</button>' +
+        '<button type="button" class="seg-btn' + (st.daysLeft === 1 ? ' act' : '') + '" id="brD1">🚨 Дедлайн завтра!</button>' +
+      '</div>';
+    document.getElementById('brHard').onclick = function() { st.isHard = true; renderPureLab(); };
+    document.getElementById('brEasy').onclick = function() { st.isHard = false; renderPureLab(); };
+    document.getElementById('brD3').onclick = function() { st.daysLeft = 3; renderPureLab(); };
+    document.getElementById('brD1').onclick = function() { st.daysLeft = 1; renderPureLab(); };
+
+    const useWarmup = st.isHard && st.warmupNeed >= 0.45;
+    const perDayMin = Math.round(180 / st.daysLeft);
+
+    dec.innerHTML =
+      '<div class="verdict-box ok"><b>Решение модели:</b> Дедлайн на 180 мин распределён по <b>' + perDayMin + ' мин в день</b>.' +
+      (useWarmup ? ' Перед стартом добавлен <b>15-минутный прогревочный шаг</b>, чтобы преодолеть сопротивление.' : ' Прогрев не требуется — старт сразу с основной части.') + '</div>' +
+      (useWarmup ? '<div class="slot-pill"><span>10:00–10:15 • 🌱 Микро-разминка (открыть файл, набросать план)</span><span>Прогрев</span></div>' : '') +
+      '<div class="slot-pill"><span>' + (useWarmup ? '10:15' : '10:00') + ' • 🔥 Основная работа по дедлайну (' + perDayMin + ' мин)</span><span>День 1 из ' + st.daysLeft + '</span></div>';
+
+    fb.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Удалось ли приступить к задаче вовремя?</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="btn-sec" id="brStartOk">🚀 Начал без проблем</button>' +
+        '<button type="button" class="btn-sec" id="brProcr">🐢 Прокрастинировал, не смог начать</button>' +
+      '</div>';
+    document.getElementById('brStartOk').onclick = function() {
+      st.steps++;
+      if (useWarmup) { st.warmupNeed = clamp01(st.warmupNeed + 0.12); st.logs.unshift('Шаг #' + st.steps + ': Разминка помогла стартовать → вес прогрева закреплён (' + pct(st.warmupNeed) + ').'); }
+      else { st.logs.unshift('Шаг #' + st.steps + ': Пилот стартовал сам без разминки.'); }
+      renderPureLab();
+    };
+    document.getElementById('brProcr').onclick = function() {
+      st.steps++;
+      st.warmupNeed = clamp01(st.warmupNeed + 0.25);
+      st.logs.unshift('Шаг #' + st.steps + ': Зафиксирована прокрастинация на старте → повышаю необходимость микро-разминки до ' + pct(st.warmupNeed) + '.');
+      renderPureLab();
+    };
+
+    wgt.innerHTML = meterHtml('Необходимость прогревочного шага перед стартом', st.warmupNeed, '#ff8000');
+    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Проверь, как модель защищает от прокрастинации перед сложной задачей.</div>';
+  }
 }
 
-document.getElementById('polySleepInp').onchange = function(e) { labState.days.at(labState.activeDay).sleep = e.target.value; renderAllLab(); };
-document.getElementById('polyWakeInp').onchange = function(e) { labState.days.at(labState.activeDay).wake = e.target.value; renderAllLab(); };
-document.getElementById('polyMoodSel').onchange = function(e) { labState.days.at(labState.activeDay).mood = e.target.value; renderAllLab(); };
-
-document.querySelectorAll('#baseRegRow .seg-btn').forEach(function(b) {
-  b.onclick = function() { labState.days.at(labState.activeDay).baseReg = b.getAttribute('data-r'); renderAllLab(); };
-});
-document.querySelectorAll('#fbRatingRow .seg-btn').forEach(function(b) {
-  b.onclick = function() { labState.days.at(labState.activeDay).fbRating = b.getAttribute('data-v'); renderAllLab(); };
-});
-document.querySelectorAll('#tfTimeRow .seg-btn').forEach(function(b) {
-  b.onclick = function() { pickedTimeMult = b.getAttribute('data-m'); document.querySelectorAll('#tfTimeRow .seg-btn').forEach(function(x) { x.classList.toggle('act', x === b); }); };
-});
-document.querySelectorAll('#tfFeelRow .seg-btn').forEach(function(b) {
-  b.onclick = function() { pickedFeel = b.getAttribute('data-f'); document.querySelectorAll('#tfFeelRow .seg-btn').forEach(function(x) { x.classList.toggle('act', x === b); }); };
-});
-
-document.getElementById('clsTfBtn').onclick = function() { document.getElementById('taskFactPanel').style.display = 'none'; };
-document.getElementById('saveTaskFactBtn').onclick = saveSelectedTaskFact;
-document.getElementById('sendDayFeedbackBtn').onclick = applyDayFeedback;
-
-document.getElementById('addCustomIngBtn').onclick = function() {
-  const customStand = STANDS_DEF.at(6);
-  const load = document.getElementById('cLoadSel').value;
-  const dur = parseInt(document.getElementById('cDurSel').value, 10) || 60;
-  const loc = document.getElementById('cLocSel').value;
-  const flg = document.getElementById('cFlagSel').value;
-  const seq = labState.customSeq++;
-  const names = { focus: '🧠 Фокус', routine: '📋 Рутина', phys: '💪 Физика', chores: '🧹 Быт', rest: '🌿 Отдых' };
-  customStand.tasks.push({
-    id: 'c_' + seq,
-    title: Reflect.get(names, load) + ' #' + seq + ' (' + dur + 'м)',
-    load: load,
-    dur: dur,
-    loc: loc,
-    split: flg.includes('split'),
-    hard: flg.includes('hard')
-  });
-  renderAllLab();
+document.getElementById('resetModBtn').onclick = function() {
+  const id = MODULES.at(aiState.modIdx).id;
+  if (id === 'chrono') aiState.chrono = { steps: 0, declared: 'unknown', morningEff: 0.50, eveningEff: 0.50, logs: new Array() };
+  if (id === 'split') aiState.split = { steps: 0, taskDur: 150, canSplit: true, taskKind: 'boring', optChunk: 60, logs: new Array() };
+  if (id === 'sleep') aiState.sleep = { steps: 0, sleepHours: 8.0, morningTrust: 0.85, fatigueShield: 0.20, logs: new Array() };
+  if (id === 'switch') aiState.switchMod = { steps: 0, pref: 'unknown', mixWeight: 0.50, logs: new Array() };
+  if (id === 'geo') aiState.geo = { steps: 0, hasUni: true, roadRest: 15, clusterWeight: 0.70, logs: new Array() };
+  if (id === 'barrier') aiState.barrier = { steps: 0, isHard: true, daysLeft: 3, warmupNeed: 0.50, logs: new Array() };
+  renderPureLab();
 };
 
-document.getElementById('wFatigueInp').oninput = function(e) { labState.evo.weights.fatigue = parseFloat(e.target.value); renderAllLab(); };
-document.getElementById('wBufferInp').oninput = function(e) { labState.evo.weights.buffer = parseFloat(e.target.value); renderAllLab(); };
-document.getElementById('wLocInp').oninput = function(e) { labState.evo.weights.loc = parseFloat(e.target.value); renderAllLab(); };
-
-document.getElementById('resetStandBtn').onclick = function() {
-  labState.factLogs = {};
-  labState.evo = { samples: 0, durFactor: { focus: 1.0, routine: 1.0, phys: 1.0, chores: 1.0, rest: 1.0 }, inferredFia: {}, morningScore: 0, eveningScore: 0, feedbackLog: new Array(), weights: { fatigue: 1.0, buffer: 1.0, loc: 1.0 } };
-  resetLabForStand(labState.standIdx);
-  renderAllLab();
-};
-
-renderAllLab();
+renderPureLab();
 </script>
 </body>
 </html>
