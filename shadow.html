@@ -2967,12 +2967,14 @@ function renderDayBlocks() {
       if (b.end > cursor) cursor = b.end;
     });
 
-    if (endBound - cursor >= neededDur) {
+        if (endBound - cursor >= neededDur) {
       slots.push({ start: cursor, end: endBound, gap: endBound - cursor });
     }
-
+    return slots;
+  }
 
   if (daySLog.wakeFact && timeToMin(daySLog.wakeFact) > timeToMin(rt.wake)) {
+
     const factWakeM = timeToMin(daySLog.wakeFact);
     const missedTasks = [];
         dayArr.forEach(function(it) {
