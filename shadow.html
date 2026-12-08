@@ -3240,11 +3240,33 @@ function renderDayBlocks() {
       el.querySelector('.upg-btn').onclick = function() { openUpgradeSmartTask(item); };
     }
 
-    el.querySelector('.del-btn').onclick = function() {
-      const filtered = (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return x.id !== item.id; });
-      Reflect.set(schedule, selectedDate, filtered);
-      saveAll();
+       el.querySelector('.del-btn').onclick = function(e) {
+      e.stopPropagation();
+      const oldBar = document.getElementById('singleDelConfirmBar');
+      if (oldBar) oldBar.remove();
+
+      const bar = document.createElement('div');
+      bar.id = 'singleDelConfirmBar';
+      bar.style.cssText = 'background:#2b1216;border:1px solid #ff6b78;border-radius:12px;padding:10px 12px;margin-bottom:10px;grid-column:1/-1;';
+      bar.innerHTML =
+        '<div style="font-size:12px;font-weight:800;color:#ff8a95;margin-bottom:8px;">⚠️ Удалить дело «' + (item.title || 'Без названия') + '»?</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+          '<button type="button" class="btn-mini" id="doSingleDelBtn" style="background:#ff3b30;">Да, удалить</button>' +
+          '<button type="button" class="btn-mini" id="cancelSingleDelBtn" style="background:#2a2a36;">Отмена</button>' +
+        '</div>';
+
+      const dayList = document.getElementById('dayBlocksList');
+      if (dayList) dayList.parentNode.insertBefore(bar, dayList);
+
+      document.getElementById('cancelSingleDelBtn').onclick = function() { bar.remove(); };
+      document.getElementById('doSingleDelBtn').onclick = function() {
+        bar.remove();
+        const filtered = (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return x.id !== item.id; });
+        Reflect.set(schedule, selectedDate, filtered);
+        saveAll();
+      };
     };
+
     canvas.appendChild(el);
   });
 
