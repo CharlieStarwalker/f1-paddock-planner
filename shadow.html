@@ -227,12 +227,13 @@ body.light .pts-badge { background: #f4f6fa; }
   .tg-item.overlay-task.dragging { cursor: grabbing !important; z-index: 50 !important; opacity: 0.92; box-shadow: 0 8px 20px rgba(0,0,0,0.6) !important; }
   .drag-time-badge { position: absolute; top: -20px; left: 4px; background: var(--team); color: #fff; font-family: monospace; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 5px; box-shadow: 0 2px 6px rgba(0,0,0,0.7); pointer-events: none; z-index: 60; white-space: nowrap; }
   .tg-item.ghost-task { left: 18px; z-index: 6; border: 1.5px dashed   .tg-item.ghost-task { left: 18px; z-index: 6; border: 1.5px dashed #ffd100 !important; background: rgba(255, 209, 0, 0.12) !important; color: var(--txt); padding: 4px 8px !important; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
-  @keyframes f1TowerSlideIn { from { transform: translateX(18px) scale(0.97); opacity: 0.65; } to { transform: translateX(0) scale(1); opacity: 1; } }
-  .rt-front-tower { animation: f1TowerSlideIn 0.24s cubic-bezier(.22,1,.36,1); }
-  .rt-back-tower { transition: transform 0.22s ease, opacity 0.22s ease; }
+  @keyframes f1FrontArrive { from { transform: translateX(26px) scale(0.96); opacity: 0.55; } to { transform: translateX(0) scale(1); opacity: 1; } }
+  @keyframes f1BackArrive { from { transform: translateX(-26px) scale(1.03); opacity: 0.95; } to { transform: translateX(0) scale(1); opacity: 0.62; } }
+  .rt-front-tower { animation: f1FrontArrive 0.28s cubic-bezier(.22,1,.36,1); }
+  .rt-back-tower { animation: f1BackArrive 0.28s cubic-bezier(.22,1,.36,1); transition: transform 0.2s ease, opacity 0.2s ease; }
   .rt-back-tower:hover { transform: translateX(4px); opacity: 0.78 !important; }
 
-  .tg-item.sys-road { left: 6px; z-index: 4; padding: 0 7px; font-size: 8.5px; line-height: 14px; height: 15px !important; min-height: 15px !important; background: var(--card); border: 1px dashed var(--brd); display: flex; align-items: center; border-radius: 5px; }
+  .tg-item.sys-road { left: 6px; z-index: 3; padding: 2px 8px; font-size: 9.5px; background: var(--card); border: 1px dashed var(--brd); display: flex; align-items: center; border-radius: 6px; }
 
 
    #dayBlocksList { padding-left: 0 !important; }
@@ -2536,9 +2537,10 @@ function renderRoutinePreview() {
 
   const frontRowsHtml = buildRows(wkObj, editActiveWd, wkColor, true);
   const backRowsHtml = twoW ? buildRows(otherWkObj, -1, backColor, false) : '';
-  const backTowerHtml = twoW
-    ? '<div id="rtBackTowerCard" class="rt-back-tower" style="position:absolute;top:0;bottom:0;left:28px;right:-28px;background:color-mix(in srgb,' + backColor + ' 10%,var(--card));opacity:0.62;filter:saturate(0.65);border:1px solid ' + backColor + ';border-radius:10px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;gap:2px;z-index:1;cursor:pointer;box-shadow:6px 0 14px rgba(0,0,0,0.22);">' + backRowsHtml + '</div>'
+   const backTowerHtml = twoW
+    ? '<div id="rtBackTowerCard" class="' + (rtJustFlipped ? 'rt-back-tower' : '') + '" style="position:absolute;top:0;bottom:0;left:28px;right:-28px;background:color-mix(in srgb,' + backColor + ' 10%,var(--card));opacity:0.62;filter:saturate(0.65);border:1px solid ' + backColor + ';border-radius:10px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;gap:2px;z-index:1;cursor:pointer;box-shadow:6px 0 14px rgba(0,0,0,0.22);transition:transform 0.2s ease,opacity 0.2s ease;">' + backRowsHtml + '</div>'
     : '';
+
   const cornerAddHtml = !twoW
     ? '<button type="button" id="rtCornerAddWkBtn" style="position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:var(--inp);color:var(--txt);border:1.5px solid var(--brd);font-weight:900;font-size:13px;line-height:1;cursor:pointer;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,0.3);">+</button>'
     : '';
@@ -3515,13 +3517,14 @@ function renderDayBlocks() {
   let gridEndM = timeToMin(rt.sleep);
   if (gridEndM <= gridStartM) gridEndM += 1440;
 
-  const totalGridMin = Math.max(60, gridEndM - gridStartM);
+   const totalGridMin = Math.max(60, gridEndM - gridStartM);
   const isMob = window.innerWidth < 820;
-  const reservedPx = isMob ? 240 : 280;
-  const minH = isMob ? 560 : 420;
-  const canvasH = Math.max(minH, Math.min(680, window.innerHeight - reservedPx));
+  const reservedPx = isMob ? 270 : 310;
+  const minH = isMob ? 480 : 400;
+  const canvasH = Math.max(minH, Math.min(560, window.innerHeight - reservedPx));
 
   const pxPerMin = canvasH / totalGridMin;
+
 
   const wrap = document.createElement('div');
   wrap.className = 'tg-wrap';
@@ -3550,10 +3553,12 @@ function renderDayBlocks() {
     const sM = timeToMin(r.start);
     const eM = timeToMin(r.end);
     const dur = Math.max(25, eM - sM);
-       if (r.commute > 0) {
+      if (r.commute > 0) {
+      const roadInStart = Math.max(gridStartM, sM - r.commute);
       const rIn = document.createElement('div');
       rIn.className = 'sys-block tg-item sys-road';
-      rIn.style.top = Math.max(0, clampTop(sM) - 15) + 'px';
+      rIn.style.top = clampTop(roadInStart) + 'px';
+      rIn.style.height = clampH(sM - roadInStart) + 'px';
       rIn.textContent = '🚗 Дорога туда (' + minToTime(sM - r.commute) + '–' + r.start + ')';
       canvas.appendChild(rIn);
 
