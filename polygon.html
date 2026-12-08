@@ -253,17 +253,22 @@ function renderPureLab() {
         applyWave(planH - 1, Math.round(delta * 0.5));
         applyWave(planH + 1, Math.round(delta * 0.5));
 
-        if (delta < 0) {
+                if (delta < 0) {
           st.conflictCnt++;
           if (st.declared === 'unknown') {
-            const probeHours = new Array(10, 14, 18, 20);
+            const probeHours = new Array(10, 13, 17, 20);
             st.testHour = probeHours.at(st.steps % probeHours.length);
           }
-        } else if (delta >= 10 && st.declared === 'unknown') {
-          st.conflictCnt++;
+        } else if (delta >= 10) {
+          if (st.declared === 'unknown') st.conflictCnt++;
+          else st.conflictCnt = Math.max(0, st.conflictCnt - 1);
+        } else if (st.declared === 'unknown') {
+          st.testHour = planH >= 20 ? 9 : planH + 2;
         }
         if (st.conflictCnt >= 3) st.askOpen = true;
-        st.logs.unshift('Шаг #' + st.steps + ' (' + planH + ':00): «' + lbl + '» → волна кривой обновлена (накоплено сигналов: ' + st.conflictCnt + '/3).');
+        const extraNote = (delta > 0 && delta < 10 && st.declared === 'unknown') ? (' → ищу дальше, пробую ' + st.testHour + ':00') : '';
+        st.logs.unshift('Шаг #' + st.steps + ' (' + planH + ':00): «' + lbl + '»' + extraNote + ' (сигналов: ' + st.conflictCnt + '/3).');
+
         renderPureLab();
       };
     });
@@ -287,12 +292,18 @@ function renderPureLab() {
         '<button type="button" class="seg-btn' + (st.taskKind === 'boring' ? ' act' : '') + '" id="spBore">📋 Скучная / сложная</button>' +
         '<button type="button" class="seg-btn' + (st.taskKind === 'fun' ? ' act' : '') + '" id="spFun">🔥 Привычная / интересная</button>' +
       '</div>';
-    document.getElementById('spYes').onclick = function() { st.canSplit = true; renderPureLab(); };
-    document.getElementById('spNo').onclick = function() { st.canSplit = false; renderPureLab(); };
-    document.getElementById('spBore').onclick = function() { st.taskKind = 'boring'; renderPureLab(); };
-    document.getElementById('spFun').onclick = function() { st.taskKind = 'fun'; renderPureLab(); };
-    if (!st.curveMode) st.curveMode = 'equal';
-    ctrl.innerHTML +=
+       if (!st.curveMode) st.curveMode = 'equal';
+    if (!st.waveStart) st.waveStart = 'short';
+
+    const waveSubHtml = st.curveMode === 'wave'
+      ? ('<div class="seg-row" style="margin-top:-4px;">' +
+          '<button type="button" class="seg-btn' + (st.waveStart === 'short' ? ' act' : '') + '" data-ws="short">Начать с короткого (↘↗↘↗)</button>' +
+          '<button type="button" class="seg-btn' + (st.waveStart === 'long' ? ' act' : '') + '" data-ws="long">Начать с длинного (↗↘↗↘)</button>' +
+        '</div>')
+      : '';
+
+    const extraDiv = document.createElement('div');
+    extraDiv.innerHTML =
       '<div style="font-size:11px;color:var(--sub);margin:6px 0;">Ритм подходов (выбирается при создании задачи):</div>' +
       '<div class="seg-row">' +
         '<button type="button" class="seg-btn' + (st.curveMode === 'equal' ? ' act' : '') + '" data-cm="equal">⚖️ Ровный</button>' +
@@ -300,24 +311,37 @@ function renderPureLab() {
         '<button type="button" class="seg-btn' + (st.curveMode === 'ramp_down' ? ' act' : '') + '" data-cm="ramp_down">📉 Спад</button>' +
         '<button type="button" class="seg-btn' + (st.curveMode === 'wave' ? ' act' : '') + '" data-cm="wave">🌊 Интервалы</button>' +
         '<button type="button" class="seg-btn' + (st.curveMode === 'sandwich' ? ' act' : '') + '" data-cm="sandwich">🥪 Сэндвич</button>' +
-      '</div>';
+      '</div>' + waveSubHtml;
+    ctrl.appendChild(extraDiv);
+
+    document.getElementById('spYes').onclick = function() { st.canSplit = true; renderPureLab(); };
+    document.getElementById('spNo').onclick = function() { st.canSplit = false; renderPureLab(); };
+    document.getElementById('spBore').onclick = function() { st.taskKind = 'boring'; renderPureLab(); };
+    document.getElementById('spFun').onclick = function() { st.taskKind = 'fun'; renderPureLab(); };
     ctrl.querySelectorAll('[data-cm]').forEach(function(b) {
       b.onclick = function() { st.curveMode = b.getAttribute('data-cm'); renderPureLab(); };
     });
+    ctrl.querySelectorAll('[data-ws]').forEach(function(b) {
+      b.onclick = function() { st.waveStart = b.getAttribute('data-ws'); renderPureLab(); };
+    });
 
-       if (typeof st.safetyMargin !== 'number') st.safetyMargin = 1.0;
+    if (typeof st.safetyMargin !== 'number') st.safetyMargin = 1.0;
     const baseCap = !st.canSplit ? st.taskDur : Math.max(20, Math.round((st.taskKind === 'fun' ? st.optChunk * 1.35 : st.optChunk) * st.safetyMargin));
 
     let chunks = new Array();
     if (!st.canSplit) {
       chunks.push(st.taskDur);
+    } else if (st.curveMode === 'sandwich') {
+      const mid = Math.max(15, Math.min(30, Math.round(baseCap * 0.45)));
+      const side = Math.max(25, Math.round((st.taskDur - mid) / 2));
+      chunks = new Array(side, st.taskDur - side * 2, side);
     } else {
+      const wavePat = st.waveStart === 'long' ? new Array(1.15, 0.55, 1.15, 0.55) : new Array(0.55, 1.15, 0.55, 1.15);
       const weightsMap = {
         equal: new Array(1, 1, 1),
         ramp_up: new Array(0.55, 1.0, 1.45),
         ramp_down: new Array(1.45, 1.0, 0.55),
-        wave: new Array(0.55, 1.15, 0.55, 1.15),
-        sandwich: new Array(1.2, 0.6, 1.2)
+        wave: wavePat
       };
       const pat = Reflect.get(weightsMap, st.curveMode) || new Array(1, 1, 1);
       let rem = st.taskDur;
@@ -331,6 +355,7 @@ function renderPureLab() {
         idx++;
       }
     }
+
 
     let pillsHtml = '';
     chunks.forEach(function(curD, idx) {
@@ -488,16 +513,22 @@ function renderPureLab() {
         const sc = parseInt(btn.getAttribute('data-sc'), 10) || 3;
         const lbl = btn.getAttribute('data-t');
         st.history.push({ bed: st.bedStr, wake: st.wakeStr, dur: durHrs, score: sc, lbl: lbl });
-                st.conflictCnt = (st.conflictCnt || 0) + 1;
-      
-              if (sc >= 4) {
+                       const diffFromOpt = Math.abs(toMin(st.bedStr) - toMin(st.optBed)) + Math.abs(toMin(st.wakeStr) - toMin(st.optWake));
+        const isSameSchedule = diffFromOpt <= 45;
+        if (sc >= 4 && isSameSchedule) {
+          st.conflictCnt = 0;
+          st.logs.unshift('Ночь #' + st.steps + ' (' + st.bedStr + '–' + st.wakeStr + '): «' + lbl + '» → текущий эталон подтверждён, менять ничего не нужно!');
+        } else if (sc >= 4) {
+          st.conflictCnt = (st.conflictCnt || 0) + 1;
           st.askMode = 'dur';
           st.candDur = +(st.optDur * 0.4 + durHrs * 0.6).toFixed(1);
-               st.candBed = st.bedStr;
+          st.candBed = st.bedStr;
           st.candWake = st.wakeStr;
-          st.askText = 'За 3 ночи замеров я вижу, что при графике ' + st.bedStr + '–' + st.wakeStr + ' (' + durHrs + ' ч) ты просыпаешься максимально бодрым! Переводим твой плановый сон на ' + st.candDur + ' ч?';
-          st.logs.unshift('Ночь #' + st.steps + ' (' + durHrs + 'ч): «' + lbl + '» → накоплен сигнал (' + st.conflictCnt + '/3).');
-            } else if (sc <= 2) {
+          st.askText = 'Ты 3 раза лёг по новому графику ' + st.bedStr + '–' + st.wakeStr + ' (' + durHrs + ' ч) и проснулся максимально бодрым! Переводим твой эталон на это время?';
+          st.logs.unshift('Ночь #' + st.steps + ' (' + st.bedStr + '–' + st.wakeStr + '): «' + lbl + '» → накоплен сигнал на смену эталона (' + st.conflictCnt + '/3).');
+        } else if (sc <= 2) {
+          st.conflictCnt = (st.conflictCnt || 0) + 1;
+
           const isShort = durHrs < st.optDur - 0.4;
           if (isShort) {
             st.askMode = 'dur';
