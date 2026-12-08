@@ -2445,8 +2445,9 @@ function renderRoutinePreview() {
     const row = document.createElement('div');
     row.className = 'week-item';
     row.style.cursor = 'default';
-    const roadTxt = it.commute > 0 ? (' • 🚗 дорога ' + it.commute + ' мин') : '';
-    row.innerHTML = '<div><b>' + it.start + '–' + it.end + '</b> ' + it.title + '<br><small style="color:var(--sub);">+' + it.xp + ' XP' + roadTxt + '</small></div>';
+        const roadTxt = it.commute > 0 ? (' • 🚗 дорога ' + it.commute + ' мин') : '';
+    const locTxt = (it.locChain && it.locChain.parts && it.locChain.parts.length > 0) ? (' • 📍 ' + it.locChain.parts.join(' • ')) : '';
+    row.innerHTML = '<div><b>' + it.start + '–' + it.end + '</b> ' + it.title + '<br><small style="color:var(--sub);">+' + it.xp + ' XP' + roadTxt + locTxt + '</small></div>';
 
     const acts = document.createElement('div');
     acts.style.cssText = 'display:flex;align-items:center;gap:6px;';
@@ -2456,7 +2457,7 @@ function renderRoutinePreview() {
     edBtn.className = 'del-btn';
     edBtn.textContent = '✏️';
         row.style.borderLeftColor = it.color || 'var(--team)';
-    edBtn.onclick = function() {
+       edBtn.onclick = function() {
       editingRtItemId = it.id;
       document.getElementById('rtStart').value = it.start;
       document.getElementById('rtEnd').value = it.end;
@@ -2464,8 +2465,10 @@ function renderRoutinePreview() {
       document.getElementById('rtCommute').value = it.commute || 0;
       document.getElementById('rtXp').value = it.xp || 20;
       setPickedRtColor(it.color || '#888898');
+      if (window._curRtLocSel) window._curRtLocSel.setValue(it.locChain || { mode: 'any', parts: [] });
       document.getElementById('addRtItemBtn').textContent = 'Сохранить изменения ✓';
     };
+
 
 
     const del = document.createElement('button');
@@ -3488,15 +3491,19 @@ function renderDayBlocks() {
       const startOff = aiProf.start === 'warm' ? 45 : 15;
       const freeSlots = findFreeSlotsForDate(selectedDate, 15, actualWakeMin + startOff);
 
-      const anchors = regItems.map(function(r) {
-        const parts = (r.locChain && Array.isArray(r.locChain.parts)) ? r.locChain.parts.map(function(x) { return x.toLowerCase(); }) : new Array();
+           const anchors = regItems.map(function(r) {
+        const rawParts = (r.locChain && Array.isArray(r.locChain.parts)) ? r.locChain.parts : new Array();
+        const parts = rawParts.join('•').split('•').map(function(x) { return x.trim().toLowerCase(); }).filter(Boolean);
         return { id: r.id, title: r.title, start: timeToMin(r.start), end: timeToMin(r.end), comm: r.commute || 0, parts: parts };
       });
 
-      const matchLocScore = function(qChain, slStart, slEnd) {
+
+           const matchLocScore = function(qChain, slStart, slEnd) {
         if (!qChain || qChain.mode === 'any' || qChain.mode === 'road') return { bonus: 0, label: '', snapStart: null, anchor: null };
-        const qParts = Array.isArray(qChain.parts) ? qChain.parts.map(function(x) { return x.toLowerCase(); }) : new Array();
+        const rawQ = Array.isArray(qChain.parts) ? qChain.parts : new Array();
+        const qParts = rawQ.join('•').split('•').map(function(x) { return x.trim().toLowerCase(); }).filter(Boolean);
         if (qParts.length === 0) return { bonus: 0, label: '', snapStart: null, anchor: null };
+
 
         let bestAnchorBonus = 0;
         let anchorNote = '';
