@@ -291,17 +291,59 @@ function renderPureLab() {
     document.getElementById('spNo').onclick = function() { st.canSplit = false; renderPureLab(); };
     document.getElementById('spBore').onclick = function() { st.taskKind = 'boring'; renderPureLab(); };
     document.getElementById('spFun').onclick = function() { st.taskKind = 'fun'; renderPureLab(); };
+    if (!st.curveMode) st.curveMode = 'equal';
+    ctrl.innerHTML +=
+      '<div style="font-size:11px;color:var(--sub);margin:6px 0;">Ритм подходов (выбирается при создании задачи):</div>' +
+      '<div class="seg-row">' +
+        '<button type="button" class="seg-btn' + (st.curveMode === 'equal' ? ' act' : '') + '" data-cm="equal">⚖️ Ровный</button>' +
+        '<button type="button" class="seg-btn' + (st.curveMode === 'ramp_up' ? ' act' : '') + '" data-cm="ramp_up">📈 Разгон</button>' +
+        '<button type="button" class="seg-btn' + (st.curveMode === 'ramp_down' ? ' act' : '') + '" data-cm="ramp_down">📉 Спад</button>' +
+        '<button type="button" class="seg-btn' + (st.curveMode === 'wave' ? ' act' : '') + '" data-cm="wave">🌊 Интервалы</button>' +
+        '<button type="button" class="seg-btn' + (st.curveMode === 'sandwich' ? ' act' : '') + '" data-cm="sandwich">🥪 Сэндвич</button>' +
+      '</div>';
+    ctrl.querySelectorAll('[data-cm]').forEach(function(b) {
+      b.onclick = function() { st.curveMode = b.getAttribute('data-cm'); renderPureLab(); };
+    });
 
     const effChunk = !st.canSplit ? st.taskDur : (st.taskKind === 'fun' ? Math.min(st.taskDur, Math.round(st.optChunk * 1.5)) : st.optChunk);
-    const parts = Math.ceil(st.taskDur / effChunk);
-    let pillsHtml = '';
-    for (let i = 1; i <= parts; i++) {
-      const curD = i === parts ? (st.taskDur - effChunk * (parts - 1)) : effChunk;
-      pillsHtml += '<div class="slot-pill"><span>Подход #' + i + ' (' + curD + ' мин)</span><span>' + (i < parts ? '+ 15м отдых' : 'Финиш') + '</span></div>';
+    let chunks = new Array();
+    if (!st.canSplit) {
+      chunks.push(st.taskDur);
+    } else if (st.curveMode === 'ramp_up') {
+      const c1 = Math.max(20, Math.round(effChunk * 0.55));
+      const c2 = Math.max(30, Math.round(effChunk * 1.0));
+      const c3 = Math.max(25, st.taskDur - c1 - c2);
+      chunks = new Array(c1, c2, c3);
+    } else if (st.curveMode === 'ramp_down') {
+      const c1 = Math.min(st.taskDur - 40, Math.round(effChunk * 1.45));
+      const c2 = Math.max(25, Math.round(effChunk * 0.95));
+      const c3 = Math.max(20, st.taskDur - c1 - c2);
+      chunks = new Array(c1, c2, c3);
+    } else if (st.curveMode === 'wave') {
+      const s = Math.max(20, Math.round(effChunk * 0.5));
+      const l = Math.max(40, Math.round(effChunk * 1.0));
+      chunks = new Array(s, l, s, Math.max(20, st.taskDur - s * 2 - l));
+    } else if (st.curveMode === 'sandwich') {
+      const side = Math.max(35, Math.round(effChunk * 1.05));
+      const mid = Math.max(20, st.taskDur - side * 2);
+      chunks = new Array(side, mid, side);
+    } else {
+      const parts = Math.ceil(st.taskDur / effChunk);
+      for (let i = 1; i <= parts; i++) {
+        chunks.push(i === parts ? (st.taskDur - effChunk * (parts - 1)) : effChunk);
+      }
     }
 
+    let pillsHtml = '';
+    chunks.forEach(function(curD, idx) {
+      pillsHtml += '<div class="slot-pill"><span>Подход #' + (idx + 1) + ' (' + curD + ' мин)</span><span>' + (idx < chunks.length - 1 ? '+ 15м отдых' : 'Финиш') + '</span></div>';
+    });
+
+    const modeNames = { equal: 'ровным ритмом', ramp_up: 'разгоном (короткие → длинные)', ramp_down: 'спадом (длинный → короткие)', wave: 'интервалами (короткий ↔ длинный)', sandwich: 'сэндвичем (длинный — короткий — длинный)' };
     dec.innerHTML =
-      '<div class="verdict-box ok"><b>Решение модели:</b> Задача на 150 мин ' + (!st.canSplit ? 'неделима → ставлю единым блоком.' : ('разбита на <b>' + parts + ' подхода по ~' + effChunk + ' мин</b>.')) + '</div>' + pillsHtml;
+      '<div class="verdict-box ok"><b>Решение модели:</b> Задача на ' + st.taskDur + ' мин ' + (!st.canSplit ? 'неделима → ставлю единым блоком.' : ('нарезана ' + Reflect.get(modeNames, st.curveMode) + ': <b>' + chunks.join(' → ') + ' мин</b>.')) + '</div>' + pillsHtml;
+
+
 
         fb.innerHTML =
       '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Оцени отрезок по 5 граням состояния:</div>' +
@@ -358,31 +400,69 @@ function renderPureLab() {
         }).join('') + '</div>';
     }
 
-        let slAskHtml = '';
+            const shiftClock = function(tStr, deltaMin) {
+      let m = (toMin(tStr) + deltaMin) % 1440;
+      if (m < 0) m += 1440;
+      const hh = Math.floor(m / 60);
+      const mm = m % 60;
+      return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+    };
+
+    let slAskHtml = '';
     if (st.askOpen) {
-      slAskHtml = '<div class="mgr-alert"><div class="mgr-alert-hdr">💬 Вопрос Менеджера • Диагностика режима сна (3/3)</div><div class="mgr-alert-txt">' + (st.askText || 'Я заметил повторяющуюся закономерность в твоём сне и утренней бодрости. Обновляем твой эталон режима сна?') + '</div><div class="mgr-opts">' +
-        '<button type="button" class="btn-mini" id="slAcceptOpt">✓ Да, закрепить новый эталон сна (' + (st.candDur || st.optDur) + ' ч)</button>' +
-        '<button type="button" class="btn-mini" id="slDeclineOpt">✕ Нет, это временный сбой — оставь текущий эталон</button>' +
-      '</div></div>';
+      const laterBed = shiftClock(st.bedStr, 60);
+      const laterWake = shiftClock(st.wakeStr, 60);
+      const earlierBed = shiftClock(st.bedStr, -60);
+      const earlierWake = shiftClock(st.wakeStr, -60);
+      const btnsHtml = st.askMode === 'phase'
+        ? ('<button type="button" class="btn-mini" id="slShiftLater">🌙 Сдвинуть на 1 ч ПОЗЖЕ (' + laterBed + '–' + laterWake + ')</button>' +
+           '<button type="button" class="btn-mini" id="slShiftEarlier">🌅 Сдвинуть на 1 ч РАНЬШЕ (' + earlierBed + '–' + earlierWake + ')</button>' +
+           '<button type="button" class="btn-mini" id="slDeclineOpt">✕ Временный сбой — оставить ' + st.optBed + '–' + st.optWake + '</button>')
+        : ('<button type="button" class="btn-mini" id="slAcceptOpt">✓ Да, закрепить часы ' + (st.candBed || st.optBed) + '–' + (st.candWake || st.optWake) + ' (' + (st.candDur || st.optDur) + ' ч)</button>' +
+           '<button type="button" class="btn-mini" id="slDeclineOpt">✕ Нет, оставить текущий график</button>');
+
+      slAskHtml = '<div class="mgr-alert"><div class="mgr-alert-hdr">💬 Вопрос Менеджера • Поиск идеальных часов сна (3/3)</div><div class="mgr-alert-txt">' + st.askText + '</div><div class="mgr-opts">' + btnsHtml + '</div></div>';
     }
 
     dec.innerHTML = slAskHtml +
-      '<div class="verdict-box ok"><b>Вычисленный эталон пилота:</b><br>' +
+      '<div class="verdict-box ok"><b>Вычисленные идеальные часы пилота:</b><br>' +
       '🌙 Оптимальный отбой: <b>' + st.optBed + '</b> • ☀️ Подъём: <b>' + st.optWake + '</b><br>' +
-      '⏱️ Идеальная длительность сна: <b>' + st.optDur.toFixed(1) + ' ч</b>' + histBars + '</div>';
+      '⏱️ Базовая длительность: <b>' + st.optDur.toFixed(1) + ' ч</b>' + histBars + '</div>';
 
     if (st.askOpen) {
-      document.getElementById('slAcceptOpt').onclick = function() {
-        st.optDur = st.candDur || st.optDur;
-        st.optBed = st.candBed || st.optBed;
-        st.optWake = st.candWake || st.optWake;
-        st.conflictCnt = 0; st.askOpen = false;
-        st.logs.unshift('💬 Пилот подтвердил новый эталон сна: ' + st.optDur + ' ч (' + st.optBed + '–' + st.optWake + ').');
-        renderPureLab();
-      };
+      if (document.getElementById('slAcceptOpt')) {
+        document.getElementById('slAcceptOpt').onclick = function() {
+          st.optDur = st.candDur || st.optDur;
+          st.optBed = st.candBed || st.optBed;
+          st.optWake = st.candWake || st.optWake;
+          st.conflictCnt = 0; st.askOpen = false;
+          st.logs.unshift('💬 Пилот закрепил идеальное окно сна: ' + st.optBed + '–' + st.optWake + ' (' + st.optDur + ' ч).');
+          renderPureLab();
+        };
+      }
+      if (document.getElementById('slShiftLater')) {
+        document.getElementById('slShiftLater').onclick = function() {
+          st.optBed = shiftClock(st.bedStr, 60);
+          st.optWake = shiftClock(st.wakeStr, 60);
+          st.bedStr = st.optBed; st.wakeStr = st.optWake;
+          st.conflictCnt = 0; st.askOpen = false;
+          st.logs.unshift('💬 Сдвинули окно сна на +1 ч позже → ' + st.optBed + '–' + st.optWake + ' (длительность сохранена).');
+          renderPureLab();
+        };
+      }
+      if (document.getElementById('slShiftEarlier')) {
+        document.getElementById('slShiftEarlier').onclick = function() {
+          st.optBed = shiftClock(st.bedStr, -60);
+          st.optWake = shiftClock(st.wakeStr, -60);
+          st.bedStr = st.optBed; st.wakeStr = st.optWake;
+          st.conflictCnt = 0; st.askOpen = false;
+          st.logs.unshift('💬 Сдвинули окно сна на −1 ч раньше → ' + st.optBed + '–' + st.optWake + ' (длительность сохранена).');
+          renderPureLab();
+        };
+      }
       document.getElementById('slDeclineOpt').onclick = function() {
         st.conflictCnt = 0; st.askOpen = false;
-        st.logs.unshift('💬 Пилот оставил прежний эталон сна.');
+        st.logs.unshift('💬 Пилот оставил прежнее окно сна.');
         renderPureLab();
       };
     }
@@ -405,19 +485,31 @@ function renderPureLab() {
         const lbl = btn.getAttribute('data-t');
         st.history.push({ bed: st.bedStr, wake: st.wakeStr, dur: durHrs, score: sc, lbl: lbl });
                 st.conflictCnt = (st.conflictCnt || 0) + 1;
-        if (sc >= 4) {
+      
+              if (sc >= 4) {
+          st.askMode = 'dur';
           st.candDur = +(st.optDur * 0.4 + durHrs * 0.6).toFixed(1);
-          st.candBed = st.bedStr;
+               st.candBed = st.bedStr;
           st.candWake = st.wakeStr;
           st.askText = 'За 3 ночи замеров я вижу, что при графике ' + st.bedStr + '–' + st.wakeStr + ' (' + durHrs + ' ч) ты просыпаешься максимально бодрым! Переводим твой плановый сон на ' + st.candDur + ' ч?';
           st.logs.unshift('Ночь #' + st.steps + ' (' + durHrs + 'ч): «' + lbl + '» → накоплен сигнал (' + st.conflictCnt + '/3).');
-        } else if (sc <= 2) {
-          st.candDur = Math.min(9.5, +(st.optDur + 0.5).toFixed(1));
-          st.candBed = st.optBed;
-          st.candWake = st.optWake;
-          st.askText = '3 ночи подряд ты отмечаешь вялое утро или недобор при ' + durHrs + ' ч сна. Похоже, твоему организму нужно больше восстановления — поднимаем норму сна до ' + st.candDur + ' ч?';
-          st.logs.unshift('Ночь #' + st.steps + ' (' + durHrs + 'ч): «' + lbl + '» → сигнал недобора (' + st.conflictCnt + '/3).');
+            } else if (sc <= 2) {
+          const isShort = durHrs < st.optDur - 0.4;
+          if (isShort) {
+            st.askMode = 'dur';
+            st.candDur = Math.min(9.5, +(st.optDur + 0.5).toFixed(1));
+            st.candBed = st.bedStr;
+            st.candWake = st.wakeStr;
+            st.askText = 'Ты спишь ' + durHrs + ' ч (меньше нормы ' + st.optDur + ' ч) и отмечаешь усталость. Увеличиваем плановую длительность сна до ' + st.candDur + ' ч?';
+            st.logs.unshift('Ночь #' + st.steps + ' (' + durHrs + 'ч): Мало часов сна (' + st.conflictCnt + '/3).');
+          } else {
+            st.askMode = 'phase';
+            st.askText = 'По часам ты высыпаешь норму (' + durHrs + ' ч), но утро тяжёлое. Похоже, время ' + st.bedStr + '–' + st.wakeStr + ' не попадает в твои идеальные часы сна. Куда сдвинем окно?';
+            st.logs.unshift('Ночь #' + st.steps + ' (' + durHrs + 'ч): Часов хватает, но не те часы отбоя/подъёма (' + st.conflictCnt + '/3).');
+          }
         } else {
+
+
           st.logs.unshift('Ночь #' + st.steps + ' (' + durHrs + 'ч): «' + lbl + '» → нейтральный замер (' + st.conflictCnt + '/3).');
         }
         if (st.conflictCnt >= 3) st.askOpen = true;
