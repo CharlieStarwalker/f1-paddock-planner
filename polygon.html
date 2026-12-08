@@ -292,15 +292,22 @@ function renderPureLab() {
         '<button type="button" class="seg-btn' + (st.taskKind === 'boring' ? ' act' : '') + '" id="spBore">📋 Скучная / сложная</button>' +
         '<button type="button" class="seg-btn' + (st.taskKind === 'fun' ? ' act' : '') + '" id="spFun">🔥 Привычная / интересная</button>' +
       '</div>';
-       if (!st.curveMode) st.curveMode = 'equal';
+          if (!st.curveMode) st.curveMode = 'equal';
     if (!st.waveStart) st.waveStart = 'short';
+    if (!st.sandDir) st.sandDir = 'dip';
 
-    const waveSubHtml = st.curveMode === 'wave'
-      ? ('<div class="seg-row" style="margin-top:-4px;">' +
-          '<button type="button" class="seg-btn' + (st.waveStart === 'short' ? ' act' : '') + '" data-ws="short">Начать с короткого (↘↗↘↗)</button>' +
-          '<button type="button" class="seg-btn' + (st.waveStart === 'long' ? ' act' : '') + '" data-ws="long">Начать с длинного (↗↘↗↘)</button>' +
-        '</div>')
-      : '';
+    let subCurveHtml = '';
+    if (st.curveMode === 'wave') {
+      subCurveHtml = '<div class="seg-row" style="margin-top:-4px;">' +
+        '<button type="button" class="seg-btn' + (st.waveStart === 'short' ? ' act' : '') + '" data-ws="short">Начать с короткого (↘↗↘↗)</button>' +
+        '<button type="button" class="seg-btn' + (st.waveStart === 'long' ? ' act' : '') + '" data-ws="long">Начать с длинного (↗↘↗↘)</button>' +
+      '</div>';
+    } else if (st.curveMode === 'sandwich') {
+      subCurveHtml = '<div class="seg-row" style="margin-top:-4px;">' +
+        '<button type="button" class="seg-btn' + (st.sandDir === 'dip' ? ' act' : '') + '" data-sd="dip">🏜️ Провал в центре (чаша ∪)</button>' +
+        '<button type="button" class="seg-btn' + (st.sandDir === 'peak' ? ' act' : '') + '" data-sd="peak">⛰️ Пик в центре (горка ∩)</button>' +
+      '</div>';
+    }
 
     const extraDiv = document.createElement('div');
     extraDiv.innerHTML =
@@ -311,7 +318,7 @@ function renderPureLab() {
         '<button type="button" class="seg-btn' + (st.curveMode === 'ramp_down' ? ' act' : '') + '" data-cm="ramp_down">📉 Спад</button>' +
         '<button type="button" class="seg-btn' + (st.curveMode === 'wave' ? ' act' : '') + '" data-cm="wave">🌊 Интервалы</button>' +
         '<button type="button" class="seg-btn' + (st.curveMode === 'sandwich' ? ' act' : '') + '" data-cm="sandwich">🥪 Сэндвич</button>' +
-      '</div>' + waveSubHtml;
+      '</div>' + subCurveHtml;
     ctrl.appendChild(extraDiv);
 
     document.getElementById('spYes').onclick = function() { st.canSplit = true; renderPureLab(); };
@@ -324,6 +331,9 @@ function renderPureLab() {
     ctrl.querySelectorAll('[data-ws]').forEach(function(b) {
       b.onclick = function() { st.waveStart = b.getAttribute('data-ws'); renderPureLab(); };
     });
+    ctrl.querySelectorAll('[data-sd]').forEach(function(b) {
+      b.onclick = function() { st.sandDir = b.getAttribute('data-sd'); renderPureLab(); };
+    });
 
     if (typeof st.safetyMargin !== 'number') st.safetyMargin = 1.0;
     const baseCap = !st.canSplit ? st.taskDur : Math.max(20, Math.round((st.taskKind === 'fun' ? st.optChunk * 1.35 : st.optChunk) * st.safetyMargin));
@@ -332,10 +342,25 @@ function renderPureLab() {
     if (!st.canSplit) {
       chunks.push(st.taskDur);
     } else if (st.curveMode === 'sandwich') {
-      const mid = Math.max(15, Math.min(30, Math.round(baseCap * 0.45)));
-      const side = Math.max(25, Math.round((st.taskDur - mid) / 2));
-      chunks = new Array(side, st.taskDur - side * 2, side);
+      let nParts = Math.max(3, Math.round(st.taskDur / baseCap));
+      if (nParts % 2 === 0) nParts++;
+      const midIdx = Math.floor(nParts / 2);
+      const rawWeights = new Array();
+      let sumW = 0;
+      for (let i = 0; i < nParts; i++) {
+        const dist = Math.abs(i - midIdx) / Math.max(1, midIdx);
+        const w = st.sandDir === 'dip' ? (0.35 + 0.85 * dist * dist) : (1.35 - 0.85 * dist * dist);
+        rawWeights.push(w);
+        sumW += w;
+      }
+      let rem = st.taskDur;
+      for (let i = 0; i < nParts; i++) {
+        const val = i === nParts - 1 ? rem : Math.max(15, Math.round((rawWeights.at(i) / sumW) * st.taskDur));
+        chunks.push(val);
+        rem -= val;
+      }
     } else {
+
       const wavePat = st.waveStart === 'long' ? new Array(1.15, 0.55, 1.15, 0.55) : new Array(0.55, 1.15, 0.55, 1.15);
       const weightsMap = {
         equal: new Array(1, 1, 1),
@@ -436,10 +461,16 @@ function renderPureLab() {
       return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
     };
 
-        const peakM = toMin(st.peakStart);
-    const idealWakeM = (peakM - 60 + 1440) % 1440;
+           const peakM = toMin(st.peakStart);
+    let idealWakeM = (peakM - 60 + 1440) % 1440;
     const targetDurM = durHrs < st.optDur - 0.4 ? Math.min(540, Math.round((st.optDur + 0.5) * 60)) : Math.round(st.optDur * 60);
-    const idealBedM = (idealWakeM - targetDurM + 1440) % 1440;
+    let idealBedM = (idealWakeM - targetDurM + 1440) % 1440;
+
+    if (Math.abs(idealWakeM - wM) < 30 && Math.abs(idealBedM - bM) < 30) {
+      idealWakeM = (wM + 60) % 1440;
+      idealBedM = (bM + 60) % 1440;
+    }
+
     const propBed = shiftClock('00:00', idealBedM);
     const propWake = shiftClock('00:00', idealWakeM);
     const propDur = +(targetDurM / 60).toFixed(1);
