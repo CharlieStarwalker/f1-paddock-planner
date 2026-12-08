@@ -305,32 +305,30 @@ function renderPureLab() {
       b.onclick = function() { st.curveMode = b.getAttribute('data-cm'); renderPureLab(); };
     });
 
-    const effChunk = !st.canSplit ? st.taskDur : (st.taskKind === 'fun' ? Math.min(st.taskDur, Math.round(st.optChunk * 1.5)) : st.optChunk);
+       if (typeof st.safetyMargin !== 'number') st.safetyMargin = 1.0;
+    const baseCap = !st.canSplit ? st.taskDur : Math.max(20, Math.round((st.taskKind === 'fun' ? st.optChunk * 1.35 : st.optChunk) * st.safetyMargin));
+
     let chunks = new Array();
     if (!st.canSplit) {
       chunks.push(st.taskDur);
-    } else if (st.curveMode === 'ramp_up') {
-      const c1 = Math.max(20, Math.round(effChunk * 0.55));
-      const c2 = Math.max(30, Math.round(effChunk * 1.0));
-      const c3 = Math.max(25, st.taskDur - c1 - c2);
-      chunks = new Array(c1, c2, c3);
-    } else if (st.curveMode === 'ramp_down') {
-      const c1 = Math.min(st.taskDur - 40, Math.round(effChunk * 1.45));
-      const c2 = Math.max(25, Math.round(effChunk * 0.95));
-      const c3 = Math.max(20, st.taskDur - c1 - c2);
-      chunks = new Array(c1, c2, c3);
-    } else if (st.curveMode === 'wave') {
-      const s = Math.max(20, Math.round(effChunk * 0.5));
-      const l = Math.max(40, Math.round(effChunk * 1.0));
-      chunks = new Array(s, l, s, Math.max(20, st.taskDur - s * 2 - l));
-    } else if (st.curveMode === 'sandwich') {
-      const side = Math.max(35, Math.round(effChunk * 1.05));
-      const mid = Math.max(20, st.taskDur - side * 2);
-      chunks = new Array(side, mid, side);
     } else {
-      const parts = Math.ceil(st.taskDur / effChunk);
-      for (let i = 1; i <= parts; i++) {
-        chunks.push(i === parts ? (st.taskDur - effChunk * (parts - 1)) : effChunk);
+      const weightsMap = {
+        equal: new Array(1, 1, 1),
+        ramp_up: new Array(0.55, 1.0, 1.45),
+        ramp_down: new Array(1.45, 1.0, 0.55),
+        wave: new Array(0.55, 1.15, 0.55, 1.15),
+        sandwich: new Array(1.2, 0.6, 1.2)
+      };
+      const pat = Reflect.get(weightsMap, st.curveMode) || new Array(1, 1, 1);
+      let rem = st.taskDur;
+      let idx = 0;
+      while (rem > 0) {
+        const w = pat.at(idx % pat.length);
+        let piece = Math.max(15, Math.round(baseCap * w));
+        if (rem - piece < 15) piece = rem;
+        chunks.push(piece);
+        rem -= piece;
+        idx++;
       }
     }
 
@@ -341,29 +339,30 @@ function renderPureLab() {
 
     const modeNames = { equal: 'ровным ритмом', ramp_up: 'разгоном (короткие → длинные)', ramp_down: 'спадом (длинный → короткие)', wave: 'интервалами (короткий ↔ длинный)', sandwich: 'сэндвичем (длинный — короткий — длинный)' };
     dec.innerHTML =
-      '<div class="verdict-box ok"><b>Решение модели:</b> Задача на ' + st.taskDur + ' мин ' + (!st.canSplit ? 'неделима → ставлю единым блоком.' : ('нарезана ' + Reflect.get(modeNames, st.curveMode) + ': <b>' + chunks.join(' → ') + ' мин</b>.')) + '</div>' + pillsHtml;
+      '<div class="verdict-box ok"><b>Решение модели:</b> Задача на ' + st.taskDur + ' мин ' + (!st.canSplit ? 'неделима → ставлю единым блоком.' : ('нарезана ' + Reflect.get(modeNames, st.curveMode) + ' на <b>' + chunks.length + ' подхода: ' + chunks.join(' → ') + ' мин</b> (запас прочности: ' + Math.round(st.safetyMargin * 100) + '%).')) + '</div>' + pillsHtml;
 
-
-
-        fb.innerHTML =
-      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Оцени отрезок по 5 граням состояния:</div>' +
+    fb.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Оцени ощущения после подхода (5 граней):</div>' +
       '<div style="display:flex;flex-direction:column;gap:5px;">' +
-        '<button type="button" class="btn-sec sp-g" data-d="15" data-t="Мало, хочу дольше" style="text-align:left;">⚡ 1. Мало / хочу дольше (+15 мин к шагу)</button>' +
-        '<button type="button" class="btn-sec sp-g" data-d="0" data-t="Оптимально, всё супер" style="text-align:left;border-color:var(--ok);">✅ 2. Оптимально, всё супер (закрепить шаг)</button>' +
-        '<button type="button" class="btn-sec sp-g" data-d="0" data-t="Нормально, но на пределе" style="text-align:left;">👌 3. Нормально, но на пределе (не увеличивать)</button>' +
-        '<button type="button" class="btn-sec sp-g" data-d="-10" data-t="Тяжеловато под конец" style="text-align:left;">😓 4. Тяжеловато под конец (−10 мин к шагу)</button>' +
-        '<button type="button" class="btn-sec sp-g" data-d="-20" data-t="Выдохся в середине" style="text-align:left;border-color:var(--warn);">🥵 5. Выдохся в середине (−20 мин к шагу)</button>' +
+        '<button type="button" class="btn-sec sp-g" data-d="15" data-m="1.15" data-t="Мало, мог бы дольше" style="text-align:left;">⚡ 1. Мало, мог бы дольше</button>' +
+        '<button type="button" class="btn-sec sp-g" data-d="0" data-m="1.05" data-t="Оптимально, всё супер" style="text-align:left;border-color:var(--ok);">✅ 2. Оптимально, всё супер</button>' +
+        '<button type="button" class="btn-sec sp-g" data-d="0" data-m="0.85" data-t="Нормально, но на пределе" style="text-align:left;">👌 3. Нормально, но на пределе</button>' +
+        '<button type="button" class="btn-sec sp-g" data-d="-10" data-m="0.80" data-t="Тяжеловато под конец" style="text-align:left;">😓 4. Тяжеловато под конец</button>' +
+        '<button type="button" class="btn-sec sp-g" data-d="-18" data-m="0.70" data-t="Выдохся в середине" style="text-align:left;border-color:var(--warn);">🥵 5. Выдохся в середине</button>' +
       '</div>';
     fb.querySelectorAll('.sp-g').forEach(function(btn) {
       btn.onclick = function() {
         st.steps++;
         const delta = parseInt(btn.getAttribute('data-d'), 10) || 0;
+        const mVal = parseFloat(btn.getAttribute('data-m')) || 1.0;
         const lbl = btn.getAttribute('data-t');
-        st.optChunk = Math.max(20, Math.min(100, st.optChunk + delta));
-        st.logs.unshift('Шаг #' + st.steps + ': «' + lbl + '» → расчётный шаг подхода теперь ' + st.optChunk + ' мин.');
+        st.optChunk = Math.max(20, Math.min(95, st.optChunk + delta));
+        st.safetyMargin = mVal;
+        st.logs.unshift('Шаг #' + st.steps + ': «' + lbl + '» → модель пересчитала сетку на ' + chunks.length + ' подх. (запас прочности: ' + Math.round(st.safetyMargin * 100) + '%).');
         renderPureLab();
       };
     });
+
 
 
     wgt.innerHTML = meterHtml('Оптимальная длина подхода (от 25 до 90 мин)', (st.optChunk - 20) / 75, '#4cd964');
@@ -380,16 +379,20 @@ function renderPureLab() {
     const durMin = wM >= bM ? (wM - bM) : (1440 - bM + wM);
     const durHrs = +(durMin / 60).toFixed(2);
 
+        if (!st.peakStart) st.peakStart = '10:00';
     ctrl.innerHTML =
-      '<div style="font-size:11px;color:var(--sub);margin-bottom:6px;">Введи фактическое время этой ночи (как на сайте):</div>' +
-      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">' +
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:6px;">Фактический сон этой ночи и пик эффективности из Модуля 1:</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px;">' +
         '<div><label>🌙 Отбой (факт)</label><input type="time" id="slBedInp" value="' + st.bedStr + '"></div>' +
         '<div><label>☀️ Подъём (факт)</label><input type="time" id="slWakeInp" value="' + st.wakeStr + '"></div>' +
+        '<div><label>⚡ Пик часов (М1)</label><select id="slPeakSel"><option value="09:00"' + (st.peakStart === '09:00' ? ' selected' : '') + '>09:00 (Утро)</option><option value="11:00"' + (st.peakStart === '11:00' ? ' selected' : '') + '>11:00 (День)</option><option value="16:00"' + (st.peakStart === '16:00' ? ' selected' : '') + '>16:00 (Вечер)</option></select></div>' +
       '</div>' +
-      '<div style="font-size:12px;font-weight:800;color:' + (durHrs < 7 ? 'var(--warn)' : 'var(--ok)') + ';">Длительность ночи: ' + Math.floor(durMin / 60) + 'ч ' + (durMin % 60 < 10 ? '0' : '') + (durMin % 60) + 'м</div>';
+      '<div style="font-size:12px;font-weight:800;color:' + (durHrs < 7 ? 'var(--warn)' : 'var(--ok)') + ';">Длительность ночи: ' + Math.floor(durMin / 60) + 'ч ' + (durMin % 60 < 10 ? '0' : '') + (durMin % 60) + 'м • Пик активности: ' + st.peakStart + '</div>';
 
     document.getElementById('slBedInp').onchange = function(e) { st.bedStr = e.target.value; renderPureLab(); };
     document.getElementById('slWakeInp').onchange = function(e) { st.wakeStr = e.target.value; renderPureLab(); };
+    document.getElementById('slPeakSel').onchange = function(e) { st.peakStart = e.target.value; renderPureLab(); };
+
 
     let histBars = '';
     if (st.history.length > 0) {
@@ -408,65 +411,66 @@ function renderPureLab() {
       return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
     };
 
+        const peakM = toMin(st.peakStart);
+    const idealWakeM = (peakM - 60 + 1440) % 1440;
+    const targetDurM = durHrs < st.optDur - 0.4 ? Math.min(540, Math.round((st.optDur + 0.5) * 60)) : Math.round(st.optDur * 60);
+    const idealBedM = (idealWakeM - targetDurM + 1440) % 1440;
+    const propBed = shiftClock('00:00', idealBedM);
+    const propWake = shiftClock('00:00', idealWakeM);
+    const propDur = +(targetDurM / 60).toFixed(1);
+
     let slAskHtml = '';
     if (st.askOpen) {
-      const laterBed = shiftClock(st.bedStr, 60);
-      const laterWake = shiftClock(st.wakeStr, 60);
-      const earlierBed = shiftClock(st.bedStr, -60);
-      const earlierWake = shiftClock(st.wakeStr, -60);
-      const btnsHtml = st.askMode === 'phase'
-        ? ('<button type="button" class="btn-mini" id="slShiftLater">🌙 Сдвинуть на 1 ч ПОЗЖЕ (' + laterBed + '–' + laterWake + ')</button>' +
-           '<button type="button" class="btn-mini" id="slShiftEarlier">🌅 Сдвинуть на 1 ч РАНЬШЕ (' + earlierBed + '–' + earlierWake + ')</button>' +
-           '<button type="button" class="btn-mini" id="slDeclineOpt">✕ Временный сбой — оставить ' + st.optBed + '–' + st.optWake + '</button>')
-        : ('<button type="button" class="btn-mini" id="slAcceptOpt">✓ Да, закрепить часы ' + (st.candBed || st.optBed) + '–' + (st.candWake || st.optWake) + ' (' + (st.candDur || st.optDur) + ' ч)</button>' +
-           '<button type="button" class="btn-mini" id="slDeclineOpt">✕ Нет, оставить текущий график</button>');
-
-      slAskHtml = '<div class="mgr-alert"><div class="mgr-alert-hdr">💬 Вопрос Менеджера • Поиск идеальных часов сна (3/3)</div><div class="mgr-alert-txt">' + st.askText + '</div><div class="mgr-opts">' + btnsHtml + '</div></div>';
+      const obsTxt = 'Я заметил, что 3 ночи подряд ты ложишься в <b>' + st.bedStr + '–' + st.wakeStr + '</b> (' + durHrs + ' ч) и отмечаешь усталость, а твой реальный пик эффективности на графике начинается в <b>' + st.peakStart + '</b>. Исходя из твоего расписания, я бы предложил изменить режим сна на <b>' + propBed + '–' + propWake + ' (' + propDur + ' ч)</b>.';
+      slAskHtml = '<div class="mgr-alert"><div class="mgr-alert-hdr">💬 Наблюдение Менеджера • Коррекция режима сна</div><div class="mgr-alert-txt">' + obsTxt + '</div>' +
+        '<div class="mgr-opts">' +
+          '<button type="button" class="btn-mini" id="slAgreeProp">✓ Согласовать (' + propBed + '–' + propWake + ')</button>' +
+          '<button type="button" class="btn-mini" id="slToggleCustom">🕒 Указать свои часы</button>' +
+          '<button type="button" class="btn-mini" id="slDeclineOpt">✕ Отказаться (оставить ' + st.optBed + '–' + st.optWake + ')</button>' +
+        '</div>' +
+        '<div id="slCustomPickBox" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--brd);">' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end;">' +
+            '<div><label>Свой отбой</label><input type="time" id="slCustBed" value="' + propBed + '"></div>' +
+            '<div><label>Свой подъём</label><input type="time" id="slCustWake" value="' + propWake + '"></div>' +
+            '<button type="button" class="btn-mini" id="slSaveCustomBtn">Применить ✓</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
     }
 
     dec.innerHTML = slAskHtml +
       '<div class="verdict-box ok"><b>Вычисленные идеальные часы пилота:</b><br>' +
       '🌙 Оптимальный отбой: <b>' + st.optBed + '</b> • ☀️ Подъём: <b>' + st.optWake + '</b><br>' +
-      '⏱️ Базовая длительность: <b>' + st.optDur.toFixed(1) + ' ч</b>' + histBars + '</div>';
+      '⏱️ Плавающая норма: <b>' + (st.optDur - 0.5).toFixed(1) + '–' + (st.optDur + 0.5).toFixed(1) + ' ч</b> (центр: ' + st.optDur.toFixed(1) + ' ч)' + histBars + '</div>';
 
     if (st.askOpen) {
-      if (document.getElementById('slAcceptOpt')) {
-        document.getElementById('slAcceptOpt').onclick = function() {
-          st.optDur = st.candDur || st.optDur;
-          st.optBed = st.candBed || st.optBed;
-          st.optWake = st.candWake || st.optWake;
-          st.conflictCnt = 0; st.askOpen = false;
-          st.logs.unshift('💬 Пилот закрепил идеальное окно сна: ' + st.optBed + '–' + st.optWake + ' (' + st.optDur + ' ч).');
-          renderPureLab();
-        };
-      }
-      if (document.getElementById('slShiftLater')) {
-        document.getElementById('slShiftLater').onclick = function() {
-          st.optBed = shiftClock(st.bedStr, 60);
-          st.optWake = shiftClock(st.wakeStr, 60);
-          st.bedStr = st.optBed; st.wakeStr = st.optWake;
-          st.conflictCnt = 0; st.askOpen = false;
-          st.logs.unshift('💬 Сдвинули окно сна на +1 ч позже → ' + st.optBed + '–' + st.optWake + ' (длительность сохранена).');
-          renderPureLab();
-        };
-      }
-      if (document.getElementById('slShiftEarlier')) {
-        document.getElementById('slShiftEarlier').onclick = function() {
-          st.optBed = shiftClock(st.bedStr, -60);
-          st.optWake = shiftClock(st.wakeStr, -60);
-          st.bedStr = st.optBed; st.wakeStr = st.optWake;
-          st.conflictCnt = 0; st.askOpen = false;
-          st.logs.unshift('💬 Сдвинули окно сна на −1 ч раньше → ' + st.optBed + '–' + st.optWake + ' (длительность сохранена).');
-          renderPureLab();
-        };
-      }
+      document.getElementById('slAgreeProp').onclick = function() {
+        st.optBed = propBed; st.optWake = propWake; st.optDur = propDur;
+        st.bedStr = propBed; st.wakeStr = propWake;
+        st.conflictCnt = 0; st.askOpen = false;
+        st.logs.unshift('💬 Пилот согласовал режим Менеджера: ' + st.optBed + '–' + st.optWake + ' (' + st.optDur + ' ч).');
+        renderPureLab();
+      };
+      document.getElementById('slToggleCustom').onclick = function() {
+        const b = document.getElementById('slCustomPickBox');
+        b.style.display = b.style.display === 'none' ? 'block' : 'none';
+      };
+      document.getElementById('slSaveCustomBtn').onclick = function() {
+        const cb = document.getElementById('slCustBed').value || propBed;
+        const cw = document.getElementById('slCustWake').value || propWake;
+        const cDurM = toMin(cw) >= toMin(cb) ? (toMin(cw) - toMin(cb)) : (1440 - toMin(cb) + toMin(cw));
+        st.optBed = cb; st.optWake = cw; st.optDur = +(cDurM / 60).toFixed(1);
+        st.bedStr = cb; st.wakeStr = cw;
+        st.conflictCnt = 0; st.askOpen = false;
+        st.logs.unshift('💬 Пилот задал свои часы сна: ' + st.optBed + '–' + st.optWake + ' (' + st.optDur + ' ч).');
+        renderPureLab();
+      };
       document.getElementById('slDeclineOpt').onclick = function() {
         st.conflictCnt = 0; st.askOpen = false;
-        st.logs.unshift('💬 Пилот оставил прежнее окно сна.');
+        st.logs.unshift('💬 Пилот отказался от правки сна.');
         renderPureLab();
       };
     }
-
 
     fb.innerHTML =
       '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Как ты проснулся и провёл утро после этого сна (5 граней)?</div>' +
