@@ -482,17 +482,20 @@ body.light .pts-badge { background: #f4f6fa; }
       </div>
       <div class="day-telemetry" id="dayTelemetryBox"></div>
     </div>
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;">
+       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;grid-column:1/-1;">
       <div>
         <div style="font-size:11px;color:var(--team);font-weight:800;" id="dayWeekBadge">РАСПИСАНИЕ ДНЯ</div>
         <div id="selDateTitle" style="font-size:16px;font-weight:900;">29.11.2026</div>
       </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-          <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);" id="gridLockBtn" title="Разрешить/запретить двигать дела на сетке">🔒</button>
-          <button type="button" class="btn-mini" style="background:#3b181c;color:#ff6b78;border:1px solid #6b242c;" id="resetRoutineTopBtn">🗑️ Сброс</button>
-          <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);" id="editRoutineBtn">⚙️ Режим</button>
-          <button type="button" class="btn-mini" id="addBlockBtn">+ Дело</button>
-        </div>
+
+      <div style="display:flex;gap:5px;align-items:center;flex-wrap:nowrap;">
+        <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);padding:7px 9px;" id="gridLockBtn" title="Разрешить/запретить двигать дела на сетке">🔒</button>
+        <button type="button" class="btn-mini" style="background:#3b181c;color:#ff6b78;border:1px solid #6b242c;padding:7px 9px;" id="resetRoutineTopBtn">🗑️ Сброс</button>
+        <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);padding:7px 9px;" id="editRoutineBtn">⚙️ Режим</button>
+        <button type="button" class="btn-mini" style="padding:7px 11px;" id="addBlockBtn">+ Дело</button>
+      </div>
+    </div>
+
 
               <div id="resetConfirmBar" style="display:none;background:#2b1216;border:1px solid #ff6b78;border-radius:12px;padding:12px;margin-bottom:12px;">
         <div style="font-size:12px;font-weight:800;color:#ff8a95;margin-bottom:8px;">⚠️ Точно сбросить? Весь текущий режим сна и регулярное расписание удалятся, и мы начнём настройку с Менеджером заново.</div>
@@ -626,7 +629,8 @@ body.light .pts-badge { background: #f4f6fa; }
       </div>
 
 
-      <div id="dayBlocksList"></div>
+          <div id="dayBlocksList" style="grid-column:1/-1;width:100%;"></div>
+
     </div>
   </div>
   <div id="tab-lb" class="tab-pane">
