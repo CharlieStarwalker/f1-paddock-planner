@@ -3480,7 +3480,7 @@ function renderDayBlocks() {
 
     list.insertBefore(shelf, list.firstChild);
 
-     document.getElementById('runDayStrategyBtn').onclick = function() {
+         document.getElementById('runDayStrategyBtn').onclick = function() {
       const aiProf = Reflect.get(schedule, '_ai_profile') || {};
       const br = getAiBrain();
       const roadRest = aiProf.road_tax && aiProf.road_tax !== 'unknown' ? parseInt(aiProf.road_tax, 10) : 15;
@@ -3490,31 +3490,40 @@ function renderDayBlocks() {
 
       const anchors = regItems.map(function(r) {
         const parts = (r.locChain && Array.isArray(r.locChain.parts)) ? r.locChain.parts.map(function(x) { return x.toLowerCase(); }) : new Array();
-        return { start: timeToMin(r.start), end: timeToMin(r.end), comm: r.commute || 0, parts: parts };
+        return { id: r.id, title: r.title, start: timeToMin(r.start), end: timeToMin(r.end), comm: r.commute || 0, parts: parts };
       });
 
       const matchLocScore = function(qChain, slStart, slEnd) {
-        if (!qChain || qChain.mode === 'any' || qChain.mode === 'road') return { bonus: 0, label: '' };
+        if (!qChain || qChain.mode === 'any' || qChain.mode === 'road') return { bonus: 0, label: '', snapStart: null, anchor: null };
         const qParts = Array.isArray(qChain.parts) ? qChain.parts.map(function(x) { return x.toLowerCase(); }) : new Array();
-        if (qParts.length === 0) return { bonus: 0, label: '' };
+        if (qParts.length === 0) return { bonus: 0, label: '', snapStart: null, anchor: null };
 
         let bestAnchorBonus = 0;
         let anchorNote = '';
+        let snapStart = null;
+        let matchedAnchor = null;
+
         anchors.forEach(function(anc) {
           const shared = qParts.some(function(qp) { return anc.parts.includes(qp); });
           if (!shared) return;
-          const gapAfter = Math.abs(slStart - (anc.end + anc.comm));
-          const gapBefore = Math.abs((anc.start - anc.comm) - slEnd);
-          if (gapAfter <= 60 || gapBefore <= 60) {
-            bestAnchorBonus = 75;
-            anchorNote = '📍 Рядом с выездом';
+          const roadEnd = anc.end + anc.comm;
+          if (slStart >= anc.end && slStart <= roadEnd + 30) {
+            bestAnchorBonus = 95;
+            anchorNote = '📍 Сразу после «' + anc.title + '» (до дороги домой)';
+            snapStart = anc.end + 5;
+            matchedAnchor = anc;
+          } else if (Math.abs((anc.start - anc.comm) - slEnd) <= 45) {
+            bestAnchorBonus = 80;
+            anchorNote = '📍 Перед выездом на «' + anc.title + '»';
+            matchedAnchor = anc;
           } else {
-            bestAnchorBonus = Math.max(bestAnchorBonus, 30);
+            bestAnchorBonus = Math.max(bestAnchorBonus, 35);
             anchorNote = '📍 Та же локация';
           }
         });
-        return { bonus: bestAnchorBonus, label: anchorNote };
+        return { bonus: bestAnchorBonus, label: anchorNote, snapStart: snapStart, anchor: matchedAnchor };
       };
+
 
       strategyGhosts = new Array();
 
@@ -3559,20 +3568,23 @@ function renderDayBlocks() {
             if (q.load === 'focus' && aiProf.start === 'owl' && hr >= 16) sc += 25;
             if (q.load === 'focus' && aiProf.start === 'fast' && hr < 13) sc += 20;
 
-            const locInfo = matchLocScore(q.locChain, sl.start, sl.start + pDur);
+                        const locInfo = matchLocScore(q.locChain, sl.start, sl.start + pDur);
             sc += locInfo.bonus;
 
             if (sc > bestSc) {
               bestSc = sc;
               bestSl = sl;
+              bestSl._snapM = locInfo.snapStart;
+              bestSl._anc = locInfo.anchor;
               if (locInfo.label) bestReason = locInfo.label;
             }
           });
 
           if (!bestSl) return;
-          const stM = bestSl.start;
-          const extraRoadRest = (q.locChain && q.locChain.mode === 'custom' && bestReason.indexOf('Рядом') === -1) ? roadRest : 0;
-          bestSl.start = stM + pDur + pauseM + extraRoadRest;
+          const stM = typeof bestSl._snapM === 'number' ? bestSl._snapM : bestSl.start;
+          const returnComm = (bestSl._anc && bestSl._anc.comm > 0) ? bestSl._anc.comm : 0;
+          const extraRoadRest = (returnComm > 0 || (q.locChain && q.locChain.mode === 'custom')) ? roadRest : 0;
+          bestSl.start = stM + pDur + returnComm + pauseM + extraRoadRest;
 
           strategyGhosts.push({
             srcId: q.id,
@@ -3584,6 +3596,7 @@ function renderDayBlocks() {
             type: q.type || 'quali',
             load: q.load || 'routine'
           });
+
         });
       });
 
