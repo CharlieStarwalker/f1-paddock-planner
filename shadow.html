@@ -701,8 +701,10 @@ body.light .pts-badge { background: #f4f6fa; }
         <button type="button" class="btn-mini rc-soft-btn" id="adminResetPts">Сбросить PTS в 0</button>
         <button type="button" class="btn-mini rc-soft-btn" id="adminResetXp">Сбросить XP в 0</button>
       </div>
-      <button type="button" class="btn-mini rc-soft-btn" style="margin-bottom:8px;" id="adminPreviewNewBtn">👁️ Предпросмотр новичка (всё с нуля)</button>
-            <button type="button" class="btn-mini rc-gold-btn" style="margin-bottom:10px;" id="adminViewFbBtn">📬 Посмотреть идеи и баги пилотов</button>
+         <button type="button" class="btn-mini rc-soft-btn" style="margin-bottom:8px;" id="adminPreviewNewBtn">👁️ Предпросмотр новичка (всё с нуля)</button>
+      <button type="button" class="btn-mini rc-gold-btn" style="margin-bottom:8px;" id="adminPilotControlBtn">🎛️ Pilot Сontrol (телеметрия ИИ пилотов)</button>
+      <button type="button" class="btn-mini rc-gold-btn" style="margin-bottom:10px;" id="adminViewFbBtn">📬 Посмотреть идеи и баги пилотов</button>
+
       <div style="border-top:1px dashed var(--rc-brd);padding-top:10px;margin-top:4px;">
         <label>GitHub Token (сохраняется только у тебя в браузере):</label>
         <input type="password" id="ghTokenInp" placeholder="github_pat_..." style="padding:8px;margin-bottom:6px;">
@@ -4949,6 +4951,128 @@ function checkAdminAccess() {
   onTap('adminPlusXp', function() { modifyTargetPilot('plus_xp'); });
   onTap('adminResetPts', function() { modifyTargetPilot('reset_pts'); });
   onTap('adminResetXp', function() { modifyTargetPilot('reset_xp'); });
+
+  onTap('adminPilotControlBtn', async function() {
+    const ov = getOrCreateTplOverlay();
+    ov.innerHTML =
+      '<div style="background:var(--card);border:2px solid #ffd100;border-radius:16px;padding:18px;width:100%;max-width:520px;max-height:88vh;overflow-y:auto;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+          '<div><div style="font-size:10px;color:#ffd100;font-weight:900;">RACE CONTROL • AI TELEMETRY</div><div style="font-size:16px;font-weight:900;">🎛️ Pilot Сontrol</div></div>' +
+          '<button type="button" id="clsPcBtn" class="del-btn">✕</button>' +
+        '</div>' +
+        '<label>Выбери пилота для инспекции данных Менеджера:</label>' +
+        '<select id="pcPilotSel" style="margin-bottom:12px;"><option>Загрузка пилотов...</option></select>' +
+        '<div id="pcInspectHost" style="font-size:12px;color:var(--sub);">Загрузка телеметрии...</div>' +
+      '</div>';
+    ov.style.display = 'flex';
+    document.getElementById('clsPcBtn').onclick = function() { ov.style.display = 'none'; };
+
+    if (!sb) return;
+    const res = await sb.from('pilots').select('id, name, tag, num, team, schedule').order('pts', { ascending: false });
+    const list = res.data || [];
+    const pSel = document.getElementById('pcPilotSel');
+    const host = document.getElementById('pcInspectHost');
+    if (list.length === 0) { host.textContent = 'Пилотов в базе пока нет.'; return; }
+
+    pSel.innerHTML = list.map(function(p) {
+      return '<option value="' + p.id + '"' + (authUser && p.id === authUser.id ? ' selected' : '') + '>' + p.name + ' #' + p.num + ' (' + p.tag + ')</option>';
+    }).join('');
+
+    const renderInspector = function() {
+      const target = list.find(function(x) { return x.id === pSel.value; }) || list.at(0);
+      const sch = (authUser && target.id === authUser.id) ? schedule : (target.schedule || {});
+      const rt = Reflect.get(sch, '_routine');
+      const br = Reflect.get(sch, '_ai_brain') || {};
+      const prof = Reflect.get(sch, '_ai_profile') || {};
+      const h24 = (Array.isArray(br.hours24) && br.hours24.length === 24) ? br.hours24 : new Array(24).fill(50);
+
+      let bestH = 10;
+      for (let h = 7; h <= 22; h++) { if (h24.at(h) > h24.at(bestH)) bestH = h; }
+
+      let colsHtml = '';
+      h24.forEach(function(v, h) {
+        let barBg = '#ffd100';
+        if (v >= 75) barBg = '#4cd964';
+        else if (v < 45) barBg = '#ff6b78';
+        const isPeak = h === bestH;
+        colsHtml +=
+          '<div class="pc-bar-col" data-h="' + h + '" data-v="' + v + '" style="flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;cursor:pointer;position:relative;z-index:2;">' +
+            '<div style="width:82%;height:' + Math.max(5, v) + '%;background:' + barBg + ';border-radius:3px 3px 0 0;transition:height 0.2s;' + (isPeak ? 'outline:1.5px solid #fff;box-shadow:0 0 8px rgba(76,217,100,0.6);' : '') + '"></div>' +
+          '</div>';
+      });
+
+      const chartBoxHtml =
+        '<div style="background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:10px 10px 6px;margin-top:8px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+            '<span id="pcHoverReadout" style="font-family:monospace;font-size:11px;font-weight:900;color:#4cd964;">🏆 Пик: ' + pad(bestH) + ':00 (' + h24.at(bestH) + '%)</span>' +
+            '<span style="font-size:10px;color:var(--sub);">нажми на столбик</span>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;align-items:stretch;height:96px;">' +
+            '<div style="display:flex;flex-direction:column;justify-content:space-between;font-family:monospace;font-size:8.5px;color:var(--sub);padding:1px 0;">' +
+              '<span>100%</span><span>50%</span><span>0%</span>' +
+            '</div>' +
+            '<div style="flex:1;position:relative;display:flex;align-items:flex-end;gap:2px;padding-top:2px;">' +
+              '<div style="position:absolute;left:0;right:0;top:0;border-top:1px dashed var(--brd);pointer-events:none;"></div>' +
+              '<div style="position:absolute;left:0;right:0;top:50%;border-top:1px dashed var(--brd);pointer-events:none;"></div>' +
+              '<div style="position:absolute;left:0;right:0;bottom:0;border-top:1px solid var(--brd);pointer-events:none;"></div>' +
+              colsHtml +
+            '</div>' +
+          '</div>' +
+          '<div style="display:flex;justify-content:space-between;font-family:monospace;font-size:9px;color:var(--sub);padding-left:30px;margin-top:4px;">' +
+            '<span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span>' +
+          '</div>' +
+        '</div>';
+
+      const confObj = br.conflicts || { sleep: 0, chrono: 0, switch: 0, barrier: 0 };
+      const logsArr = Array.isArray(br.logs) ? br.logs.slice(0, 12) : new Array();
+      const logsHtml = logsArr.length === 0
+        ? '<div style="color:var(--sub);font-size:11px;">Записей обучения Менеджера пока нет.</div>'
+        : logsArr.map(function(l) {
+            return '<div style="padding:5px 0;border-bottom:1px dashed var(--brd);font-size:11px;"><b>[' + (l.dt || '') + ' ' + (l.time || '') + ']</b> ' + (l.title || '') + ' → <span style="color:#ffd100;">' + (l.note || '') + '</span></div>';
+          }).join('');
+
+      const profKeys = Object.keys(prof);
+      const profHtml = profKeys.length === 0
+        ? 'Анкета FIA ещё не заполнена'
+        : profKeys.map(function(k) { return '<b>' + k + ':</b> ' + JSON.stringify(Reflect.get(prof, k)); }).join(' • ');
+
+      host.innerHTML =
+        '<div style="background:var(--inp);border-radius:10px;padding:10px 12px;margin-bottom:10px;color:var(--txt);">' +
+          '<div style="font-size:10px;font-weight:900;color:#ffd100;text-transform:uppercase;margin-bottom:4px;">🛌 Режим сна и эталон ИИ</div>' +
+          '<div>План в расписании: <b>' + (rt ? (rt.sleep + '–' + rt.wake) : 'не настроен') + '</b></div>' +
+          '<div>Вычисленный эталон ИИ: <b>' + (br.optBed ? (br.optBed + '–' + br.optWake + ' (' + br.optDur + ' ч)') : 'накапливает данные') + '</b></div>' +
+          '<div>Запас прочности: <b>' + Math.round((br.safetyMargin || 1) * 100) + '%</b></div>' +
+        '</div>' +
+        '<div style="background:var(--inp);border-radius:10px;padding:10px 12px;margin-bottom:10px;color:var(--txt);">' +
+          '<div style="font-size:10px;font-weight:900;color:#ffd100;text-transform:uppercase;">📊 Эффективность по часам суток (Ось X / Y)</div>' +
+          chartBoxHtml +
+        '</div>' +
+        '<div style="background:var(--inp);border-radius:10px;padding:10px 12px;margin-bottom:10px;color:var(--txt);">' +
+          '<div style="font-size:10px;font-weight:900;color:#ffd100;text-transform:uppercase;margin-bottom:4px;">⚠️ Счётчики противоречий и Анкета FIA</div>' +
+          '<div style="font-size:11px;margin-bottom:6px;">Сон: <b>' + (confObj.sleep || 0) + '/3</b> • Часы: <b>' + (confObj.chrono || 0) + '/3</b> • Ритм: <b>' + (confObj.switch || 0) + '/3</b> • Старт: <b>' + (confObj.barrier || 0) + '/3</b></div>' +
+          '<div style="font-size:11px;color:var(--sub);line-height:1.4;">' + profHtml + '</div>' +
+        '</div>' +
+        '<div style="background:var(--inp);border-radius:10px;padding:10px 12px;color:var(--txt);">' +
+          '<div style="font-size:10px;font-weight:900;color:#ffd100;text-transform:uppercase;margin-bottom:4px;">🧠 Последние 12 шагов обучения Менеджера</div>' +
+          '<div style="max-height:170px;overflow-y:auto;">' + logsHtml + '</div>' +
+        '</div>';
+
+      host.querySelectorAll('.pc-bar-col').forEach(function(colEl) {
+        const showVal = function() {
+          const h = parseInt(colEl.getAttribute('data-h'), 10);
+          const v = parseInt(colEl.getAttribute('data-v'), 10);
+          const rEl = document.getElementById('pcHoverReadout');
+          if (rEl) rEl.textContent = '🕒 ' + pad(h) + ':00 — ' + v + '% эффективности';
+        };
+        colEl.addEventListener('mouseenter', showVal);
+        colEl.addEventListener('click', showVal);
+      });
+    };
+
+    pSel.onchange = renderInspector;
+    renderInspector();
+  });
+
 
   const tkInp = document.getElementById('ghTokenInp');
   if (tkInp) {
