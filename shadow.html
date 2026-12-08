@@ -2744,8 +2744,95 @@ function renderWeekStrip() {
   }
 }
 
+function getAiBrain() {
+  let br = Reflect.get(schedule, '_ai_brain');
+  if (!br || typeof br !== 'object') {
+    br = {
+      hours24: new Array(24).fill(50),
+      dailyCurves: {},
+      sleepHistory: new Array(),
+      optBed: null,
+      optWake: null,
+      optDur: 8.0,
+      safetyMargin: 1.0,
+      conflicts: { sleep: 0, chrono: 0, switch: 0, barrier: 0 },
+      activeAlert: null,
+      logs: new Array()
+    };
+    Reflect.set(schedule, '_ai_brain', br);
+  }
+  if (!Array.isArray(br.hours24) || br.hours24.length !== 24) br.hours24 = new Array(24).fill(50);
+  if (!br.conflicts) br.conflicts = { sleep: 0, chrono: 0, switch: 0, barrier: 0 };
+  if (!Array.isArray(br.logs)) br.logs = new Array();
+  if (!Array.isArray(br.sleepHistory)) br.sleepHistory = new Array();
+  return br;
+}
+
+function getDateTrustWeight(dtStr) {
+  const nowObj = new Date();
+  const todayStr = nowObj.getFullYear() + '-' + pad(nowObj.getMonth() + 1) + '-' + pad(nowObj.getDate());
+  if (dtStr === todayStr) return 1.0;
+  return 0.4;
+}
+
+function recordTaskTelemetrics(taskObj, dtStr, facetKey) {
+  const br = getAiBrain();
+  const trust = getDateTrustWeight(dtStr);
+  const startH = Math.floor(timeToMin(taskObj.time || '10:00') / 60) % 24;
+  const deltaMap = { little: 14, super: 10, edge: 2, hard: -10, drained: -18 };
+  const marginMap = { little: 1.15, super: 1.05, edge: 0.85, hard: 0.80, drained: 0.70 };
+  const rawDelta = Reflect.get(deltaMap, facetKey) || 0;
+  const effDelta = Math.round(rawDelta * trust);
+
+  const wave = function(h, d) {
+    if (h >= 0 && h < 24) {
+      Reflect.set(br.hours24, h, Math.max(10, Math.min(98, br.hours24.at(h) + d)));
+    }
+  };
+  wave(startH, effDelta);
+  wave(startH - 1, Math.round(effDelta * 0.5));
+  wave(startH + 1, Math.round(effDelta * 0.5));
+
+  if (!br.dailyCurves) br.dailyCurves = {};
+  Reflect.set(br.dailyCurves, dtStr, br.hours24.slice());
+
+  const targetM = Reflect.get(marginMap, facetKey) || 1.0;
+  br.safetyMargin = +(br.safetyMargin * (1 - 0.35 * trust) + targetM * (0.35 * trust)).toFixed(2);
+
+  const prof = Reflect.get(schedule, '_ai_profile') || {};
+  if (rawDelta < 0) {
+    br.conflicts.chrono = (br.conflicts.chrono || 0) + 1;
+    if (br.conflicts.chrono >= 3 && !br.activeAlert) {
+      let bestH = 10;
+      for (let h = 7; h <= 22; h++) { if (br.hours24.at(h) > br.hours24.at(bestH)) bestH = h; }
+      const bestStr = pad(bestH) + ':00';
+      br.activeAlert = {
+        kind: 'chrono',
+        text: 'Я заметил, что 3 раза подряд в эти часы эффективность падает, а пик твоей кривой суток сейчас в районе ' + bestStr + ' (' + br.hours24.at(bestH) + '%). Перестроим приоритет рабочих часов на ' + bestStr + '?',
+        propVal: bestH >= 15 ? 'owl' : 'fast',
+        propLabel: bestStr
+      };
+    }
+  } else if (rawDelta >= 10) {
+    br.conflicts.chrono = Math.max(0, (br.conflicts.chrono || 0) - 1);
+  }
+
+  br.logs.unshift({
+    dt: dtStr,
+    time: taskObj.time || '10:00',
+    title: taskObj.title || 'Задача',
+    facet: facetKey,
+    trust: trust,
+    note: 'Час ' + pad(startH) + ':00 → ' + br.hours24.at(startH) + '% (доверие ' + Math.round(trust * 100) + '%)'
+  });
+  if (br.logs.length > 60) br.logs.length = 60;
+}
+
+let pendingCheckinTask = null;
+
 function renderDayBlocks() {
   renderWeekStrip();
+
   const rt = Reflect.get(schedule, '_routine');
   if (!rt) {
     openRoutineSetup(false);
@@ -3065,13 +3152,31 @@ function renderDayBlocks() {
         '<div><b style="font-size:13px;">' + (isWake ? '☀️ Подъём' : '🌙 Отбой') + ' (план ' + planStr + ')</b></div>' +
         statusHtml +
       '</div>' +
-      '<div class="sc-body" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">' +
+            '<div class="sc-body" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--brd);">' +
+        (isWake ? '<div style="margin-bottom:8px;"><div style="font-size:10px;color:var(--sub);font-weight:800;margin-bottom:4px;">КАК ПРОСНУЛСЯ И САМОЧУВСТВИЕ УТРОМ:</div><div class="seg-row" style="margin-bottom:0;gap:4px;">' +
+          '<button type="button" class="seg-btn sc-mood" data-sc="5" style="padding:5px 2px;font-size:10px;">⚡ Супер</button>' +
+          '<button type="button" class="seg-btn sc-mood act" data-sc="4" style="padding:5px 2px;font-size:10px;">✅ Отлично</button>' +
+          '<button type="button" class="seg-btn sc-mood" data-sc="3" style="padding:5px 2px;font-size:10px;">👌 Норм</button>' +
+          '<button type="button" class="seg-btn sc-mood" data-sc="2" style="padding:5px 2px;font-size:10px;">😓 Вяло</button>' +
+          '<button type="button" class="seg-btn sc-mood" data-sc="1" style="padding:5px 2px;font-size:10px;">🥵 Разбит</button>' +
+        '</div></div>' : '') +
         '<div style="display:flex;gap:8px;align-items:center;">' +
           '<input type="time" class="sc-inp" value="' + (factVal || nowClock) + '" style="flex:1;">' +
           '<button type="button" class="btn-mini sc-btn">Зафиксировать</button>' +
         '</div>' +
         '<div class="sc-reply" style="margin-top:8px;"></div>' +
       '</div>';
+
+    let pickedWakeMood = 4;
+    if (isWake) {
+      card.querySelectorAll('.sc-mood').forEach(function(mb) {
+        mb.onclick = function() {
+          pickedWakeMood = parseInt(mb.getAttribute('data-sc'), 10) || 4;
+          card.querySelectorAll('.sc-mood').forEach(function(x) { x.classList.toggle('act', x === mb); });
+        };
+      });
+    }
+
 
     card.querySelector('.sc-hdr').onclick = function() {
       const b = card.querySelector('.sc-body');
@@ -3104,10 +3209,45 @@ function renderDayBlocks() {
       const curDay = Reflect.get(allLogs, selectedDate) || {};
       const repBox = card.querySelector('.sc-reply');
 
-      const commitSleepLog = function(earnedXp) {
+           const commitSleepLog = function(earnedXp) {
         if (isWake) {
           curDay.wakeFact = chosen;
           curDay.wakeXp = earnedXp;
+          curDay.wakeMood = pickedWakeMood;
+          const br = getAiBrain();
+          const prevDt = shiftDateStr(selectedDate, -1);
+          const prevLog = Reflect.get(allLogs, prevDt) || {};
+          const bedUsed = prevLog.sleepFact || rt.sleep || '23:30';
+          const durMin = getSleepDurationMin(bedUsed, chosen);
+          const durH = +(durMin / 60).toFixed(1);
+          br.sleepHistory.push({ dt: selectedDate, bed: bedUsed, wake: chosen, dur: durH, score: pickedWakeMood, trust: getDateTrustWeight(selectedDate) });
+          if (br.sleepHistory.length > 90) br.sleepHistory.shift();
+
+          if (pickedWakeMood >= 4) {
+            br.optBed = bedUsed;
+            br.optWake = chosen;
+            br.optDur = durH;
+            br.conflicts.sleep = 0;
+          } else if (pickedWakeMood <= 2) {
+            br.conflicts.sleep = (br.conflicts.sleep || 0) + 1;
+            if (br.conflicts.sleep >= 3 && !br.activeAlert) {
+              let bestH = 10;
+              for (let h = 7; h <= 22; h++) { if (br.hours24.at(h) > br.hours24.at(bestH)) bestH = h; }
+              let propWakeM = (bestH * 60 - 60 + 1440) % 1440;
+              const targetDurM = durH < (br.optDur || 8.0) - 0.4 ? Math.min(540, Math.round(((br.optDur || 8.0) + 0.5) * 60)) : Math.round((br.optDur || 8.0) * 60);
+              let propBedM = (propWakeM - targetDurM + 1440) % 1440;
+              if (Math.abs(propWakeM - timeToMin(chosen)) < 30 && Math.abs(propBedM - timeToMin(bedUsed)) < 30) {
+                propWakeM = (timeToMin(chosen) + 60) % 1440;
+                propBedM = (timeToMin(bedUsed) + 60) % 1440;
+              }
+              br.activeAlert = {
+                kind: 'sleep',
+                text: 'Я заметил, что 3 дня подряд после сна ' + bedUsed + '–' + chosen + ' (' + durH + ' ч) ты отмечаешь тяжёлое утро, а пик твоей эффективности на 24ч-графике начинается в ' + pad(bestH) + ':00. Исходя из расписания, предлагаю изменить режим сна на ' + minToTime(propBedM) + '–' + minToTime(propWakeM) + '.',
+                propBed: minToTime(propBedM),
+                propWake: minToTime(propWakeM)
+              };
+            }
+          }
         } else {
           curDay.sleepFact = chosen;
           curDay.sleepXp = earnedXp;
@@ -3116,6 +3256,7 @@ function renderDayBlocks() {
         Reflect.set(schedule, '_sleep_logs', allLogs);
         saveAll();
       };
+
 
       if (absDiff <= 10) {
         commitSleepLog(10);
@@ -3235,7 +3376,16 @@ function renderDayBlocks() {
       '<span style="font-size:10px;color:var(--sub);font-weight:800;">+' + (item.xp || 10) + '</span>' +
       upgBtnHtml +
       '<button type="button" class="del-btn rm-btn" style="padding:0 4px;font-size:13px;">✕</button>';
-    el.querySelector('.chk-btn').onclick = function() { item.done = !item.done; saveAll(); };
+     el.querySelector('.chk-btn').onclick = function() {
+      item.done = !item.done;
+      if (item.done) {
+        pendingCheckinTask = { item: item, dt: selectedDate, picked: 'super' };
+      } else if (pendingCheckinTask && pendingCheckinTask.item && pendingCheckinTask.item.id === item.id) {
+        pendingCheckinTask = null;
+      }
+      saveAll();
+    };
+
     if (isLegacy) {
       el.querySelector('.upg-btn').onclick = function() { openUpgradeSmartTask(item); };
     }
@@ -3418,9 +3568,98 @@ function renderDayBlocks() {
     }
   }
 
+   if (pendingCheckinTask && pendingCheckinTask.dt === selectedDate) {
+    const ciCard = document.createElement('div');
+    ciCard.style.cssText = 'background:var(--inp);border:1px solid var(--brd);border-left:4px solid var(--team);border-radius:12px;padding:10px 12px;margin-bottom:10px;grid-column:1/-1;';
+    ciCard.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+        '<span style="font-size:10px;font-weight:900;color:var(--team);text-transform:uppercase;">📊 Как прошло дело «' + pendingCheckinTask.item.title + '»?</span>' +
+        '<button type="button" id="clsCiTaskBtn" class="del-btn" style="padding:0 4px;font-size:12px;">✕</button>' +
+      '</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:5px;">' +
+        '<button type="button" class="seg-btn ci-f-btn" data-fk="little" style="flex:none;padding:6px 8px;font-size:10.5px;">⚡ Мало</button>' +
+        '<button type="button" class="seg-btn ci-f-btn" data-fk="super" style="flex:none;padding:6px 8px;font-size:10.5px;">✅ Супер</button>' +
+        '<button type="button" class="seg-btn ci-f-btn" data-fk="edge" style="flex:none;padding:6px 8px;font-size:10.5px;">👌 На пределе</button>' +
+        '<button type="button" class="seg-btn ci-f-btn" data-fk="hard" style="flex:none;padding:6px 8px;font-size:10.5px;">😓 Тяжеловато</button>' +
+        '<button type="button" class="seg-btn ci-f-btn" data-fk="drained" style="flex:none;padding:6px 8px;font-size:10.5px;">🥵 Выдохся</button>' +
+      '</div>';
+    list.insertBefore(ciCard, list.firstChild);
+    document.getElementById('clsCiTaskBtn').onclick = function() {
+      pendingCheckinTask = null;
+      renderDayBlocks();
+    };
+    ciCard.querySelectorAll('.ci-f-btn').forEach(function(fbBtn) {
+      fbBtn.onclick = function() {
+        recordTaskTelemetrics(pendingCheckinTask.item, pendingCheckinTask.dt, fbBtn.getAttribute('data-fk'));
+        pendingCheckinTask = null;
+        saveAll();
+      };
+    });
+  }
+
+  const aiBrain = getAiBrain();
+  if (aiBrain.activeAlert) {
+    const alObj = aiBrain.activeAlert;
+    const obsCard = document.createElement('div');
+    obsCard.style.cssText = 'background:color-mix(in srgb, #ffd100 12%, var(--card));border:1.5px solid #ffd100;border-left:5px solid #ffd100;border-radius:12px;padding:12px;margin-bottom:10px;grid-column:1/-1;';
+    const isSleepObs = alObj.kind === 'sleep';
+    obsCard.innerHTML =
+      '<div style="font-size:10px;font-weight:900;color:#ffd100;text-transform:uppercase;margin-bottom:4px;">💬 Наблюдение Менеджера</div>' +
+      '<div style="font-size:12.5px;line-height:1.45;color:var(--txt);margin-bottom:8px;">' + alObj.text + '</div>' +
+      '<div style="display:grid;grid-template-columns:' + (isSleepObs ? '1fr 1fr 1fr' : '1fr 1fr') + ';gap:6px;">' +
+        '<button type="button" id="obsAgreeBtn" class="btn-mini" style="background:#4cd964;color:#111;">✓ Согласовать</button>' +
+        (isSleepObs ? '<button type="button" id="obsCustomBtn" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);">🕒 Свои часы</button>' : '') +
+        '<button type="button" id="obsDeclineBtn" class="btn-mini" style="background:var(--card);color:var(--sub);">✕ Отказаться</button>' +
+      '</div>' +
+      (isSleepObs ? '<div id="obsCustomSleepBox" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--brd);"><div class="row" style="margin-bottom:6px;"><div><label>Свой отбой</label><input type="time" id="obsCustBedInp" value="' + (alObj.propBed || rt.sleep) + '"></div><div><label>Свой подъём</label><input type="time" id="obsCustWakeInp" value="' + (alObj.propWake || rt.wake) + '"></div></div><button type="button" id="obsApplyCustBtn" class="btn-mini" style="width:100%;">Применить свои часы ✓</button></div>' : '');
+
+    list.insertBefore(obsCard, list.firstChild);
+
+    document.getElementById('obsAgreeBtn').onclick = function() {
+      if (isSleepObs) {
+        rt.sleep = alObj.propBed;
+        rt.wake = alObj.propWake;
+        Reflect.set(schedule, '_routine', rt);
+        aiBrain.conflicts.sleep = 0;
+      } else {
+        const prof = Reflect.get(schedule, '_ai_profile') || {};
+        Reflect.set(prof, 'start', alObj.propVal || 'fast');
+        Reflect.set(schedule, '_ai_profile', prof);
+        aiBrain.conflicts.chrono = 0;
+      }
+      aiBrain.activeAlert = null;
+      saveAll();
+    };
+
+    if (isSleepObs && document.getElementById('obsCustomBtn')) {
+      document.getElementById('obsCustomBtn').onclick = function() {
+        const box = document.getElementById('obsCustomSleepBox');
+        if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      };
+      document.getElementById('obsApplyCustBtn').onclick = function() {
+        const nb = document.getElementById('obsCustBedInp').value || rt.sleep;
+        const nw = document.getElementById('obsCustWakeInp').value || rt.wake;
+        rt.sleep = nb;
+        rt.wake = nw;
+        Reflect.set(schedule, '_routine', rt);
+        aiBrain.conflicts.sleep = 0;
+        aiBrain.activeAlert = null;
+        saveAll();
+      };
+    }
+
+    document.getElementById('obsDeclineBtn').onclick = function() {
+      aiBrain.conflicts.sleep = 0;
+      aiBrain.conflicts.chrono = 0;
+      aiBrain.activeAlert = null;
+      saveAll();
+    };
+  }
+
   list.appendChild(wrap);
   list.appendChild(buildSleepCheckCard('sleep', rt.sleep));
   renderF1DayTrack();
+
 
   const lockBtn = document.getElementById('gridLockBtn');
   if (lockBtn) {
