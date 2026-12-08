@@ -2931,9 +2931,10 @@ function renderDayBlocks() {
       busy.push({ start: s - comm, end: e + comm });
     });
 
-    dList.forEach(function(it) {
-      if (it.rtKey) return;
+        dList.forEach(function(it) {
+      if (it.rtKey || it.autoTime) return;
       const s = timeToMin(it.time);
+
       const dur = typeof it.dur === 'number' ? it.dur : 45;
       busy.push({ start: s, end: s + dur });
     });
@@ -3478,12 +3479,42 @@ function renderDayBlocks() {
 
     list.insertBefore(shelf, list.firstChild);
 
-    document.getElementById('runDayStrategyBtn').onclick = function() {
+     document.getElementById('runDayStrategyBtn').onclick = function() {
       const aiProf = Reflect.get(schedule, '_ai_profile') || {};
+      const br = getAiBrain();
       const roadRest = aiProf.road_tax && aiProf.road_tax !== 'unknown' ? parseInt(aiProf.road_tax, 10) : 15;
       const pauseM = aiProf.buffer === 'safe' ? 15 : (aiProf.buffer === 'tight' ? 5 : 10);
       const startOff = aiProf.start === 'warm' ? 45 : 15;
-      const freeSlots = findFreeSlotsForDate(selectedDate, 20, actualWakeMin + startOff);
+      const freeSlots = findFreeSlotsForDate(selectedDate, 15, actualWakeMin + startOff);
+
+      const anchors = regItems.map(function(r) {
+        const parts = (r.locChain && Array.isArray(r.locChain.parts)) ? r.locChain.parts.map(function(x) { return x.toLowerCase(); }) : new Array();
+        return { start: timeToMin(r.start), end: timeToMin(r.end), comm: r.commute || 0, parts: parts };
+      });
+
+      const matchLocScore = function(qChain, slStart, slEnd) {
+        if (!qChain || qChain.mode === 'any' || qChain.mode === 'road') return { bonus: 0, label: '' };
+        const qParts = Array.isArray(qChain.parts) ? qChain.parts.map(function(x) { return x.toLowerCase(); }) : new Array();
+        if (qParts.length === 0) return { bonus: 0, label: '' };
+
+        let bestAnchorBonus = 0;
+        let anchorNote = '';
+        anchors.forEach(function(anc) {
+          const shared = qParts.some(function(qp) { return anc.parts.includes(qp); });
+          if (!shared) return;
+          const gapAfter = Math.abs(slStart - (anc.end + anc.comm));
+          const gapBefore = Math.abs((anc.start - anc.comm) - slEnd);
+          if (gapAfter <= 60 || gapBefore <= 60) {
+            bestAnchorBonus = 75;
+            anchorNote = '📍 Рядом с выездом';
+          } else {
+            bestAnchorBonus = Math.max(bestAnchorBonus, 30);
+            anchorNote = '📍 Та же локация';
+          }
+        });
+        return { bonus: bestAnchorBonus, label: anchorNote };
+      };
+
       strategyGhosts = new Array();
 
       queueItems.forEach(function(q) {
@@ -3515,16 +3546,39 @@ function renderDayBlocks() {
         }
 
         pieces.forEach(function(pDur, pIdx) {
-          const sl = freeSlots.find(function(s) { return s.end - s.start >= pDur; });
-          if (!sl) return;
-          const stM = sl.start;
-          sl.start = stM + pDur + pauseM + (roadRest > 0 ? 0 : 0);
+          let bestSl = null;
+          let bestSc = -9999;
+          let bestReason = pieces.length > 1 ? cMode : 'Оптимальное окно';
+
+          freeSlots.forEach(function(sl) {
+            if (sl.end - sl.start < pDur) return;
+            const hr = Math.floor(sl.start / 60) % 24;
+            const hrEff = br.hours24.at(hr) || 50;
+            let sc = q.load === 'focus' ? hrEff : 50;
+            if (q.load === 'focus' && aiProf.start === 'owl' && hr >= 16) sc += 25;
+            if (q.load === 'focus' && aiProf.start === 'fast' && hr < 13) sc += 20;
+
+            const locInfo = matchLocScore(q.locChain, sl.start, sl.start + pDur);
+            sc += locInfo.bonus;
+
+            if (sc > bestSc) {
+              bestSc = sc;
+              bestSl = sl;
+              if (locInfo.label) bestReason = locInfo.label;
+            }
+          });
+
+          if (!bestSl) return;
+          const stM = bestSl.start;
+          const extraRoadRest = (q.locChain && q.locChain.mode === 'custom' && bestReason.indexOf('Рядом') === -1) ? roadRest : 0;
+          bestSl.start = stM + pDur + pauseM + extraRoadRest;
+
           strategyGhosts.push({
             srcId: q.id,
             startM: stM,
             dur: pDur,
             title: q.title + (pieces.length > 1 ? (' [' + (pIdx + 1) + '/' + pieces.length + ']') : ''),
-            reason: pieces.length > 1 ? cMode : 'Оптимальное окно',
+            reason: bestReason,
             xp: Math.max(5, Math.round((q.xp || 20) / pieces.length)),
             type: q.type || 'quali',
             load: q.load || 'routine'
@@ -3538,6 +3592,7 @@ function renderDayBlocks() {
       }
       renderDayBlocks();
     };
+
 
     if (document.getElementById('dropGhostsBtn')) {
       document.getElementById('dropGhostsBtn').onclick = function() {
