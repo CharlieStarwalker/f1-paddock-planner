@@ -566,7 +566,7 @@ function renderPureLab() {
     wgt.innerHTML = meterHtml('Необходимость прогревочного шага перед стартом', st.warmupNeed, '#ff8000') + meterHtml('Счётчик противоречий (порог диалога: 3)', Math.min(1, (st.conflictCnt || 0) / 3), '#ffd100');
     logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Попробуй 3 раза нажать «Прокрастинировал» при «Обычном старте» (или наоборот)!</div>';
   }
-
+}
 
 document.getElementById('resetModBtn').onclick = function() {
   const id = MODULES.at(aiState.modIdx).id;
