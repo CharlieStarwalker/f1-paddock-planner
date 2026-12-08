@@ -226,7 +226,7 @@ body.light .pts-badge { background: #f4f6fa; }
   .tg-item.overlay-task.unlocked { cursor: grab !important; user-select: none; -webkit-user-select: none; touch-action: none; border-style: dashed !important; }
   .tg-item.overlay-task.dragging { cursor: grabbing !important; z-index: 50 !important; opacity: 0.92; box-shadow: 0 8px 20px rgba(0,0,0,0.6) !important; }
   .drag-time-badge { position: absolute; top: -20px; left: 4px; background: var(--team); color: #fff; font-family: monospace; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 5px; box-shadow: 0 2px 6px rgba(0,0,0,0.7); pointer-events: none; z-index: 60; white-space: nowrap; }
-  .tg-item.ghost-task { left: 18px; z-index: 6; border: 1.5px dashed   .tg-item.ghost-task { left: 18px; z-index: 6; border: 1.5px dashed #ffd100 !important; background: rgba(255, 209, 0, 0.12) !important; color: var(--txt); padding: 4px 8px !important; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
+  .tg-item.ghost-task { left: 18px; z-index: 6; border: 1.5px dashed #ffd100 !important; background: rgba(255, 209, 0, 0.12) !important; color: var(--txt); padding: 4px 8px !important; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
   @keyframes f1FrontArrive { from { transform: translateX(26px) scale(0.96); opacity: 0.55; } to { transform: translateX(0) scale(1); opacity: 1; } }
   @keyframes f1BackArrive { from { transform: translateX(-26px) scale(1.03); opacity: 0.95; } to { transform: translateX(0) scale(1); opacity: 0.62; } }
   .rt-front-tower { animation: f1FrontArrive 0.28s cubic-bezier(.22,1,.36,1); }
@@ -2569,14 +2569,19 @@ function renderRoutinePreview() {
           '</div></div>';
       }).join('') + '</div>';
 
-  host.innerHTML =
-    '<div style="display:grid;grid-template-columns:' + (twoW ? '138px' : '112px') + ' 1fr;gap:12px;align-items:stretch;">' +
-      '<div style="display:flex;flex-direction:column;">' +
-        '<div style="position:relative;flex:1;margin-right:' + (twoW ? '28px' : '0') + ';">' + cornerAddHtml + backTowerHtml +
-                   '<div class="rt-front-card-node ' + (rtJustFlipped ? 'rt-front-tower' : '') + '" style="position:relative;z-index:2;height:100%;background:var(--card);border:1.5px solid ' + (twoW ? wkColor : 'var(--brd)') + ';border-radius:10px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;gap:2px;box-shadow:5px 0 14px rgba(0,0,0,0.24);">' +
-        '</div>' + pagerHtml +
+    host.innerHTML =
+    '<div style="display:flex;gap:14px;align-items:stretch;width:100%;">' +
+      '<div style="width:' + (twoW ? '142px' : '114px') + ';flex-shrink:0;display:flex;flex-direction:column;">' +
+        '<div style="position:relative;flex:1;margin-right:' + (twoW ? '28px' : '0') + ';min-height:245px;">' +
+          cornerAddHtml +
+          backTowerHtml +
+          '<div class="rt-front-card-node ' + (rtJustFlipped ? 'rt-front-tower' : '') + '" style="position:relative;z-index:2;height:100%;background:var(--card);border:1.5px solid ' + (twoW ? wkColor : 'var(--brd)') + ';border-radius:10px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;gap:2px;box-shadow:5px 0 14px rgba(0,0,0,0.24);">' +
+            frontRowsHtml +
+          '</div>' +
+        '</div>' +
+        pagerHtml +
       '</div>' +
-      '<div style="min-width:0;background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">' +
+      '<div style="flex:1;min-width:0;background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">' +
         rightSlotsHtml +
         '<div style="background:var(--inp);border:1px solid var(--brd);border-radius:8px;padding:8px;">' +
           '<div style="font-size:9.5px;font-weight:900;color:' + wkColor + ';text-transform:uppercase;margin-bottom:5px;">' + (editingRtItemId !== null ? '✏️ Изменить время в ' : '➕ Добавить выбранное дело в ') + curMeta.pre + ' DAY' + (twoW ? (' (Нед ' + (editActiveWk === 1 ? 'А' : 'Б') + ')') : '') + '</div>' +
@@ -2588,6 +2593,7 @@ function renderRoutinePreview() {
         '</div>' +
       '</div>' +
     '</div>';
+
 
   rtJustFlipped = false;
   if (typeof upgradeDesktopTimeInputs === 'function') upgradeDesktopTimeInputs();
@@ -3535,14 +3541,13 @@ function renderDayBlocks() {
   let gridEndM = timeToMin(rt.sleep);
   if (gridEndM <= gridStartM) gridEndM += 1440;
 
-  const totalGridMin = Math.max(60, gridEndM - gridStartM);
+    const totalGridMin = Math.max(60, gridEndM - gridStartM);
   const isMob = window.innerWidth < 820;
-  const reservedPx = isMob ? 330 : 370;
-  const minH = isMob ? 380 : 320;
-  const canvasH = Math.max(minH, Math.min(460, window.innerHeight - reservedPx));
+  const reservedPx = isMob ? 340 : 380;
+  const minH = isMob ? 360 : 310;
+  const canvasH = Math.max(minH, Math.min(440, window.innerHeight - reservedPx));
 
   const pxPerMin = canvasH / totalGridMin;
-
 
 
   const wrap = document.createElement('div');
