@@ -221,8 +221,12 @@ body.light .pts-badge { background: #f4f6fa; }
   .tg-hr-lbl { position: absolute; left: -62px; transform: translateY(-50%); font-family: monospace; font-size: 9px; font-weight: 800; color: var(--sub); opacity: 0.65; }
   .tg-item { position: absolute; left: 6px; right: 0; box-sizing: border-box; overflow: hidden; margin: 0 !important; }
   .tg-item.reg-block { background: repeating-linear-gradient(-45deg, var(--inp), var(--inp) 8px, color-mix(in srgb, var(--sub) 8%, var(--inp)) 8px 16px); border: 1px solid var(--brd); border-left: 4px solid var(--sub); border-radius: 8px; padding: 4px 10px; z-index: 2; }
-  .tg-item.overlay-task { left: 18px; z-index: 5; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); border: 1px solid var(--brd); padding: 4px 8px !important; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
-  .tg-item.overlay-task:hover { z-index: 25; height: auto !important; min-height: 44px; }
+    .tg-item.overlay-task { left: 18px; z-index: 5; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3); border: 1px solid var(--brd); padding: 4px 8px !important; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
+  .tg-item.overlay-task:hover { z-index: 25; }
+  .tg-item.overlay-task.unlocked { cursor: grab !important; user-select: none; -webkit-user-select: none; touch-action: none; border-style: dashed !important; }
+  .tg-item.overlay-task.dragging { cursor: grabbing !important; z-index: 50 !important; opacity: 0.92; box-shadow: 0 8px 20px rgba(0,0,0,0.6) !important; }
+  .drag-time-badge { position: absolute; top: -20px; left: 4px; background: var(--team); color: #fff; font-family: monospace; font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 5px; box-shadow: 0 2px 6px rgba(0,0,0,0.7); pointer-events: none; z-index: 60; white-space: nowrap; }
+  .tg-item.ghost-task { left: 18px; z-index: 6; border: 1.5px dashed #ffd100 !important; background: rgba(255, 209, 0, 0.12) !important; color: var(--txt); padding: 4px 8px !important; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
   .tg-item.sys-road { left: 6px; z-index: 4; padding: 0 7px; font-size: 8.5px; line-height: 14px; height: 15px !important; min-height: 15px !important; background: var(--card); border: 1px dashed var(--brd); display: flex; align-items: center; border-radius: 5px; }
 
 
@@ -483,15 +487,14 @@ body.light .pts-badge { background: #f4f6fa; }
         <div style="font-size:11px;color:var(--team);font-weight:800;" id="dayWeekBadge">РАСПИСАНИЕ ДНЯ</div>
         <div id="selDateTitle" style="font-size:16px;font-weight:900;">29.11.2026</div>
       </div>
-
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);" id="gridLockBtn" title="Разрешить/запретить двигать дела на сетке">🔒</button>
           <button type="button" class="btn-mini" style="background:#3b181c;color:#ff6b78;border:1px solid #6b242c;" id="resetRoutineTopBtn">🗑️ Сброс</button>
           <button type="button" class="btn-mini" style="background:var(--inp);color:var(--txt);border:1px solid var(--brd);" id="editRoutineBtn">⚙️ Режим</button>
           <button type="button" class="btn-mini" id="addBlockBtn">+ Дело</button>
         </div>
-      </div>
 
-      <div id="resetConfirmBar" style="display:none;background:#2b1216;border:1px solid #ff6b78;border-radius:12px;padding:12px;margin-bottom:12px;">
+              <div id="resetConfirmBar" style="display:none;background:#2b1216;border:1px solid #ff6b78;border-radius:12px;padding:12px;margin-bottom:12px;">
         <div style="font-size:12px;font-weight:800;color:#ff8a95;margin-bottom:8px;">⚠️ Точно сбросить? Весь текущий режим сна и регулярное расписание удалятся, и мы начнём настройку с Менеджером заново.</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <button type="button" class="btn-mini" id="doResetConfirmBtn" style="background:#ff3b30;">Да, точно сбросить</button>
@@ -594,12 +597,24 @@ body.light .pts-badge { background: #f4f6fa; }
 
 
                      <label style="margin-bottom:4px;">3. Особенности задачи</label>
-            <div style="display:flex;flex-wrap:wrap;gap:5px;">
+                      <div style="display:flex;flex-wrap:wrap;gap:5px;">
               <button type="button" class="seg-btn va-chip" data-f="strength" style="flex:none;padding:5px 9px;font-size:10px;">🦾 Сила (Здоровье)</button>
               <button type="button" class="seg-btn va-chip" data-f="strict" style="flex:none;padding:5px 9px;font-size:10px;">🔒 Не двигать</button>
               <button type="button" class="seg-btn va-chip" data-f="split" style="flex:none;padding:5px 9px;font-size:10px;">🧩 Можно дробить</button>
               <button type="button" class="seg-btn va-chip" data-f="hard" style="flex:none;padding:5px 9px;font-size:10px;">🔥 Тяжело начать</button>
             </div>
+            <div id="vaSplitCurveBox" style="display:none;background:var(--inp);border:1px dashed var(--brd);border-radius:8px;padding:7px;margin-top:6px;">
+              <div style="font-size:10px;color:var(--sub);font-weight:800;margin-bottom:5px;">РИТМ НАРЕЗКИ ПОДХОДОВ:</div>
+              <div class="seg-row" style="margin-bottom:4px;">
+                <button type="button" class="seg-btn va-cv act" data-cv="equal" style="font-size:9.5px;padding:5px 2px;">⚖️ Ровный</button>
+                <button type="button" class="seg-btn va-cv" data-cv="ramp_up" style="font-size:9.5px;padding:5px 2px;">📈 Разгон</button>
+                <button type="button" class="seg-btn va-cv" data-cv="ramp_down" style="font-size:9.5px;padding:5px 2px;">📉 Спад</button>
+                <button type="button" class="seg-btn va-cv" data-cv="wave" style="font-size:9.5px;padding:5px 2px;">🌊 Интервалы</button>
+                <button type="button" class="seg-btn va-cv" data-cv="sandwich" style="font-size:9.5px;padding:5px 2px;">🥪 Сэндвич</button>
+              </div>
+              <div id="vaSubCurveRow" class="seg-row" style="display:none;margin-bottom:0;"></div>
+            </div>
+
 
           </div>
 
@@ -3249,11 +3264,212 @@ function renderDayBlocks() {
     canvas.appendChild(el);
   });
 
+   const activeCanvasH = canvasH;
+  const activeGridStartM = gridStartM;
+  const activeTotalGridMin = totalGridMin;
+
+  strategyGhosts.forEach(function(gh) {
+    const gEl = document.createElement('div');
+    gEl.className = 'tg-item ghost-task';
+    gEl.style.top = clampTop(gh.startM) + 'px';
+    gEl.style.height = clampH(gh.dur) + 'px';
+    gEl.innerHTML = '<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:800;">👻 ' + minToTime(gh.startM) + ' • ' + gh.title + '</div><span style="font-size:10px;color:#ffd100;font-weight:800;">' + gh.reason + '</span>';
+    canvas.appendChild(gEl);
+  });
+
   wrap.appendChild(canvas);
+
+  const queueItems = dayArr.filter(function(it) { return !it.rtKey && !it.done && it.autoTime; });
+  if (queueItems.length > 0 || strategyGhosts.length > 0) {
+    const shelf = document.createElement('div');
+    shelf.style.cssText = 'background:var(--inp);border:1px solid var(--brd);border-left:4px solid #ffd100;border-radius:12px;padding:10px 12px;margin-bottom:10px;';
+    const namesPreview = queueItems.map(function(q) { return q.title + ' (' + (q.dur || 45) + 'м)'; }).join(' • ');
+    shelf.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+        '<div style="min-width:0;"><div style="font-size:10px;font-weight:900;color:#ffd100;text-transform:uppercase;">📥 В очереди на стратегию (' + queueItems.length + ')</div>' +
+        '<div style="font-size:11.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (namesPreview || 'Задачи разложены призраками на сетке') + '</div></div>' +
+        '<button type="button" id="runDayStrategyBtn" class="btn-mini" style="background:#ffd100;color:#111;white-space:nowrap;">🧠 Стратегия</button>' +
+      '</div>' +
+      '<div id="ghostActionBar" style="display:' + (strategyGhosts.length > 0 ? 'block' : 'none') + ';margin-top:8px;padding-top:8px;border-top:1px dashed var(--brd);font-size:11.5px;">' +
+        '<div style="color:var(--txt);margin-bottom:6px;">🎧 <b>Вариант расстановки готов:</b> проверь пунктирные блоки на сетке выше.</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+          '<button type="button" id="approveGhostsBtn" class="btn-mini" style="background:#4cd964;color:#111;">✓ Утвердить план</button>' +
+          '<button type="button" id="dropGhostsBtn" class="btn-mini" style="background:var(--card);color:var(--sub);">✕ Убрать призраков</button>' +
+        '</div>' +
+      '</div>';
+
+    list.insertBefore(shelf, list.firstChild);
+
+    document.getElementById('runDayStrategyBtn').onclick = function() {
+      const aiProf = Reflect.get(schedule, '_ai_profile') || {};
+      const roadRest = aiProf.road_tax && aiProf.road_tax !== 'unknown' ? parseInt(aiProf.road_tax, 10) : 15;
+      const pauseM = aiProf.buffer === 'safe' ? 15 : (aiProf.buffer === 'tight' ? 5 : 10);
+      const startOff = aiProf.start === 'warm' ? 45 : 15;
+      const freeSlots = findFreeSlotsForDate(selectedDate, 20, actualWakeMin + startOff);
+      strategyGhosts = new Array();
+
+      queueItems.forEach(function(q) {
+        const totalD = typeof q.dur === 'number' ? q.dur : 45;
+        const canSplit = q.flags && q.flags.split && totalD > 60;
+        const cMode = (q.splitCfg && q.splitCfg.mode) ? q.splitCfg.mode : 'equal';
+        const cDir = (q.splitCfg && q.splitCfg.dir) ? q.splitCfg.dir : 'short';
+        let pieces = new Array();
+
+        if (!canSplit) {
+          pieces.push(totalD);
+        } else if (cMode === 'sandwich') {
+          const mid = Math.max(15, Math.min(25, Math.round(totalD * 0.25)));
+          const side = Math.max(20, Math.round((totalD - mid) / 2));
+          pieces = cDir === 'peak' ? new Array(mid, totalD - mid * 2, mid) : new Array(side, totalD - side * 2, side);
+        } else {
+          const waveP = cDir === 'long' ? new Array(1.15, 0.55, 1.15, 0.55) : new Array(0.55, 1.15, 0.55, 1.15);
+          const wMap = { equal: new Array(1, 1, 1), ramp_up: new Array(0.6, 1.0, 1.4), ramp_down: new Array(1.4, 1.0, 0.6), wave: waveP };
+          const pat = Reflect.get(wMap, cMode) || new Array(1, 1, 1);
+          let rem = totalD;
+          let i = 0;
+          while (rem > 0) {
+            let pVal = Math.max(15, Math.round(45 * pat.at(i % pat.length)));
+            if (rem - pVal < 15) pVal = rem;
+            pieces.push(pVal);
+            rem -= pVal;
+            i++;
+          }
+        }
+
+        pieces.forEach(function(pDur, pIdx) {
+          const sl = freeSlots.find(function(s) { return s.end - s.start >= pDur; });
+          if (!sl) return;
+          const stM = sl.start;
+          sl.start = stM + pDur + pauseM + (roadRest > 0 ? 0 : 0);
+          strategyGhosts.push({
+            srcId: q.id,
+            startM: stM,
+            dur: pDur,
+            title: q.title + (pieces.length > 1 ? (' [' + (pIdx + 1) + '/' + pieces.length + ']') : ''),
+            reason: pieces.length > 1 ? cMode : 'Оптимальное окно',
+            xp: Math.max(5, Math.round((q.xp || 20) / pieces.length)),
+            type: q.type || 'quali',
+            load: q.load || 'routine'
+          });
+        });
+      });
+
+      if (strategyGhosts.length === 0) {
+        alert('На этот день нет подходящих свободных окон до отбоя!');
+        return;
+      }
+      renderDayBlocks();
+    };
+
+    if (document.getElementById('dropGhostsBtn')) {
+      document.getElementById('dropGhostsBtn').onclick = function() {
+        strategyGhosts = new Array();
+        renderDayBlocks();
+      };
+    }
+    if (document.getElementById('approveGhostsBtn')) {
+      document.getElementById('approveGhostsBtn').onclick = function() {
+        const usedIds = new Set(strategyGhosts.map(function(g) { return g.srcId; }));
+        let nextArr = (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return !usedIds.has(x.id); });
+        strategyGhosts.forEach(function(g, idx) {
+          nextArr.push({
+            id: Date.now() + idx,
+            time: minToTime(g.startM),
+            dur: g.dur,
+            type: g.type,
+            kind: 'once',
+            load: g.load,
+            autoTime: false,
+            title: g.title,
+            xp: g.xp,
+            done: false
+          });
+        });
+        strategyGhosts = new Array();
+        Reflect.set(schedule, selectedDate, nextArr);
+        saveAll();
+      };
+    }
+  }
+
   list.appendChild(wrap);
   list.appendChild(buildSleepCheckCard('sleep', rt.sleep));
   renderF1DayTrack();
+
+  const lockBtn = document.getElementById('gridLockBtn');
+  if (lockBtn) {
+    lockBtn.textContent = isGridUnlocked ? '🔓' : '🔒';
+    lockBtn.style.borderColor = isGridUnlocked ? '#ffd100' : 'var(--brd)';
+    lockBtn.style.color = isGridUnlocked ? '#ffd100' : 'var(--txt)';
+    lockBtn.onclick = function() {
+      isGridUnlocked = !isGridUnlocked;
+      renderDayBlocks();
+    };
+  }
+
+  const customTasks = dayArr.filter(function(x) { return !x.rtKey; });
+  const taskEls = canvas.querySelectorAll('.tg-item.overlay-task:not(.ghost-task)');
+  taskEls.forEach(function(el, tIdx) {
+    const taskObj = customTasks.at(tIdx);
+    if (!taskObj) return;
+    el.classList.toggle('unlocked', isGridUnlocked);
+
+    const startTaskDrag = function(e, startY) {
+      if (!isGridUnlocked) return;
+      e.preventDefault();
+      const origTop = parseFloat(el.style.top) || 0;
+      const origH = parseFloat(el.style.height) || 30;
+      const durM = typeof taskObj.dur === 'number' ? taskObj.dur : 45;
+
+      el.classList.add('dragging');
+      el.style.overflow = 'visible';
+      const badge = document.createElement('div');
+      badge.className = 'drag-time-badge';
+      el.appendChild(badge);
+
+      let finalSnappedM = timeToMin(taskObj.time);
+      const updateDragPos = function(curY) {
+        const nextTop = Math.max(0, Math.min(activeCanvasH - origH, origTop + (curY - startY)));
+        el.style.top = nextTop + 'px';
+        finalSnappedM = Math.round((activeGridStartM + (nextTop / activeCanvasH) * activeTotalGridMin) / 5) * 5;
+        badge.textContent = '🕒 ' + minToTime(finalSnappedM) + '–' + minToTime(finalSnappedM + durM);
+      };
+      updateDragPos(startY);
+
+      const onMove = function(ev) {
+        ev.preventDefault();
+        const y = ev.touches ? ev.touches.at(0).clientY : ev.clientY;
+        updateDragPos(y);
+      };
+      const onUp = function() {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        document.removeEventListener('touchmove', onMove);
+        document.removeEventListener('touchend', onUp);
+        el.classList.remove('dragging');
+        el.style.overflow = 'hidden';
+        badge.remove();
+        taskObj.time = minToTime(finalSnappedM);
+        taskObj.autoTime = false;
+        saveAll();
+      };
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+      document.addEventListener('touchmove', onMove, { passive: false });
+      document.addEventListener('touchend', onUp);
+    };
+
+    el.addEventListener('mousedown', function(e) {
+      if (e.target.closest('button')) return;
+      startTaskDrag(e, e.clientY);
+    });
+    el.addEventListener('touchstart', function(e) {
+      if (e.target.closest('button')) return;
+      startTaskDrag(e, e.touches.at(0).clientY);
+    }, { passive: false });
+  });
 }
+
 
 
 let f1FireworksTimer = null;
@@ -3401,7 +3617,12 @@ let vaTMode = 'auto';
 let vaLoad = 'focus';
 let vaPlace = 'any';
 let vaFlags = { strength: false, strict: false, split: false, hard: false };
+let vaCurveMode = 'equal';
+let vaCurveDir = 'short';
 let editingSmartTaskId = null;
+let isGridUnlocked = false;
+let strategyGhosts = new Array();
+
 
 
 function setVaStep(n) {
@@ -3484,14 +3705,51 @@ onTap('vaNextBtn', function() {
       const key = b.getAttribute('data-f');
       Reflect.set(vaFlags, key, !Reflect.get(vaFlags, key));
       b.classList.toggle('act', Reflect.get(vaFlags, key));
-      if (key === 'strength' && vaFlags.strength) {
+         if (key === 'strength' && vaFlags.strength) {
         vaLoad = 'phys';
         form.querySelectorAll('.va-ld').forEach(function(x) {
           x.classList.toggle('act', x.getAttribute('data-ld') === 'phys');
         });
       }
+      if (key === 'split') {
+        const cvBox = document.getElementById('vaSplitCurveBox');
+        if (cvBox) cvBox.style.display = vaFlags.split ? 'block' : 'none';
+      }
     });
   });
+
+  const syncSubCurveUI = function() {
+    const subRow = document.getElementById('vaSubCurveRow');
+    if (!subRow) return;
+    if (vaCurveMode === 'wave') {
+      subRow.style.display = 'flex';
+      subRow.innerHTML =
+        '<button type="button" class="seg-btn va-cd' + (vaCurveDir === 'short' ? ' act' : '') + '" data-cd="short" style="font-size:9.5px;padding:4px;">С короткого (↘↗)</button>' +
+        '<button type="button" class="seg-btn va-cd' + (vaCurveDir === 'long' ? ' act' : '') + '" data-cd="long" style="font-size:9.5px;padding:4px;">С длинного (↗↘)</button>';
+    } else if (vaCurveMode === 'sandwich') {
+      subRow.style.display = 'flex';
+      subRow.innerHTML =
+        '<button type="button" class="seg-btn va-cd' + (vaCurveDir === 'dip' ? ' act' : '') + '" data-cd="dip" style="font-size:9.5px;padding:4px;">🏜️ Провал в центре (∪)</button>' +
+        '<button type="button" class="seg-btn va-cd' + (vaCurveDir === 'peak' ? ' act' : '') + '" data-cd="peak" style="font-size:9.5px;padding:4px;">⛰️ Пик в центре (∩)</button>';
+    } else {
+      subRow.style.display = 'none';
+      subRow.innerHTML = '';
+    }
+    subRow.querySelectorAll('.va-cd').forEach(function(b) {
+      b.onclick = function() { vaCurveDir = b.getAttribute('data-cd'); syncSubCurveUI(); };
+    });
+  };
+
+  form.querySelectorAll('.va-cv').forEach(function(b) {
+    b.addEventListener('click', function() {
+      vaCurveMode = b.getAttribute('data-cv');
+      if (vaCurveMode === 'sandwich' && vaCurveDir !== 'dip' && vaCurveDir !== 'peak') vaCurveDir = 'dip';
+      if (vaCurveMode === 'wave' && vaCurveDir !== 'short' && vaCurveDir !== 'long') vaCurveDir = 'short';
+      form.querySelectorAll('.va-cv').forEach(function(x) { x.classList.toggle('act', x === b); });
+      syncSubCurveUI();
+    });
+  });
+
 
   const syncEndFromDur = function() {
     const dur = (parseInt(document.getElementById('vaDH').value, 10) || 0) * 60 + (parseInt(document.getElementById('vaDM').value, 10) || 0);
@@ -3551,9 +3809,11 @@ function commitSmartTask(isQuick) {
       everyNum: Math.max(1, parseInt(document.getElementById('vaHEvN').value, 10) || 1),
       everyUnit: document.getElementById('vaHEvU').value || 'days'
     } : null,
-    flags: isQuick
+       flags: isQuick
       ? { strength: false, strict: false, split: vaKind === 'deadline' && dur > 90, hard: false }
       : { strength: vaFlags.strength, strict: vaFlags.strict, split: vaFlags.split, hard: vaFlags.hard },
+    splitCfg: { mode: vaCurveMode, dir: vaCurveDir },
+
     title: title,
     note: document.getElementById('nbNote').value.trim(),
     xp: Math.max(1, parseInt(document.getElementById('nbXpInp').value, 10) || 20),
