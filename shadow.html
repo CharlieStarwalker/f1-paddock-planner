@@ -2960,18 +2960,17 @@ function renderDayBlocks() {
     const slots = [];
     let cursor = startBound;
 
-    busy.forEach(function(b) {
+       busy.forEach(function(b) {
       if (b.start - cursor >= neededDur) {
-        slots.push({ start: cursor, end: cursor + neededDur, gap: b.start - cursor });
+        slots.push({ start: cursor, end: b.start, gap: b.start - cursor });
       }
       if (b.end > cursor) cursor = b.end;
     });
 
     if (endBound - cursor >= neededDur) {
-      slots.push({ start: cursor, end: cursor + neededDur, gap: endBound - cursor });
+      slots.push({ start: cursor, end: endBound, gap: endBound - cursor });
     }
-    return slots;
-  }
+
 
   if (daySLog.wakeFact && timeToMin(daySLog.wakeFact) > timeToMin(rt.wake)) {
     const factWakeM = timeToMin(daySLog.wakeFact);
