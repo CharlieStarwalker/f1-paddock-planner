@@ -107,7 +107,7 @@ document.getElementById('polyThemeBtn').onclick = function() {
 const MODULES = [
   { id: 'chrono', title: '🌅 1. Эффективные часы (Хронотип)', goal: 'Проверяем: ставит ли модель сложную задачу в эффективные часы и как находит их сама при выборе «Пока не знаю».' },
   { id: 'split', title: '🧩 2. Дробление задач', goal: 'Проверяем: подбирает ли модель длину подхода (30 / 45 / 90 мин) под тип задачи и переучивается ли при усталости.' },
-  { id: 'sleep', title: '🛌 3. Детектор недосыпа (Фильтр шума)', goal: 'Главный тест: если пилот провалил дело из-за недосыпа (4.5 ч), модель НЕ должна портить его эффективные часы!' },
+  { id: 'sleep', title: '🛌 3. Лаборатория сна (Поиск оптимума)', goal: 'Модель ищет твою личную норму сна, идеальный час отбоя и подъёма по самочувствию и бодрости утром.' },
   { id: 'switch', title: '🔀 4. Чередование нагрузок', goal: 'Проверяем: понимает ли модель, когда задачи нужно чередовать (Фокус → Быт), а когда склеивать в моноблок.' },
   { id: 'geo', title: '📍 5. География и дорога', goal: 'Проверяем: склеивает ли модель дела в одной локации и калибрует ли время отдыха после дороги.' },
   { id: 'barrier', title: '🔥 6. Барьер старта + Дедлайн', goal: 'Проверяем: ставит ли модель разминку перед задачей «Тяжело начать» и делит ли дедлайн заранее.' }
@@ -164,37 +164,55 @@ function renderPureLab() {
       b.onclick = function() { st.declared = b.getAttribute('data-d'); renderPureLab(); };
     });
 
-    const mScore = st.declared === 'morning' ? 0.92 : (st.declared === 'evening' ? 0.15 : st.morningEff);
-    const eScore = st.declared === 'evening' ? 0.92 : (st.declared === 'morning' ? 0.15 : st.eveningEff);
-    const pickEvening = eScore > mScore;
+           if (!st.hours24) st.hours24 = new Array(24).fill(50);
+
+    const activeHours = st.hours24.map(function(v, h) {
+      if (st.declared === 'morning' && h >= 8 && h <= 11) return Math.min(98, v + 28);
+      if (st.declared === 'evening' && h >= 17 && h <= 21) return Math.min(98, v + 28);
+      return v;
+    });
+    let bestH = 9;
+    for (let h = 7; h <= 22; h++) { if (activeHours.at(h) > activeHours.at(bestH)) bestH = h; }
+    const pickEvening = bestH >= 15;
+    const altH = pickEvening ? 10 : 18;
+
+    let barsHtml = '<div style="display:grid;grid-template-columns:repeat(24,1fr);gap:2px;align-items:end;height:68px;background:var(--card);padding:6px 4px 2px;border-radius:8px;border:1px solid var(--brd);margin-top:6px;">';
+    activeHours.forEach(function(val, h) {
+      const col = h === bestH ? 'var(--ok)' : (h >= 7 && h <= 22 ? 'var(--team)' : 'var(--sub)');
+      barsHtml += '<div title="' + (h < 10 ? '0' : '') + h + ':00 — ' + val + '%" style="height:' + Math.max(8, val) + '%;background:' + col + ';border-radius:2px 2px 0 0;"></div>';
+    });
+    barsHtml += '</div><div style="display:flex;justify-content:space-between;font-family:monospace;font-size:9px;color:var(--sub);margin-top:2px;"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>';
 
     dec.innerHTML =
-      '<div class="verdict-box ok"><b>Решение модели:</b> Ставлю сложную задачу «🧠 Проект (1.5ч)» на <b>' + (pickEvening ? '18:00 (Вечер)' : '09:00 (Утро)') + '</b>, а лёгкую «📋 Почту (30м)» — на <b>' + (pickEvening ? '10:00 (Утро)' : '18:00 (Вечер)') + '</b>.</div>' +
-      '<div class="slot-pill"><span>' + (pickEvening ? '10:00–10:30 • 📋 Лёгкая рутина' : '09:00–10:30 • 🧠 Сложный проект') + '</span><span>Утро</span></div>' +
-      '<div class="slot-pill"><span>' + (pickEvening ? '18:00–19:30 • 🧠 Сложный проект' : '18:00–18:30 • 📋 Лёгкая рутина') + '</span><span>Вечер</span></div>';
+      '<div class="verdict-box ok"><b>Решение модели:</b> Пик 24-часовой кривой найден на <b>' + (bestH < 10 ? '0' : '') + bestH + ':00 (' + activeHours.at(bestH) + '%)</b>. Ставлю туда «🧠 Проект (1.5ч)», а рутину — на ' + altH + ':00.' + barsHtml + '</div>' +
+      '<div class="slot-pill"><span>' + (bestH < 10 ? '0' : '') + bestH + ':00 • 🧠 Сложный проект (пик кривой)</span><span>' + activeHours.at(bestH) + '%</span></div>' +
+      '<div class="slot-pill"><span>' + altH + ':00 • 📋 Лёгкая рутина</span><span>' + activeHours.at(altH) + '%</span></div>';
 
     fb.innerHTML =
-      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Сымитируй, как прошёл день (сон в норме 8ч):</div>' +
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Сымитируй результат в час ' + (bestH < 10 ? '0' : '') + bestH + ':00 (сон в норме 8ч):</div>' +
       '<div class="seg-row">' +
         '<button type="button" class="btn-sec" id="chGoodBtn">✅ Сделал в срок и бодро</button>' +
         '<button type="button" class="btn-sec" id="chBadBtn">🐢 Затянул / голова не варит</button>' +
       '</div>';
     document.getElementById('chGoodBtn').onclick = function() {
       st.steps++;
-      if (pickEvening) { st.eveningEff = clamp01(st.eveningEff + 0.15); st.logs.unshift('Шаг #' + st.steps + ': Вечер сработал отлично → уверенность в вечере: ' + pct(st.eveningEff)); }
-      else { st.morningEff = clamp01(st.morningEff + 0.15); st.logs.unshift('Шаг #' + st.steps + ': Утро сработало отлично → уверенность в утре: ' + pct(st.morningEff)); }
+        Reflect.set(st.hours24, bestH, Math.min(98, st.hours24.at(bestH) + 12));
+      if (pickEvening) st.eveningEff = clamp01(st.eveningEff + 0.15); else st.morningEff = clamp01(st.morningEff + 0.15);
+      st.logs.unshift('Шаг #' + st.steps + ': Час ' + bestH + ':00 сработал отлично → точка на 24ч-графике выросла до ' + st.hours24.at(bestH) + '%.');
       renderPureLab();
     };
-   
     document.getElementById('chBadBtn').onclick = function() {
-      st.steps++;
-      st.conflictCnt++;
+      st.steps++; st.conflictCnt++;
       if (st.conflictCnt >= 3) st.askOpen = true;
+           Reflect.set(st.hours24, bestH, Math.max(10, st.hours24.at(bestH) - 18));
+      const shiftTo = pickEvening ? 10 : 19;
+      Reflect.set(st.hours24, shiftTo, Math.min(95, st.hours24.at(shiftTo) + 10));
 
-      if (pickEvening) { st.eveningEff = clamp01(st.eveningEff - 0.18); st.morningEff = clamp01(st.morningEff + 0.12); st.logs.unshift('Шаг #' + st.steps + ': Сбой вечером при нормальном сне → вес вечера: ' + pct(st.eveningEff) + ', вес утра: ' + pct(st.morningEff)); }
-      else { st.morningEff = clamp01(st.morningEff - 0.18); st.eveningEff = clamp01(st.eveningEff + 0.12); st.logs.unshift('Шаг #' + st.steps + ': Сбой утром при нормальном сне → вес утра: ' + pct(st.morningEff) + ', вес вечера: ' + pct(st.eveningEff)); }
+      if (pickEvening) st.eveningEff = clamp01(st.eveningEff - 0.18); else st.morningEff = clamp01(st.morningEff - 0.18);
+      st.logs.unshift('Шаг #' + st.steps + ': Сбой в ' + bestH + ':00 при нормальном сне → провал на графике в ' + bestH + ':00 (' + st.hours24.at(bestH) + '%).');
       renderPureLab();
     };
+
 
         let askHtml = '';
     if (st.askOpen) {
@@ -254,97 +272,102 @@ function renderPureLab() {
     dec.innerHTML =
       '<div class="verdict-box ok"><b>Решение модели:</b> Задача на 150 мин ' + (!st.canSplit ? 'неделима → ставлю единым блоком.' : ('разбита на <b>' + parts + ' подхода по ~' + effChunk + ' мин</b>.')) + '</div>' + pillsHtml;
 
-    fb.innerHTML =
-      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Как прошла работа таким отрезком?</div>' +
-      '<div class="seg-row">' +
-        '<button type="button" class="btn-sec" id="spEasy">🔥 Легко, могу дольше</button>' +
-        '<button type="button" class="btn-sec" id="spTired">🥵 Выдохся в середине</button>' +
+        fb.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Оцени отрезок по 5 граням состояния:</div>' +
+      '<div style="display:flex;flex-direction:column;gap:5px;">' +
+        '<button type="button" class="btn-sec sp-g" data-d="15" data-t="Мало, хочу дольше" style="text-align:left;">⚡ 1. Мало / хочу дольше (+15 мин к шагу)</button>' +
+        '<button type="button" class="btn-sec sp-g" data-d="0" data-t="Оптимально, всё супер" style="text-align:left;border-color:var(--ok);">✅ 2. Оптимально, всё супер (закрепить шаг)</button>' +
+        '<button type="button" class="btn-sec sp-g" data-d="0" data-t="Нормально, но на пределе" style="text-align:left;">👌 3. Нормально, но на пределе (не увеличивать)</button>' +
+        '<button type="button" class="btn-sec sp-g" data-d="-10" data-t="Тяжеловато под конец" style="text-align:left;">😓 4. Тяжеловато под конец (−10 мин к шагу)</button>' +
+        '<button type="button" class="btn-sec sp-g" data-d="-20" data-t="Выдохся в середине" style="text-align:left;border-color:var(--warn);">🥵 5. Выдохся в середине (−20 мин к шагу)</button>' +
       '</div>';
-    document.getElementById('spEasy').onclick = function() {
-      st.steps++;
-      st.optChunk = Math.min(90, st.optChunk + 15);
-      st.logs.unshift('Шаг #' + st.steps + ': Пилот легко выдержал отрезок → шаг дробления увеличен до ' + st.optChunk + ' мин.');
-      renderPureLab();
-    };
-    document.getElementById('spTired').onclick = function() {
-      st.steps++;
-      st.optChunk = Math.max(25, st.optChunk - 15);
-      st.logs.unshift('Шаг #' + st.steps + ': Пилот устал до конца подхода → шаг дробления сокращён до ' + st.optChunk + ' мин.');
-      renderPureLab();
-    };
+    fb.querySelectorAll('.sp-g').forEach(function(btn) {
+      btn.onclick = function() {
+        st.steps++;
+        const delta = parseInt(btn.getAttribute('data-d'), 10) || 0;
+        const lbl = btn.getAttribute('data-t');
+        st.optChunk = Math.max(20, Math.min(100, st.optChunk + delta));
+        st.logs.unshift('Шаг #' + st.steps + ': «' + lbl + '» → расчётный шаг подхода теперь ' + st.optChunk + ' мин.');
+        renderPureLab();
+      };
+    });
+
 
     wgt.innerHTML = meterHtml('Оптимальная длина подхода (от 25 до 90 мин)', (st.optChunk - 20) / 75, '#4cd964');
     logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Нажми кнопки обратной связи, чтобы откалибровать длину подхода.</div>';
   }
-
   if (mod.id === 'sleep') {
     const st = aiState.sleep;
-    document.getElementById('stepCounterBadge').textContent = st.steps + ' опытов';
-    ctrl.innerHTML =
-      '<div style="font-size:11px;color:var(--sub);margin-bottom:6px;">Сколько спал пилот прошлой ночью:</div>' +
-      '<div class="seg-row">' +
-        '<button type="button" class="seg-btn' + (st.sleepHours >= 7 ? ' act' : '') + '" id="sl8">😴 8.0 ч (Норма)</button>' +
-        '<button type="button" class="seg-btn' + (st.sleepHours < 7 ? ' act' : '') + '" id="sl4">🪫 4.5 ч (Недосып)</button>' +
-      '</div>';
-    document.getElementById('sl8').onclick = function() { st.sleepHours = 8.0; renderPureLab(); };
-    document.getElementById('sl4').onclick = function() { st.sleepHours = 4.5; renderPureLab(); };
+    if (!st.bedStr) { st.bedStr = '23:30'; st.wakeStr = '07:30'; st.optBed = '23:30'; st.optWake = '07:30'; st.optDur = 8.0; st.history = new Array(); }
+    document.getElementById('stepCounterBadge').textContent = st.steps + ' ночей';
 
-    const isLowSleep = st.sleepHours < 6.5;
-    const capMin = isLowSleep ? Math.round(180 * (1 - st.fatigueShield * 0.6)) : 180;
+    const toMin = function(s) { const p = s.split(':'); return (parseInt(p.at(0), 10) || 0) * 60 + (parseInt(p.at(1), 10) || 0); };
+    const bM = toMin(st.bedStr);
+    const wM = toMin(st.wakeStr);
+    const durMin = wM >= bM ? (wM - bM) : (1440 - bM + wM);
+    const durHrs = +(durMin / 60).toFixed(2);
+
+    ctrl.innerHTML =
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:6px;">Введи фактическое время этой ночи (как на сайте):</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">' +
+        '<div><label>🌙 Отбой (факт)</label><input type="time" id="slBedInp" value="' + st.bedStr + '"></div>' +
+        '<div><label>☀️ Подъём (факт)</label><input type="time" id="slWakeInp" value="' + st.wakeStr + '"></div>' +
+      '</div>' +
+      '<div style="font-size:12px;font-weight:800;color:' + (durHrs < 7 ? 'var(--warn)' : 'var(--ok)') + ';">Длительность ночи: ' + Math.floor(durMin / 60) + 'ч ' + (durMin % 60 < 10 ? '0' : '') + (durMin % 60) + 'м</div>';
+
+    document.getElementById('slBedInp').onchange = function(e) { st.bedStr = e.target.value; renderPureLab(); };
+    document.getElementById('slWakeInp').onchange = function(e) { st.wakeStr = e.target.value; renderPureLab(); };
+
+    let histBars = '';
+    if (st.history.length > 0) {
+      histBars = '<div style="display:flex;gap:4px;align-items:end;height:54px;background:var(--card);padding:6px;border-radius:8px;border:1px solid var(--brd);margin-top:8px;">' +
+        st.history.slice(-10).map(function(h) {
+          const c = h.score >= 4 ? 'var(--ok)' : (h.score >= 3 ? 'var(--gold)' : 'var(--warn)');
+          return '<div title="' + h.bed + '–' + h.wake + ' (' + h.dur + 'ч) • ' + h.lbl + '" style="flex:1;height:' + Math.min(100, Math.round((h.dur / 10) * 100)) + '%;background:' + c + ';border-radius:3px;"></div>';
+        }).join('') + '</div>';
+    }
 
     dec.innerHTML =
-      '<div class="verdict-box ' + (isLowSleep ? 'warn' : 'ok') + '"><b>Решение модели:</b> ' +
-      (isLowSleep ? ('Обнаружен недосып (' + st.sleepHours + ' ч)! Урезаю дневную нагрузку до <b>' + capMin + ' мин</b>, но <b>оставляю утренние часы 09:00</b> как эффективные.') : 'Сон в норме (8.0 ч) → полный объём задач (180 мин) в эффективное утро 09:00.') + '</div>';
+      '<div class="verdict-box ok"><b>Вычисленный эталон пилота:</b><br>' +
+      '🌙 Оптимальный отбой: <b>' + st.optBed + '</b> • ☀️ Подъём: <b>' + st.optWake + '</b><br>' +
+      '⏱️ Идеальная длительность сна: <b>' + st.optDur.toFixed(1) + ' ч</b>' + histBars + '</div>';
 
     fb.innerHTML =
-      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Пилот затянул и провалил утреннюю задачу в 09:00. Посмотри на реакцию фильтра:</div>' +
-      '<button type="button" class="btn-sec" id="slFailBtn">❌ Зафиксировать срыв задачи в 09:00</button>';
-        document.getElementById('slFailBtn').onclick = function() {
-      st.steps++;
-      st.conflictCnt++;
-      if (isLowSleep) {
+      '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Как ты проснулся и провёл утро после этого сна (5 граней)?</div>' +
+      '<div style="display:flex;flex-direction:column;gap:5px;">' +
+        '<button type="button" class="btn-sec sl-q" data-sc="5" data-t="Встал сам до будильника, супер-бодро">⚡ 5. Встал сам, максимум энергии</button>' +
+        '<button type="button" class="btn-sec sl-q" data-sc="4" data-t="Выспался отлично, голова ясная">✅ 4. Выспался отлично (эталон)</button>' +
+        '<button type="button" class="btn-sec sl-q" data-sc="3" data-t="Нормально, но 30 мин раскачивался">👌 3. Нормально, но нужна раскачка</button>' +
+        '<button type="button" class="btn-sec sl-q" data-sc="2" data-t="Тяжело встал, клонило в сон">😓 2. Недобрал сна, вялое утро</button>' +
+        '<button type="button" class="btn-sec sl-q" data-sc="1" data-t="Разбитый / переспал с тяжёлой головой">🥵 1. Разбитое состояние (сбой режима)</button>' +
+      '</div>';
 
-        st.fatigueShield = clamp01(st.fatigueShield + 0.25);
-        st.logs.unshift('Шаг #' + st.steps + ' (Сон 4.5ч): ФИЛЬТР СРАБОТАЛ! Виноват недосып → доверие к 09:00 НЕ снижено (' + pct(st.morningTrust) + '), усилена защита от усталости до ' + pct(st.fatigueShield) + '.');
-      } else {
-        st.morningTrust = clamp01(st.morningTrust - 0.22);
-        st.logs.unshift('Шаг #' + st.steps + ' (Сон 8.0ч): Сон был отличный, но в 09:00 срыв → снижаю доверие к утру до ' + pct(st.morningTrust) + '.');
-      }
-      renderPureLab();
-    };
-
-       if (isLowSleep && st.conflictCnt >= 3 && !st.askOpen) st.askOpen = true;
-    let slAskHtml = '';
-    if (st.askOpen) {
-      slAskHtml = '<div class="mgr-alert"><div class="mgr-alert-hdr">💬 Вопрос Менеджера • Спорная причина сбоев (3 дня подряд)</div><div class="mgr-alert-txt">Слушай, 3 дня подряд ты ложишься позже плана, встаёшь по будильнику и проваливаешь утренние дела. Как думаешь, в чём главная причина?</div><div class="mgr-opts">' +
-        '<button type="button" class="btn-mini" id="slOptShiftSleep">🛌 Сдвинуть весь сон на +1.5ч позже (и отбой, и подъём)</button>' +
-        '<button type="button" class="btn-mini" id="slOptMoveWork">🌙 Сон оставить, но сложные дела перенести на вечер</button>' +
-        '<button type="button" class="btn-mini" id="slOptIgnore">✕ Временный аврал — ничего не менять</button>' +
-      '</div></div>';
-    }
-    const shiftNote = st.sleepShift > 0 ? (' <b>[График сна сдвинут на +' + st.sleepShift + 'ч]</b>') : '';
-    dec.innerHTML = slAskHtml + dec.innerHTML + shiftNote;
-    if (st.askOpen) {
-      document.getElementById('slOptShiftSleep').onclick = function() {
-        st.sleepShift += 1.5; st.sleepHours = 8.0; st.conflictCnt = 0; st.askOpen = false;
-        st.logs.unshift('💬 Пилот выбрал сдвиг сна (+1.5ч) → утреннее доверие сохранено, режим сна адаптирован!');
+    fb.querySelectorAll('.sl-q').forEach(function(btn) {
+      btn.onclick = function() {
+        st.steps++;
+        const sc = parseInt(btn.getAttribute('data-sc'), 10) || 3;
+        const lbl = btn.getAttribute('data-t');
+        st.history.push({ bed: st.bedStr, wake: st.wakeStr, dur: durHrs, score: sc, lbl: lbl });
+        if (sc >= 4) {
+          st.optDur = +(st.optDur * 0.5 + durHrs * 0.5).toFixed(1);
+          st.optBed = st.bedStr;
+          st.optWake = st.wakeStr;
+          st.logs.unshift('Ночь #' + st.steps + ' (' + st.bedStr + '–' + st.wakeStr + ', ' + durHrs + 'ч): «' + lbl + '» → эталон обновлён: ' + st.optDur + ' ч (' + st.optBed + '–' + st.optWake + ').');
+        } else if (sc === 2) {
+          st.optDur = Math.min(9.5, +(st.optDur + 0.5).toFixed(1));
+          st.logs.unshift('Ночь #' + st.steps + ' (' + durHrs + 'ч): Недобор → модель подняла целевую норму сна до ' + st.optDur + ' ч.');
+        } else {
+          st.logs.unshift('Ночь #' + st.steps + ' (' + st.bedStr + '–' + st.wakeStr + ', ' + durHrs + 'ч): «' + lbl + '» → зафиксировано в статистике без сдвига эталона.');
+        }
         renderPureLab();
       };
-      document.getElementById('slOptMoveWork').onclick = function() {
-        st.morningTrust = 0.25; st.conflictCnt = 0; st.askOpen = false;
-        st.logs.unshift('💬 Пилот выбрал перенос сложных задач на вечер → утренние слоты переведены в лёгкую рутину.');
-        renderPureLab();
-      };
-      document.getElementById('slOptIgnore').onclick = function() {
-        st.conflictCnt = 0; st.askOpen = false;
-        st.logs.unshift('💬 Пилот отметил временный аврал → настройки не тронуты.');
-        renderPureLab();
-      };
-    }
+    });
 
-    wgt.innerHTML = meterHtml('Доверие к утренним часам (09:00)', st.morningTrust, '#38bdf8') + meterHtml('Защита при недосыпе', st.fatigueShield, '#ff6b78') + meterHtml('Повторяемость сбоя (порог диалога: 3)', Math.min(1, st.conflictCnt / 3), '#ffd100');
-    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Нажми «Зафиксировать срыв» 3 раза при 4.5ч сна, чтобы вызвать диагностику первопричины!</div>';
+    const conf = Math.min(0.95, 0.25 + st.history.filter(function(x) { return x.score >= 4; }).length * 0.2);
+    wgt.innerHTML = meterHtml('Уверенность в личной норме сна (' + st.optDur + ' ч)', conf, '#4cd964');
+    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Поменяй время отбоя/подъёма и оцени утро, чтобы модель вычислила твой личный оптимум сна.</div>';
   }
+
 
   if (mod.id === 'switch') {
     const st = aiState.switchMod;
@@ -376,21 +399,45 @@ function renderPureLab() {
         '<button type="button" class="btn-sec" id="swOk">🔥 Отличный ритм</button>' +
         '<button type="button" class="btn-sec" id="swBad">🥵 Мозг закипел / сбился</button>' +
       '</div>';
-    document.getElementById('swOk').onclick = function() {
+        document.getElementById('swOk').onclick = function() {
       st.steps++;
       st.mixWeight = clamp01(st.mixWeight + (useMix ? 0.16 : -0.16));
-      st.logs.unshift('Шаг #' + st.steps + ': Порядок сработал хорошо → вес чередования: ' + pct(st.mixWeight));
+      st.logs.unshift('Шаг #' + st.steps + ': Порядок сработал отлично → вес чередования: ' + pct(st.mixWeight));
       renderPureLab();
     };
     document.getElementById('swBad').onclick = function() {
       st.steps++;
+      st.conflictCnt = (st.conflictCnt || 0) + 1;
+      if (st.conflictCnt >= 3) st.askOpen = true;
       st.mixWeight = clamp01(st.mixWeight + (useMix ? -0.22 : 0.22));
-      st.logs.unshift('Шаг #' + st.steps + ': Текущий порядок утомил → разворачиваю вес чередования до ' + pct(st.mixWeight));
+      st.logs.unshift('Шаг #' + st.steps + ': Текущий порядок утомил (сигнал ' + st.conflictCnt + '/3) → сдвиг веса до ' + pct(st.mixWeight));
       renderPureLab();
     };
 
-    wgt.innerHTML = meterHtml('Склонность модели к ЧЕРЕДОВАНИЮ задач', effMix, '#ffd100');
-    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Нажми кнопки обратной связи, чтобы обучить модель порядку задач.</div>';
+    let swAskHtml = '';
+    if (st.askOpen) {
+      const altMode = useMix ? 'mono' : 'mix';
+      const altLabel = useMix ? 'единым моноблоком (без лишних переключений)' : 'чередуя разные типы задач с паузами';
+      const curLabel = st.pref === 'unknown' ? 'текущий ритм' : (st.pref === 'mix' ? '«Чередовать»' : '«Моноблок»');
+      swAskHtml = '<div class="mgr-alert"><div class="mgr-alert-hdr">💬 Вопрос Менеджера • Противоречие стиля работы (3/3)</div><div class="mgr-alert-txt">Я заметил, что 3 раза подряд выбранный режим (' + curLabel + ') приводит к усталости. Попробуем работать ' + altLabel + '?</div><div class="mgr-opts">' +
+        '<button type="button" class="btn-mini" id="swAcceptAlt">✓ Да, переключить анкету на новый ритм</button>' +
+        '<button type="button" class="btn-mini" id="swKeepCur">✕ Нет, оставь мой выбор</button>' +
+      '</div></div>';
+      dec.innerHTML = swAskHtml + dec.innerHTML;
+      document.getElementById('swAcceptAlt').onclick = function() {
+        st.pref = altMode; st.conflictCnt = 0; st.askOpen = false;
+        st.logs.unshift('💬 Пилот подтвердил смену ритма → анкета переведена в режим «' + (altMode === 'mix' ? 'Чередовать' : 'Моноблок') + '».');
+        renderPureLab();
+      };
+      document.getElementById('swKeepCur').onclick = function() {
+        st.conflictCnt = 0; st.askOpen = false;
+        st.logs.unshift('💬 Пилот оставил прежний режим → счётчик сброшен.');
+        renderPureLab();
+      };
+    }
+
+    wgt.innerHTML = meterHtml('Склонность модели к ЧЕРЕДОВАНИЮ задач', effMix, '#ffd100') + meterHtml('Счётчик противоречий (порог диалога: 3)', Math.min(1, (st.conflictCnt || 0) / 3), '#ff6b78');
+    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Нажми «Мозг закипел / сбился» 3 раза подряд, чтобы вызвать диалог Менеджера!</div>';
   }
 
   if (mod.id === 'geo') {
@@ -468,23 +515,58 @@ function renderPureLab() {
         '<button type="button" class="btn-sec" id="brStartOk">🚀 Начал без проблем</button>' +
         '<button type="button" class="btn-sec" id="brProcr">🐢 Прокрастинировал, не смог начать</button>' +
       '</div>';
-    document.getElementById('brStartOk').onclick = function() {
+       document.getElementById('brStartOk').onclick = function() {
       st.steps++;
-      if (useWarmup) { st.warmupNeed = clamp01(st.warmupNeed + 0.12); st.logs.unshift('Шаг #' + st.steps + ': Разминка помогла стартовать → вес прогрева закреплён (' + pct(st.warmupNeed) + ').'); }
-      else { st.logs.unshift('Шаг #' + st.steps + ': Пилот стартовал сам без разминки.'); }
+      if (st.isHard) {
+        st.conflictCnt = (st.conflictCnt || 0) + 1;
+        if (st.conflictCnt >= 3) { st.askOpen = true; st.askDir = 'drop_warmup'; }
+        st.warmupNeed = clamp01(st.warmupNeed - 0.15);
+        st.logs.unshift('Шаг #' + st.steps + ': Отмечено «Тяжело начать», но пилот стартует легко (' + st.conflictCnt + '/3) → вес разминки снижен до ' + pct(st.warmupNeed) + '.');
+      } else {
+        st.logs.unshift('Шаг #' + st.steps + ': Пилот стартовал сам без разминки — всё сходится.');
+      }
       renderPureLab();
     };
     document.getElementById('brProcr').onclick = function() {
       st.steps++;
+      if (!st.isHard) {
+        st.conflictCnt = (st.conflictCnt || 0) + 1;
+        if (st.conflictCnt >= 3) { st.askOpen = true; st.askDir = 'add_warmup'; }
+      }
       st.warmupNeed = clamp01(st.warmupNeed + 0.25);
-      st.logs.unshift('Шаг #' + st.steps + ': Зафиксирована прокрастинация на старте → повышаю необходимость микро-разминки до ' + pct(st.warmupNeed) + '.');
+      st.logs.unshift('Шаг #' + st.steps + ': Прокрастинация на старте → необходимость прогрева выросла до ' + pct(st.warmupNeed) + '.');
       renderPureLab();
     };
 
-    wgt.innerHTML = meterHtml('Необходимость прогревочного шага перед стартом', st.warmupNeed, '#ff8000');
-    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Проверь, как модель защищает от прокрастинации перед сложной задачей.</div>';
+    let brAskHtml = '';
+    if (st.askOpen) {
+      const isAdd = st.askDir === 'add_warmup';
+      const qTxt = isAdd
+        ? 'Ты отметил «Обычный старт», но 3 раза подряд откладываешь начало сложной задачи. Давай я буду ставить перед ней 15-минутный прогревочный шаг?'
+        : 'Ты отметил «Тяжело начать», но 3 раза подряд стартуешь сходу без проблем. Убираем лишнюю разминку, чтобы экономить твоё время?';
+      brAskHtml = '<div class="mgr-alert"><div class="mgr-alert-hdr">💬 Вопрос Менеджера • Коррекция барьера старта (3/3)</div><div class="mgr-alert-txt">' + qTxt + '</div><div class="mgr-opts">' +
+        '<button type="button" class="btn-mini" id="brAccept">✓ Да, обновить настройку старта</button>' +
+        '<button type="button" class="btn-mini" id="brDecline">✕ Нет, оставить как есть</button>' +
+      '</div></div>';
+      dec.innerHTML = brAskHtml + dec.innerHTML;
+      document.getElementById('brAccept').onclick = function() {
+        st.isHard = isAdd;
+        st.warmupNeed = isAdd ? 0.85 : 0.15;
+        st.conflictCnt = 0; st.askOpen = false;
+        st.logs.unshift('💬 Пилот согласился → режим старта переключён на «' + (isAdd ? 'Тяжело начать (с прогревом)' : 'Обычный старт') + '».');
+        renderPureLab();
+      };
+      document.getElementById('brDecline').onclick = function() {
+        st.conflictCnt = 0; st.askOpen = false;
+        st.logs.unshift('💬 Пилот отклонил правку → счётчик сброшен.');
+        renderPureLab();
+      };
+    }
+
+    wgt.innerHTML = meterHtml('Необходимость прогревочного шага перед стартом', st.warmupNeed, '#ff8000') + meterHtml('Счётчик противоречий (порог диалога: 3)', Math.min(1, (st.conflictCnt || 0) / 3), '#ffd100');
+    logH.innerHTML = st.logs.length ? st.logs.map(function(l) { return '<div class="log-row">' + l + '</div>'; }).join('') : '<div class="log-row">Попробуй 3 раза нажать «Прокрастинировал» при «Обычном старте» (или наоборот)!</div>';
   }
-}
+
 
 document.getElementById('resetModBtn').onclick = function() {
   const id = MODULES.at(aiState.modIdx).id;
