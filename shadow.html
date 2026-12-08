@@ -2573,7 +2573,7 @@ function renderRoutinePreview() {
     '<div style="display:grid;grid-template-columns:' + (twoW ? '138px' : '112px') + ' 1fr;gap:12px;align-items:stretch;">' +
       '<div style="display:flex;flex-direction:column;">' +
         '<div style="position:relative;flex:1;margin-right:' + (twoW ? '28px' : '0') + ';">' + cornerAddHtml + backTowerHtml +
-          '<div class="' + (rtJustFlipped ? 'rt-front-tower' : '') + '" style="position:relative;z-index:2;height:100%;background:var(--card);border:1.5px solid ' + (twoW ? wkColor : 'var(--brd)') + ';border-radius:10px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;gap:2px;box-shadow:5px 0 14px rgba(0,0,0,0.24);">' + frontRowsHtml + '</div>' +
+                   '<div class="rt-front-card-node ' + (rtJustFlipped ? 'rt-front-tower' : '') + '" style="position:relative;z-index:2;height:100%;background:var(--card);border:1.5px solid ' + (twoW ? wkColor : 'var(--brd)') + ';border-radius:10px;padding:5px;display:flex;flex-direction:column;justify-content:space-between;gap:2px;box-shadow:5px 0 14px rgba(0,0,0,0.24);">' +
         '</div>' + pagerHtml +
       '</div>' +
       '<div style="min-width:0;background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">' +
@@ -2597,11 +2597,29 @@ function renderRoutinePreview() {
 
 function bindPitwallEvents(host, wkObj, dayList) {
   const flipWeek = function() {
-    editActiveWk = editActiveWk === 1 ? 2 : 1;
-    editingRtItemId = null;
-    rtJustFlipped = true;
-    renderRoutinePreview();
+    const frontEl = host.querySelector('.rt-front-card-node');
+    const backEl = document.getElementById('rtBackTowerCard');
+    if (frontEl && backEl) {
+      frontEl.style.transition = 'transform 0.16s ease, opacity 0.16s ease';
+      backEl.style.transition = 'transform 0.16s ease, opacity 0.16s ease';
+      frontEl.style.transform = 'translateX(-16px) scale(0.96)';
+      frontEl.style.opacity = '0.45';
+      backEl.style.transform = 'translateX(-16px) scale(1.02)';
+      backEl.style.opacity = '0.92';
+      setTimeout(function() {
+        editActiveWk = editActiveWk === 1 ? 2 : 1;
+        editingRtItemId = null;
+        rtJustFlipped = true;
+        renderRoutinePreview();
+      }, 150);
+    } else {
+      editActiveWk = editActiveWk === 1 ? 2 : 1;
+      editingRtItemId = null;
+      rtJustFlipped = true;
+      renderRoutinePreview();
+    }
   };
+
   if (document.getElementById('rtCornerAddWkBtn')) {
     document.getElementById('rtCornerAddWkBtn').onclick = function() {
       draftRoutine.weeks = 2; editWkCount = 2; editActiveWk = 2; rtJustFlipped = true; renderRoutinePreview();
@@ -3517,13 +3535,14 @@ function renderDayBlocks() {
   let gridEndM = timeToMin(rt.sleep);
   if (gridEndM <= gridStartM) gridEndM += 1440;
 
-   const totalGridMin = Math.max(60, gridEndM - gridStartM);
+  const totalGridMin = Math.max(60, gridEndM - gridStartM);
   const isMob = window.innerWidth < 820;
-  const reservedPx = isMob ? 270 : 310;
-  const minH = isMob ? 480 : 400;
-  const canvasH = Math.max(minH, Math.min(560, window.innerHeight - reservedPx));
+  const reservedPx = isMob ? 330 : 370;
+  const minH = isMob ? 380 : 320;
+  const canvasH = Math.max(minH, Math.min(460, window.innerHeight - reservedPx));
 
   const pxPerMin = canvasH / totalGridMin;
+
 
 
   const wrap = document.createElement('div');
