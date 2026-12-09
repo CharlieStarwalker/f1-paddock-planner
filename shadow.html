@@ -431,12 +431,11 @@ body.light .pts-badge { background: #f4f6fa; }
             <span style="font-size:11px;font-weight:900;color:var(--txt);text-transform:uppercase;">1. Регулярные дела</span>
             <button type="button" class="btn-mini" id="rtNewTplToggleBtn" style="padding:4px 9px;font-size:11px;">+ Дело</button>
           </div>
-                   <div style="font-size:10.5px;color:var(--sub);line-height:1.4;margin-bottom:8px;">
+                           <div style="font-size:10.5px;color:var(--sub);line-height:1.4;margin-bottom:8px;">
             ★ Здесь настраиваются твои постоянные дела (пары, работа, зал) — их локация, дорога и цвет применяются сразу ко всем дням недели.<br>
-            ★ Вне регулярных выездных дел ты по умолчанию находишься в Моторхоуме (Дома) — стратег учитывает это и не ставит выездные дела на домашнее время.
+            ★ Вне регулярных выездных дел ты по умолчанию находишься в Моторхоуме — стратег учитывает это и не ставит выездные дела на домашнее время.
           </div>
           <div id="rtTplPillsHost" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-
 
           <div id="rtTplDrawer" style="display:none;background:var(--card);border:1px solid var(--team);border-radius:10px;padding:10px;margin-top:8px;">
             <div id="rtTplDrawerTitle" style="font-size:11px;font-weight:900;color:var(--team);margin-bottom:6px;">Новое регулярное дело</div>
@@ -458,6 +457,14 @@ body.light .pts-badge { background: #f4f6fa; }
             </div>
           </div>
         </div>
+
+        <details id="rtLocAccordion" style="background:var(--inp);border:1px solid var(--brd);border-radius:12px;padding:9px 12px;margin-bottom:12px;">
+          <summary style="font-size:11px;font-weight:900;color:var(--txt);text-transform:uppercase;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;">
+            <span>📍 Справочник локаций пилота</span>
+            <span style="color:var(--sub);font-size:12px;">▾</span>
+          </summary>
+          <div id="rtLocAccBody" style="margin-top:9px;padding-top:9px;border-top:1px solid var(--brd);"></div>
+        </details>
 
         <div style="font-size:11px;font-weight:900;color:var(--txt);text-transform:uppercase;margin-bottom:8px;">2. Расписание недели</div>
         <div id="rtPitwallHost" style="margin-bottom:12px;"></div>
@@ -878,7 +885,9 @@ body.light .pts-badge { background: #f4f6fa; }
       <select id="evTrack"></select>
     </div>
 
+      <div style="margin-bottom:10px;"><label>📅 Дата события</label><input type="date" id="evDateMoveInp"></div>
       <div style="margin-bottom:10px;"><label>Название события</label><input type="text" id="evTitleInp" placeholder="Например: ГП Сдача проекта"></div>
+
     <div style="margin-bottom:10px;">
       <label>📍 Локация события</label>
       <div id="evDynamicLocHost"></div>
@@ -1931,14 +1940,15 @@ if (dpOvEl) {
     if (e.target === dpOvEl) dpOvEl.classList.remove('open');
   });
 }
-
-
 function openCreateCalEvent(dateStr, editIdx) {
   document.getElementById('evModalDateLbl').textContent = formatRuDate(dateStr);
+  const dMoveInp = document.getElementById('evDateMoveInp');
+  if (dMoveInp) dMoveInp.value = dateStr;
   editingEventIdx = typeof editIdx === 'number' ? editIdx : null;
   const list = getDayEventsList(dateStr);
   const existing = editingEventIdx !== null ? list.at(editingEventIdx) : null;
   const delBtn = document.getElementById('deleteCalEvBtn');
+  syncRoutineLocsToVault();
   if (existing) {
     activeLvl = existing.lvl || 'gp';
     document.querySelectorAll('.lvl-btn').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-lvl') === activeLvl); });
@@ -1950,10 +1960,12 @@ function openCreateCalEvent(dateStr, editIdx) {
     document.getElementById('evDescInp').value = existing.desc || '';
     document.getElementById('evGpInp').value = typeof existing.gp === 'number' ? existing.gp : 10;
     document.getElementById('evXpInp').value = typeof existing.xp === 'number' ? existing.xp : 50;
+    if (window._curEvLocSel) window._curEvLocSel.setValue(existing.locChain || { mode: 'any', parts: new Array() });
     if (delBtn) delBtn.style.display = 'block';
   } else {
     document.getElementById('evTitleInp').value = '';
     document.getElementById('evDescInp').value = '';
+    if (window._curEvLocSel) window._curEvLocSel.setValue({ mode: 'any', parts: new Array() });
     if (delBtn) delBtn.style.display = 'none';
   }
   document.getElementById('evCreateModal').style.display = 'flex';
@@ -1996,18 +2008,22 @@ onTap('saveCalEvBtn', function() {
     done: prevObj ? Boolean(prevObj.done) : false
   };
 
+   const targetDate = (document.getElementById('evDateMoveInp') && document.getElementById('evDateMoveInp').value) || selectedDate;
   if (editingEventIdx !== null) {
-    const updated = list.map(function(item, idx) { return idx === editingEventIdx ? evObj : item; });
-    Reflect.set(calEvents, selectedDate, updated);
-  } else {
-    list.push(evObj);
-    Reflect.set(calEvents, selectedDate, list);
+    const filteredOld = list.filter(function(_, idx) { return idx !== editingEventIdx; });
+    if (filteredOld.length > 0) Reflect.set(calEvents, selectedDate, filteredOld);
+    else Reflect.deleteProperty(calEvents, selectedDate);
   }
+  const destList = getDayEventsList(targetDate);
+  destList.push(evObj);
+  Reflect.set(calEvents, targetDate, destList);
+  selectedDate = targetDate;
 
   editingEventIdx = null;
   document.getElementById('evCreateModal').style.display = 'none';
   saveAll();
-  openDayPreview(selectedDate, false);
+  openDayPreview(targetDate, false);
+
 });
 
 
@@ -3585,14 +3601,13 @@ function renderDayBlocks() {
     el.className = 'notion-block ' + item.type + (item.done ? ' done' : '') + ' tg-item overlay-task';
     el.style.top = clampTop(sM) + 'px';
     el.style.height = clampH(dur) + 'px';
-       const isLegacy = !item.kind;
-    const upgBtnHtml = isLegacy ? '<button type="button" class="del-btn upg-btn" title="Обновить дело до нового формата" style="padding:0 4px;font-size:12px;">⚙️</button>' : '';
-    el.innerHTML =
+          el.innerHTML =
       '<button type="button" class="chk-btn" style="width:20px;height:20px;font-size:11px;margin:0;">' + (item.done ? '✓' : '') + '</button>' +
       '<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:800;">' + item.time + ' • ' + item.title + '</div>' +
       '<span style="font-size:10px;color:var(--sub);font-weight:800;">+' + (item.xp || 10) + '</span>' +
-      upgBtnHtml +
+      '<button type="button" class="del-btn ed-btn" title="Изменить дело" style="padding:0 4px;font-size:12px;">✏️</button>' +
       '<button type="button" class="del-btn rm-btn" style="padding:0 4px;font-size:13px;">✕</button>';
+
      el.querySelector('.chk-btn').onclick = function() {
       item.done = !item.done;
       if (item.done) {
@@ -3603,11 +3618,13 @@ function renderDayBlocks() {
       saveAll();
     };
 
-    if (isLegacy) {
-      el.querySelector('.upg-btn').onclick = function() { openUpgradeSmartTask(item); };
-    }
+       el.querySelector('.ed-btn').onclick = function(e) {
+      e.stopPropagation();
+      openUpgradeSmartTask(item);
+    };
 
-       el.querySelector('.del-btn').onclick = function(e) {
+    el.querySelector('.rm-btn').onclick = function(e) {
+
       e.stopPropagation();
       const oldBar = document.getElementById('singleDelConfirmBar');
       if (oldBar) oldBar.remove();
@@ -3725,7 +3742,12 @@ function renderDayBlocks() {
       const roadRest = aiProf.road_tax && aiProf.road_tax !== 'unknown' ? parseInt(aiProf.road_tax, 10) : 15;
       const pauseM = aiProf.buffer === 'safe' ? 15 : (aiProf.buffer === 'tight' ? 5 : 10);
       const startOff = aiProf.start === 'warm' ? 45 : 15;
-      const freeSlots = findFreeSlotsForDate(selectedDate, 15, actualWakeMin + startOff);
+           const nowObj = new Date();
+      const todayKey = nowObj.getFullYear() + '-' + pad(nowObj.getMonth() + 1) + '-' + pad(nowObj.getDate());
+      const nowBarrier = selectedDate === todayKey ? (nowObj.getHours() * 60 + nowObj.getMinutes() + 5) : 0;
+      const effEarliest = Math.max(actualWakeMin + startOff, nowBarrier);
+      const freeSlots = findFreeSlotsForDate(selectedDate, 15, effEarliest);
+
 
       const getParts = function(chain) {
         if (!chain || !Array.isArray(chain.parts)) return new Array();
@@ -3773,8 +3795,8 @@ function renderDayBlocks() {
               reason: '📍 После «' + r.title + '» (до дороги в Моторхоум)'
             });
 
-            const preStart = rStart - 5 - totalD;
-            if (preStart - r.commute >= actualWakeMin) {
+                        const preStart = rStart - 5 - totalD;
+            if (preStart - r.commute >= Math.max(actualWakeMin, nowBarrier)) {
               variants.push({
                 side: 'before',
                 startM: preStart,
@@ -3782,7 +3804,11 @@ function renderDayBlocks() {
               });
             }
 
-            const picked = variants.at(altIdx % variants.length);
+            const validVariants = variants.filter(function(v) { return v.startM >= nowBarrier; });
+            if (validVariants.length === 0) return;
+
+            const picked = validVariants.at(altIdx % validVariants.length);
+
             strategyGhosts.push({
               srcId: q.id,
               startM: picked.startM,
@@ -3830,7 +3856,7 @@ function renderDayBlocks() {
         pieces.forEach(function(pDur, pIdx) {
           let bestSl = null;
           let bestSc = -9999;
-          let bestReason = isHomeTask ? '🏠 В Моторхоуме (Дома)' : (pieces.length > 1 ? cMode : 'Оптимальное окно');
+          let bestReason = isHomeTask ? '🏠 В Моторхоуме' : (pieces.length > 1 ? cMode : 'Оптимальное окно');
 
           freeSlots.forEach(function(sl) {
             if (sl.end - sl.start < pDur) return;
@@ -3893,7 +3919,7 @@ function renderDayBlocks() {
     if (document.getElementById('approveGhostsBtn')) {
       document.getElementById('approveGhostsBtn').onclick = function() {
         const usedIds = new Set(strategyGhosts.map(function(g) { return g.srcId; }));
-        let nextArr = (Reflect.get(schedule, selectedDate) || []).filter(function(x) { return !usedIds.has(x.id); });
+        let nextArr = (Reflect.get(schedule, selectedDate) || new Array()).filter(function(x) { return !usedIds.has(x.id); });
         strategyGhosts.forEach(function(g, idx) {
           nextArr.push({
             id: Date.now() + idx,
@@ -3907,12 +3933,23 @@ function renderDayBlocks() {
             xp: g.xp,
             done: false
           });
+          if (g.gluedToRegId) {
+            const rKey = 'rt_' + g.gluedToRegId;
+            let stObj = nextArr.find(function(x) { return x.rtKey === rKey; });
+            if (!stObj) {
+              stObj = { id: Date.now() + 99 + idx, rtKey: rKey, done: false };
+              nextArr.push(stObj);
+            }
+            if (g.glueSide === 'after') stObj.roadOutStartM = g.startM + g.dur;
+            if (g.glueSide === 'before') stObj.roadInEndM = g.startM;
+          }
         });
         strategyGhosts = new Array();
         Reflect.set(schedule, selectedDate, nextArr);
         saveAll();
       };
     }
+
   }
 
    if (pendingCheckinTask && pendingCheckinTask.dt === selectedDate) {
@@ -4003,7 +4040,31 @@ function renderDayBlocks() {
     };
   }
 
+   dayArr.forEach(function(st) {
+    if (!st.rtKey) return;
+    const regId = parseInt(st.rtKey.replace('rt_', ''), 10);
+    const reg = regItems.find(function(x) { return x.id === regId; });
+    if (!reg || !reg.commute) return;
+    if (typeof st.roadOutStartM === 'number') {
+      canvas.querySelectorAll('.sys-road').forEach(function(el) {
+        if (el.textContent.indexOf('обратно') !== -1) {
+          el.style.top = clampTop(st.roadOutStartM) + 'px';
+          el.textContent = '🚗 Дорога в Моторхоум (' + minToTime(st.roadOutStartM) + '–' + minToTime(st.roadOutStartM + reg.commute) + ')';
+        }
+      });
+    }
+    if (typeof st.roadInEndM === 'number') {
+      canvas.querySelectorAll('.sys-road').forEach(function(el) {
+        if (el.textContent.indexOf('туда') !== -1) {
+          el.style.top = clampTop(st.roadInEndM - reg.commute) + 'px';
+          el.textContent = '🚗 Дорога из Моторхоума (' + minToTime(st.roadInEndM - reg.commute) + '–' + minToTime(st.roadInEndM) + ')';
+        }
+      });
+    }
+  });
+
   list.appendChild(wrap);
+
   list.appendChild(buildSleepCheckCard('sleep', rt.sleep));
   renderF1DayTrack();
 
@@ -4246,12 +4307,33 @@ function setVaStep(n) {
   if (lbl) lbl.textContent = n === 1 ? 'Шаг 1 / 2 • Суть дела' : 'Шаг 2 / 2 • Стратегия';
 }
 
+function syncRoutineLocsToVault() {
+  const rt = Reflect.get(schedule, '_routine');
+  if (!rt) return;
+  const scan = function(arr) {
+    (arr || new Array()).forEach(function(item) {
+      if (item && item.locChain && item.locChain.mode === 'custom' && Array.isArray(item.locChain.parts) && item.locChain.parts.length > 0) {
+        addSavedLocChain(item.locChain.parts);
+      }
+    });
+  };
+  scan(rt.templates);
+  Object.values(rt.w1 || {}).forEach(scan);
+  Object.values(rt.w2 || {}).forEach(scan);
+}
+
 onTap('addBlockBtn', function() {
+  editingSmartTaskId = null;
+  syncRoutineLocsToVault();
+  if (window._curTaskLocSel) window._curTaskLocSel.refresh();
+  const saveBtn = document.getElementById('saveBlockBtn');
+  if (saveBtn) saveBtn.textContent = 'Добавить дело 🏁';
   setVaStep(1);
   const dlInp = document.getElementById('vaDlDate');
   if (dlInp && !dlInp.value) dlInp.value = shiftDateStr(selectedDate, 3);
   document.getElementById('newBlockForm').style.display = 'block';
 });
+
 
 onTap('cancelBlockBtn', function() {
   document.getElementById('newBlockForm').style.display = 'none';
@@ -4384,8 +4466,35 @@ function openUpgradeSmartTask(item) {
   document.getElementById('nbXpInp').value = item.xp || 20;
   document.getElementById('nbTime').value = item.time || '10:00';
   document.getElementById('vaTEn').value = minToTime(timeToMin(item.time || '10:00') + d);
+
+  const form = document.getElementById('newBlockForm');
+  vaKind = item.kind || 'once';
+  form.querySelectorAll('.va-k').forEach(function(x) { x.classList.toggle('act', x.getAttribute('data-k') === vaKind); });
+  document.getElementById('vaDlBox').style.display = vaKind === 'deadline' ? 'block' : 'none';
+  document.getElementById('vaHbBox').style.display = vaKind === 'habit' ? 'block' : 'none';
+
+  vaTMode = item.autoTime ? 'auto' : 'exact';
+  form.querySelectorAll('.va-tm').forEach(function(x) { x.classList.toggle('act', x.getAttribute('data-tm') === vaTMode); });
+  document.getElementById('vaExBox').style.display = vaTMode === 'exact' ? 'grid' : 'none';
+
+  vaLoad = item.load || 'focus';
+  form.querySelectorAll('.va-ld').forEach(function(x) { x.classList.toggle('act', x.getAttribute('data-ld') === vaLoad); });
+
+  const fObj = item.flags || { strength: false, strict: false, split: false, hard: false };
+  vaFlags = { strength: Boolean(fObj.strength), strict: Boolean(fObj.strict), split: Boolean(fObj.split), hard: Boolean(fObj.hard) };
+  form.querySelectorAll('.va-chip').forEach(function(x) {
+    x.classList.toggle('act', Boolean(Reflect.get(vaFlags, x.getAttribute('data-f'))));
+  });
+  const cvBox = document.getElementById('vaSplitCurveBox');
+  if (cvBox) cvBox.style.display = vaFlags.split ? 'block' : 'none';
+
+  syncRoutineLocsToVault();
+  if (window._curTaskLocSel) window._curTaskLocSel.setValue(item.locChain || { mode: 'any', parts: new Array() });
+
+  const saveBtn = document.getElementById('saveBlockBtn');
+  if (saveBtn) saveBtn.textContent = 'Сохранить изменения ✓';
   setVaStep(1);
-  document.getElementById('newBlockForm').style.display = 'block';
+  form.style.display = 'block';
 }
 
 function commitSmartTask(isQuick) {
@@ -4495,7 +4604,7 @@ function mountLocationSelector(hostEl, initialVal, onSelect) {
     const baseChips = [
       { mode: 'any', label: '📱 Везде', parts: [] },
       { mode: 'road', label: '🚗 В дороге', parts: [] },
-      { mode: 'home', label: '🏠 Дома', parts: ['Дом'] }
+      { mode: 'home', label: '🏠 Моторхоум', parts: ['Моторхоум'] }
     ];
 
     let chipsHtml = baseChips.map(function(b) {
@@ -4571,6 +4680,65 @@ function mountLocationSelector(hostEl, initialVal, onSelect) {
 window._curTaskLocSel = mountLocationSelector(document.getElementById('vaDynamicLocHost'), { mode: 'any', parts: [] });
 window._curRtLocSel = mountLocationSelector(document.getElementById('rtDynamicLocHost'), { mode: 'any', parts: [] });
 window._curEvLocSel = mountLocationSelector(document.getElementById('evDynamicLocHost'), { mode: 'any', parts: [] });
+function renderRtLocAccordion() {
+  syncRoutineLocsToVault();
+  const body = document.getElementById('rtLocAccBody');
+  if (!body) return;
+  const list = getSavedLocChains();
+  const rowsHtml = list.length === 0
+    ? '<div style="font-size:11px;color:var(--sub);margin-bottom:8px;">Локаций пока нет. Добавь первую ниже.</div>'
+    : list.map(function(it) {
+        return '<div style="display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--brd);border-radius:8px;padding:6px 9px;margin-bottom:5px;font-size:11.5px;">' +
+          '<span>📍 <b>' + it.parts.join(' • ') + '</b></span>' +
+          '<button type="button" class="del-btn acc-del-loc" data-lid="' + it.id + '" style="font-size:12px;padding:0 4px;">✕</button>' +
+        '</div>';
+      }).join('');
+
+  body.innerHTML =
+    rowsHtml +
+    '<div id="accLocLevels" style="display:flex;flex-direction:column;gap:4px;margin-top:6px;">' +
+      '<div style="display:flex;gap:4px;">' +
+        '<input type="text" class="acc-lvl-inp" placeholder="1. Локация (напр. Зал)" style="flex:1;padding:6px 8px;font-size:11px;">' +
+        '<button type="button" id="accAddLvlBtn" class="btn-mini" style="background:var(--card);color:var(--sub);border:1px solid var(--brd);padding:6px 8px;font-size:10px;">+ уровень</button>' +
+        '<button type="button" id="accSaveLocBtn" class="btn-mini" style="padding:6px 10px;font-size:11px;">✓</button>' +
+      '</div>' +
+    '</div>';
+
+  body.querySelectorAll('.acc-del-loc').forEach(function(b) {
+    b.onclick = function() {
+      const lid = b.getAttribute('data-lid');
+      Reflect.set(schedule, '_loc_chains', getSavedLocChains().filter(function(x) { return x.id !== lid; }));
+      renderRtLocAccordion();
+      if (window._curRtLocSel) window._curRtLocSel.refresh();
+      if (window._curTaskLocSel) window._curTaskLocSel.refresh();
+      saveAll();
+    };
+  });
+  document.getElementById('accAddLvlBtn').onclick = function() {
+    const w = document.getElementById('accLocLevels');
+    const idx = w.querySelectorAll('.acc-lvl-inp').length + 1;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'acc-lvl-inp';
+    inp.placeholder = idx + '. Внешняя локация (напр. Столица)';
+    inp.style.cssText = 'padding:6px 8px;font-size:11px;';
+    w.appendChild(inp);
+  };
+  document.getElementById('accSaveLocBtn').onclick = function() {
+    const vals = new Array();
+    body.querySelectorAll('.acc-lvl-inp').forEach(function(i) { vals.push(i.value); });
+    if (!addSavedLocChain(vals)) { alert('Введи название локации!'); return; }
+    renderRtLocAccordion();
+    if (window._curRtLocSel) window._curRtLocSel.refresh();
+    if (window._curTaskLocSel) window._curTaskLocSel.refresh();
+    saveAll();
+  };
+}
+
+const rtLocAccEl = document.getElementById('rtLocAccordion');
+if (rtLocAccEl) {
+  rtLocAccEl.addEventListener('toggle', function() { if (rtLocAccEl.open) renderRtLocAccordion(); });
+}
 
 const _prevCommitForLoc = commitSmartTask;
 commitSmartTask = function(isQuick) {
