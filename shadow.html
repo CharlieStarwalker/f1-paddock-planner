@@ -3669,9 +3669,10 @@ function renderDayBlocks() {
     gEl.innerHTML = '<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:800;">👻 ' + minToTime(gh.startM) + ' • ' + gh.title + '</div><span style="font-size:10px;color:#ffd100;font-weight:800;">' + gh.reason + '</span>';
     canvas.appendChild(gEl);
 
-    if (gh.gluedToRegId) {
+     if (gh.gluedToRegId) {
       const reg = regItems.find(function(x) { return x.id === gh.gluedToRegId; });
       if (reg && reg.commute > 0) {
+
         if (gh.glueSide === 'after') {
           const outS = gh.startM + gh.dur;
           canvas.querySelectorAll('.sys-road').forEach(function(el) {
@@ -3742,13 +3743,25 @@ function renderDayBlocks() {
         const isHomeTask = qChain.mode === 'home' || qParts.some(function(qp) { return homeParts.includes(qp); });
         const isRemoteCityTask = qChain.mode === 'custom' && !isHomeTask && qParts.length > 0;
 
-        if (isRemoteCityTask) {
+                if (isRemoteCityTask) {
           let placedRemote = false;
+          const rtTpls = Array.isArray(rt.templates) ? rt.templates : new Array();
           regItems.forEach(function(r) {
             if (placedRemote) return;
-            const rParts = getParts(r.locChain);
+            let effLoc = r.locChain;
+            if (!effLoc || !Array.isArray(effLoc.parts) || effLoc.parts.length === 0) {
+              const foundTpl = rtTpls.find(function(t) {
+                return (r.tplId && t.id === r.tplId) || (t.title && r.title && t.title.toLowerCase() === r.title.toLowerCase());
+              });
+              if (foundTpl && foundTpl.locChain) {
+                effLoc = foundTpl.locChain;
+                r.locChain = effLoc;
+              }
+            }
+            const rParts = getParts(effLoc);
             const shared = qParts.some(function(qp) { return rParts.includes(qp); });
             if (!shared || !r.commute) return;
+
 
             const rStart = timeToMin(r.start);
             const rEnd = timeToMin(r.end);
