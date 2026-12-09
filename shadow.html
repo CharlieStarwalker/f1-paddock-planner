@@ -431,8 +431,12 @@ body.light .pts-badge { background: #f4f6fa; }
             <span style="font-size:11px;font-weight:900;color:var(--txt);text-transform:uppercase;">1. Регулярные дела</span>
             <button type="button" class="btn-mini" id="rtNewTplToggleBtn" style="padding:4px 9px;font-size:11px;">+ Дело</button>
           </div>
-          <div style="font-size:10.5px;color:var(--sub);line-height:1.35;margin-bottom:8px;">* Здесь настраиваются твои постоянные дела (пары, работа, зал) — их локация, дорога и цвет применяются сразу ко всем дням недели.</div>
+                   <div style="font-size:10.5px;color:var(--sub);line-height:1.4;margin-bottom:8px;">
+            ★ Здесь настраиваются твои постоянные дела (пары, работа, зал) — их локация, дорога и цвет применяются сразу ко всем дням недели.<br>
+            ★ Вне регулярных выездных дел ты по умолчанию находишься в Моторхоуме (Дома) — стратег учитывает это и не ставит выездные дела на домашнее время.
+          </div>
           <div id="rtTplPillsHost" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+
 
           <div id="rtTplDrawer" style="display:none;background:var(--card);border:1px solid var(--team);border-radius:10px;padding:10px;margin-top:8px;">
             <div id="rtTplDrawerTitle" style="font-size:11px;font-weight:900;color:var(--team);margin-bottom:6px;">Новое регулярное дело</div>
@@ -2807,44 +2811,7 @@ function setPickedRtColor(col) {
   }
 })();
 
-onTap('addRtItemBtn', function() {
-  const title = document.getElementById('rtTitle').value.trim();
-  if (!title) { alert('Введи название занятия или дела!'); return; }
-  const start = document.getElementById('rtStart').value || '09:00';
-  const end = document.getElementById('rtEnd').value || '10:30';
-  const commute = Math.max(0, parseInt(document.getElementById('rtCommute').value, 10) || 0);
-  const xp = Math.max(1, parseInt(document.getElementById('rtXp').value, 10) || 20);
-  const wkObj = editActiveWk === 1 ? draftRoutine.w1 : draftRoutine.w2;
-  let list = Reflect.get(wkObj, '' + editActiveWd) || [];
-
-  const locChain = window._curRtLocSel ? window._curRtLocSel.getValue() : { mode: 'any', parts: [] };
-  if (editingRtItemId !== null) {
-    list = list.map(function(item) {
-      return item.id === editingRtItemId
-        ? { id: item.id, start: start, end: end, title: title, commute: commute, xp: xp, color: pickedRtColor, locChain: locChain }
-        : item;
-    });
-    editingRtItemId = null;
-    document.getElementById('addRtItemBtn').textContent = '+ Добавить в расписание дня';
-  } else {
-    list.push({ id: Date.now(), start: start, end: end, title: title, commute: commute, xp: xp, color: pickedRtColor, locChain: locChain });
-  }
-
-  const syncSameTitle = function(wMap) {
-    Object.keys(wMap || {}).forEach(function(k) {
-      (Reflect.get(wMap, k) || []).forEach(function(it) {
-        if (it.title && it.title.toLowerCase() === title.toLowerCase()) it.color = pickedRtColor;
-      });
-    });
-  };
-  syncSameTitle(draftRoutine.w1);
-  syncSameTitle(draftRoutine.w2);
-
-  Reflect.set(wkObj, '' + editActiveWd, list);
-  document.getElementById('rtTitle').value = '';
-  renderRoutinePreview();
-});
-
+// Обработчик кнопки addRtItemBtn привязан в bindPitwallEvents
 
 onTap('saveRoutineBtn', function() {
   const sVal = document.getElementById('rtSleepTime').value || '23:30';
@@ -3694,16 +3661,40 @@ function renderDayBlocks() {
   const activeGridStartM = gridStartM;
   const activeTotalGridMin = totalGridMin;
 
-  strategyGhosts.forEach(function(gh) {
+   strategyGhosts.forEach(function(gh) {
     const gEl = document.createElement('div');
     gEl.className = 'tg-item ghost-task';
     gEl.style.top = clampTop(gh.startM) + 'px';
     gEl.style.height = clampH(gh.dur) + 'px';
     gEl.innerHTML = '<div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px;font-weight:800;">👻 ' + minToTime(gh.startM) + ' • ' + gh.title + '</div><span style="font-size:10px;color:#ffd100;font-weight:800;">' + gh.reason + '</span>';
     canvas.appendChild(gEl);
+
+    if (gh.gluedToRegId) {
+      const reg = regItems.find(function(x) { return x.id === gh.gluedToRegId; });
+      if (reg && reg.commute > 0) {
+        if (gh.glueSide === 'after') {
+          const outS = gh.startM + gh.dur;
+          canvas.querySelectorAll('.sys-road').forEach(function(el) {
+            if (el.textContent.indexOf('обратно') !== -1) {
+              el.style.top = clampTop(outS) + 'px';
+              el.textContent = '🚗 Дорога в Моторхоум (' + minToTime(outS) + '–' + minToTime(outS + reg.commute) + ')';
+            }
+          });
+        } else if (gh.glueSide === 'before') {
+          const inE = gh.startM;
+          canvas.querySelectorAll('.sys-road').forEach(function(el) {
+            if (el.textContent.indexOf('туда') !== -1) {
+              el.style.top = clampTop(inE - reg.commute) + 'px';
+              el.textContent = '🚗 Дорога из Моторхоума (' + minToTime(inE - reg.commute) + '–' + minToTime(inE) + ')';
+            }
+          });
+        }
+      }
+    }
   });
 
   wrap.appendChild(canvas);
+
 
   const queueItems = dayArr.filter(function(it) { return !it.rtKey && !it.done && it.autoTime; });
   if (queueItems.length > 0 || strategyGhosts.length > 0) {
@@ -3716,17 +3707,18 @@ function renderDayBlocks() {
         '<div style="font-size:11.5px;color:var(--sub);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + (namesPreview || 'Задачи разложены призраками на сетке') + '</div></div>' +
         '<button type="button" id="runDayStrategyBtn" class="btn-mini" style="background:#ffd100;color:#111;white-space:nowrap;">🧠 Стратегия</button>' +
       '</div>' +
-      '<div id="ghostActionBar" style="display:' + (strategyGhosts.length > 0 ? 'block' : 'none') + ';margin-top:8px;padding-top:8px;border-top:1px dashed var(--brd);font-size:11.5px;">' +
+            '<div id="ghostActionBar" style="display:' + (strategyGhosts.length > 0 ? 'block' : 'none') + ';margin-top:8px;padding-top:8px;border-top:1px dashed var(--brd);font-size:11.5px;">' +
         '<div style="color:var(--txt);margin-bottom:6px;">🎧 <b>Вариант расстановки готов:</b> проверь пунктирные блоки на сетке выше.</div>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
-          '<button type="button" id="approveGhostsBtn" class="btn-mini" style="background:#4cd964;color:#111;">✓ Утвердить план</button>' +
-          '<button type="button" id="dropGhostsBtn" class="btn-mini" style="background:var(--card);color:var(--sub);">✕ Убрать призраков</button>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">' +
+          '<button type="button" id="approveGhostsBtn" class="btn-mini" style="background:#4cd964;color:#111;">✓ Утвердить</button>' +
+          '<button type="button" id="altGhostsBtn" class="btn-mini" style="background:var(--inp);color:#ffd100;border:1px solid #ffd100;">🔄 По-другому</button>' +
+          '<button type="button" id="dropGhostsBtn" class="btn-mini" style="background:var(--card);color:var(--sub);">✕ Убрать</button>' +
         '</div>' +
       '</div>';
 
     list.insertBefore(shelf, list.firstChild);
 
-         document.getElementById('runDayStrategyBtn').onclick = function() {
+    const buildDayStrategy = function() {
       const aiProf = Reflect.get(schedule, '_ai_profile') || {};
       const br = getAiBrain();
       const roadRest = aiProf.road_tax && aiProf.road_tax !== 'unknown' ? parseInt(aiProf.road_tax, 10) : 15;
@@ -3734,51 +3726,68 @@ function renderDayBlocks() {
       const startOff = aiProf.start === 'warm' ? 45 : 15;
       const freeSlots = findFreeSlotsForDate(selectedDate, 15, actualWakeMin + startOff);
 
-           const anchors = regItems.map(function(r) {
-        const rawParts = (r.locChain && Array.isArray(r.locChain.parts)) ? r.locChain.parts : new Array();
-        const parts = rawParts.join('•').split('•').map(function(x) { return x.trim().toLowerCase(); }).filter(Boolean);
-        return { id: r.id, title: r.title, start: timeToMin(r.start), end: timeToMin(r.end), comm: r.commute || 0, parts: parts };
-      });
-
-
-           const matchLocScore = function(qChain, slStart, slEnd) {
-        if (!qChain || qChain.mode === 'any' || qChain.mode === 'road') return { bonus: 0, label: '', snapStart: null, anchor: null };
-        const rawQ = Array.isArray(qChain.parts) ? qChain.parts : new Array();
-        const qParts = rawQ.join('•').split('•').map(function(x) { return x.trim().toLowerCase(); }).filter(Boolean);
-        if (qParts.length === 0) return { bonus: 0, label: '', snapStart: null, anchor: null };
-
-
-        let bestAnchorBonus = 0;
-        let anchorNote = '';
-        let snapStart = null;
-        let matchedAnchor = null;
-
-        anchors.forEach(function(anc) {
-          const shared = qParts.some(function(qp) { return anc.parts.includes(qp); });
-          if (!shared) return;
-          const roadEnd = anc.end + anc.comm;
-          if (slStart >= anc.end && slStart <= roadEnd + 30) {
-            bestAnchorBonus = 95;
-            anchorNote = '📍 Сразу после «' + anc.title + '» (до дороги домой)';
-            snapStart = anc.end + 5;
-            matchedAnchor = anc;
-          } else if (Math.abs((anc.start - anc.comm) - slEnd) <= 45) {
-            bestAnchorBonus = 80;
-            anchorNote = '📍 Перед выездом на «' + anc.title + '»';
-            matchedAnchor = anc;
-          } else {
-            bestAnchorBonus = Math.max(bestAnchorBonus, 35);
-            anchorNote = '📍 Та же локация';
-          }
-        });
-        return { bonus: bestAnchorBonus, label: anchorNote, snapStart: snapStart, anchor: matchedAnchor };
+      const getParts = function(chain) {
+        if (!chain || !Array.isArray(chain.parts)) return new Array();
+        return chain.parts.join('•').split('•').map(function(x) { return x.trim().toLowerCase(); }).filter(Boolean);
       };
 
-
+      const homeParts = new Array('моторхоум', 'дом');
+      const altIdx = window._stratAltIdx || 0;
       strategyGhosts = new Array();
 
       queueItems.forEach(function(q) {
         const totalD = typeof q.dur === 'number' ? q.dur : 45;
+        const qChain = q.locChain || { mode: 'any', parts: new Array() };
+        const qParts = getParts(qChain);
+        const isHomeTask = qChain.mode === 'home' || qParts.some(function(qp) { return homeParts.includes(qp); });
+        const isRemoteCityTask = qChain.mode === 'custom' && !isHomeTask && qParts.length > 0;
+
+        if (isRemoteCityTask) {
+          let placedRemote = false;
+          regItems.forEach(function(r) {
+            if (placedRemote) return;
+            const rParts = getParts(r.locChain);
+            const shared = qParts.some(function(qp) { return rParts.includes(qp); });
+            if (!shared || !r.commute) return;
+
+            const rStart = timeToMin(r.start);
+            const rEnd = timeToMin(r.end);
+            const variants = new Array();
+
+            variants.push({
+              side: 'after',
+              startM: rEnd + 5,
+              reason: '📍 После «' + r.title + '» (до дороги в Моторхоум)'
+            });
+
+            const preStart = rStart - 5 - totalD;
+            if (preStart - r.commute >= actualWakeMin) {
+              variants.push({
+                side: 'before',
+                startM: preStart,
+                reason: '📍 Перед «' + r.title + '» (после дороги из Моторхоума)'
+              });
+            }
+
+            const picked = variants.at(altIdx % variants.length);
+            strategyGhosts.push({
+              srcId: q.id,
+              startM: picked.startM,
+              dur: totalD,
+              title: q.title,
+              reason: picked.reason,
+              xp: q.xp || 20,
+              type: q.type || 'quali',
+              load: q.load || 'routine',
+              gluedToRegId: r.id,
+              glueSide: picked.side,
+              totalVariants: variants.length
+            });
+            placedRemote = true;
+          });
+          if (placedRemote) return;
+        }
+
         const canSplit = q.flags && q.flags.split && totalD > 60;
         const cMode = (q.splitCfg && q.splitCfg.mode) ? q.splitCfg.mode : 'equal';
         const cDir = (q.splitCfg && q.splitCfg.dir) ? q.splitCfg.dir : 'short';
@@ -3808,7 +3817,7 @@ function renderDayBlocks() {
         pieces.forEach(function(pDur, pIdx) {
           let bestSl = null;
           let bestSc = -9999;
-          let bestReason = pieces.length > 1 ? cMode : 'Оптимальное окно';
+          let bestReason = isHomeTask ? '🏠 В Моторхоуме (Дома)' : (pieces.length > 1 ? cMode : 'Оптимальное окно');
 
           freeSlots.forEach(function(sl) {
             if (sl.end - sl.start < pDur) return;
@@ -3817,24 +3826,12 @@ function renderDayBlocks() {
             let sc = q.load === 'focus' ? hrEff : 50;
             if (q.load === 'focus' && aiProf.start === 'owl' && hr >= 16) sc += 25;
             if (q.load === 'focus' && aiProf.start === 'fast' && hr < 13) sc += 20;
-
-                        const locInfo = matchLocScore(q.locChain, sl.start, sl.start + pDur);
-            sc += locInfo.bonus;
-
-            if (sc > bestSc) {
-              bestSc = sc;
-              bestSl = sl;
-              bestSl._snapM = locInfo.snapStart;
-              bestSl._anc = locInfo.anchor;
-              if (locInfo.label) bestReason = locInfo.label;
-            }
+            if (sc > bestSc) { bestSc = sc; bestSl = sl; }
           });
 
           if (!bestSl) return;
-          const stM = typeof bestSl._snapM === 'number' ? bestSl._snapM : bestSl.start;
-          const returnComm = (bestSl._anc && bestSl._anc.comm > 0) ? bestSl._anc.comm : 0;
-          const extraRoadRest = (returnComm > 0 || (q.locChain && q.locChain.mode === 'custom')) ? roadRest : 0;
-          bestSl.start = stM + pDur + returnComm + pauseM + extraRoadRest;
+          const stM = bestSl.start;
+          bestSl.start = stM + pDur + pauseM + (qChain.mode === 'custom' ? roadRest : 0);
 
           strategyGhosts.push({
             srcId: q.id,
@@ -3846,7 +3843,6 @@ function renderDayBlocks() {
             type: q.type || 'quali',
             load: q.load || 'routine'
           });
-
         });
       });
 
@@ -3856,6 +3852,23 @@ function renderDayBlocks() {
       }
       renderDayBlocks();
     };
+
+    document.getElementById('runDayStrategyBtn').onclick = function() {
+      window._stratAltIdx = 0;
+      buildDayStrategy();
+    };
+
+    if (document.getElementById('altGhostsBtn')) {
+      document.getElementById('altGhostsBtn').onclick = function() {
+        const hasTwoSides = strategyGhosts.some(function(g) { return g.totalVariants > 1; });
+        if (!hasTwoSides) {
+          alert('На этот день перед выездным делом не хватает времени с утра от подъёма и дороги — доступен только вариант сразу после него.');
+          return;
+        }
+        window._stratAltIdx = (window._stratAltIdx || 0) + 1;
+        buildDayStrategy();
+      };
+    }
 
 
     if (document.getElementById('dropGhostsBtn')) {
