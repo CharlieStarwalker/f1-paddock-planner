@@ -2471,8 +2471,10 @@ function openRoutineSetup(canCancel) {
   editingRtTplId = null;
   activeRtTplId = null;
   rtJustFlipped = false;
-  ensureDraftTemplates();
+    ensureDraftTemplates();
   renderRtTemplatesBar();
+  if (typeof renderRtLocAccordion === 'function') renderRtLocAccordion();
+
   const drw = document.getElementById('rtTplDrawer');
   if (drw) drw.style.display = draftRoutine.templates.length === 0 ? 'block' : 'none';
   document.getElementById('rtTitle').value = '';
@@ -3813,8 +3815,10 @@ function renderDayBlocks() {
               srcId: q.id,
               startM: picked.startM,
               dur: totalD,
-              title: q.title,
+                            title: q.title,
+              locChain: qChain,
               reason: picked.reason,
+
               xp: q.xp || 20,
               type: q.type || 'quali',
               load: q.load || 'routine',
@@ -3929,10 +3933,12 @@ function renderDayBlocks() {
             kind: 'once',
             load: g.load,
             autoTime: false,
-            title: g.title,
+                        title: g.title,
+            locChain: g.locChain || { mode: 'any', parts: new Array() },
             xp: g.xp,
             done: false
           });
+
           if (g.gluedToRegId) {
             const rKey = 'rt_' + g.gluedToRegId;
             let stObj = nextArr.find(function(x) { return x.rtKey === rKey; });
