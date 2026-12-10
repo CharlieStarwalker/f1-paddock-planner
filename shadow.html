@@ -3744,12 +3744,29 @@ function renderDayBlocks() {
       const roadRest = aiProf.road_tax && aiProf.road_tax !== 'unknown' ? parseInt(aiProf.road_tax, 10) : 15;
       const pauseM = aiProf.buffer === 'safe' ? 15 : (aiProf.buffer === 'tight' ? 5 : 10);
       const startOff = aiProf.start === 'warm' ? 45 : 15;
-           const nowObj = new Date();
+      const nowObj = new Date();
       const todayKey = nowObj.getFullYear() + '-' + pad(nowObj.getMonth() + 1) + '-' + pad(nowObj.getDate());
       const nowBarrier = selectedDate === todayKey ? (nowObj.getHours() * 60 + nowObj.getMinutes() + 5) : 0;
       const effEarliest = Math.max(actualWakeMin + startOff, nowBarrier);
       const freeSlots = findFreeSlotsForDate(selectedDate, 15, effEarliest);
 
+      // Учитываем отдых после дороги из анкеты FIA (0 / 20 / 45 мин) для всех окон после возвращения в Моторхоум
+      const roadEnds = new Array();
+      regItems.forEach(function(r) {
+        if (r.commute > 0) {
+          const stObj = dayArr.find(function(x) { return x.rtKey === 'rt_' + r.id; });
+          if (stObj && stObj.skipped) return;
+          const outS = (stObj && typeof stObj.roadOutStartM === 'number') ? stObj.roadOutStartM : timeToMin(r.end);
+          roadEnds.push(outS + r.commute);
+        }
+      });
+      freeSlots.forEach(function(sl) {
+        roadEnds.forEach(function(rEndM) {
+          if (sl.start >= rEndM && sl.start < rEndM + roadRest) {
+            sl.start = rEndM + roadRest;
+          }
+        });
+      });
 
       const getParts = function(chain) {
         if (!chain || !Array.isArray(chain.parts)) return new Array();
@@ -3758,6 +3775,7 @@ function renderDayBlocks() {
 
       const homeParts = new Array('моторхоум', 'дом');
       const altIdx = window._stratAltIdx || 0;
+      let altHintText = '';
       strategyGhosts = new Array();
 
       queueItems.forEach(function(q) {
@@ -3767,7 +3785,7 @@ function renderDayBlocks() {
         const isHomeTask = qChain.mode === 'home' || qParts.some(function(qp) { return homeParts.includes(qp); });
         const isRemoteCityTask = qChain.mode === 'custom' && !isHomeTask && qParts.length > 0;
 
-                if (isRemoteCityTask) {
+        if (isRemoteCityTask) {
           let placedRemote = false;
           const rtTpls = Array.isArray(rt.templates) ? rt.templates : new Array();
           regItems.forEach(function(r) {
@@ -3786,7 +3804,6 @@ function renderDayBlocks() {
             const shared = qParts.some(function(qp) { return rParts.includes(qp); });
             if (!shared || !r.commute) return;
 
-
             const rStart = timeToMin(r.start);
             const rEnd = timeToMin(r.end);
             const variants = new Array();
@@ -3797,7 +3814,7 @@ function renderDayBlocks() {
               reason: '📍 После «' + r.title + '» (до дороги в Моторхоум)'
             });
 
-                        const preStart = rStart - 5 - totalD;
+            const preStart = rStart - 5 - totalD;
             if (preStart - r.commute >= Math.max(actualWakeMin, nowBarrier)) {
               variants.push({
                 side: 'before',
@@ -3806,11 +3823,13 @@ function renderDayBlocks() {
               });
             }
 
-                     const validVariants = variants.filter(function(v) { return v.startM >= nowBarrier; });
+            const validVariants = variants.filter(function(v) { return v.startM >= nowBarrier; });
             if (validVariants.length === 0) return;
+            if (validVariants.length === 1 && altIdx > 0) {
+              altHintText = 'Других окон в этой локации на сегодня нет — утреннее время уже недоступно.';
+            }
 
             const picked = validVariants.at(altIdx % validVariants.length);
-
             strategyGhosts.push({
               srcId: q.id,
               startM: picked.startM,
@@ -3826,7 +3845,6 @@ function renderDayBlocks() {
               totalVariants: validVariants.length
             });
             placedRemote = true;
-
           });
           if (placedRemote) return;
         }
@@ -3858,30 +3876,42 @@ function renderDayBlocks() {
         }
 
         pieces.forEach(function(pDur, pIdx) {
-          let bestSl = null;
-          let bestSc = -9999;
-          let bestReason = isHomeTask ? '🏠 В Моторхоуме' : (pieces.length > 1 ? cMode : 'Оптимальное окно');
-
+          const candidates = new Array();
           freeSlots.forEach(function(sl) {
-            if (sl.end - sl.start < pDur) return;
-            const hr = Math.floor(sl.start / 60) % 24;
-            const hrEff = br.hours24.at(hr) || 50;
-            let sc = q.load === 'focus' ? hrEff : 50;
-            if (q.load === 'focus' && aiProf.start === 'owl' && hr >= 16) sc += 25;
-            if (q.load === 'focus' && aiProf.start === 'fast' && hr < 13) sc += 20;
-            if (sc > bestSc) { bestSc = sc; bestSl = sl; }
+            for (let t = sl.start; t + pDur <= sl.end; t += Math.max(30, pDur + pauseM)) {
+              const hr = Math.floor(t / 60) % 24;
+              const hrEff = br.hours24.at(hr) || 50;
+              let sc = q.load === 'focus' ? hrEff : 50;
+              if (q.load === 'focus' && aiProf.start === 'owl' && hr >= 16) sc += 25;
+              if (q.load === 'focus' && aiProf.start === 'fast' && hr < 13) sc += 20;
+              candidates.push({ sl: sl, startM: t, score: sc });
+            }
           });
+          candidates.sort(function(a, b) { return b.score - a.score; });
 
-          if (!bestSl) return;
-          const stM = bestSl.start;
-          bestSl.start = stM + pDur + pauseM + (qChain.mode === 'custom' ? roadRest : 0);
+          if (candidates.length === 0) return;
+          if (candidates.length === 1 && altIdx > 0) {
+            altHintText = 'Других свободных окон до отбоя сегодня больше нет.';
+          }
+
+          const chosen = candidates.at(altIdx % candidates.length);
+          const stM = chosen.startM;
+          const afterRoad = roadEnds.some(function(rEndM) { return stM >= rEndM && stM <= rEndM + roadRest + 15; });
+          const baseReason = afterRoad
+            ? ('🏠 В Моторхоуме (+' + roadRest + ' мин отдыха после дороги)')
+            : (isHomeTask ? '🏠 В Моторхоуме' : (pieces.length > 1 ? cMode : 'Оптимальное окно'));
+
+          if (stM === chosen.sl.start) {
+            chosen.sl.start = stM + pDur + pauseM;
+          }
 
           strategyGhosts.push({
             srcId: q.id,
             startM: stM,
             dur: pDur,
             title: q.title + (pieces.length > 1 ? (' [' + (pIdx + 1) + '/' + pieces.length + ']') : ''),
-            reason: bestReason,
+            locChain: qChain,
+            reason: baseReason,
             xp: Math.max(5, Math.round((q.xp || 20) / pieces.length)),
             type: q.type || 'quali',
             load: q.load || 'routine'
@@ -3894,6 +3924,15 @@ function renderDayBlocks() {
         return;
       }
       renderDayBlocks();
+      if (altHintText) {
+        const gBar = document.getElementById('ghostActionBar');
+        if (gBar) {
+          const hintEl = document.createElement('div');
+          hintEl.style.cssText = 'color:#ffd100;font-size:11px;margin-top:6px;font-weight:700;';
+          hintEl.textContent = '💡 ' + altHintText;
+          gBar.appendChild(hintEl);
+        }
+      }
     };
 
     document.getElementById('runDayStrategyBtn').onclick = function() {
@@ -3903,15 +3942,11 @@ function renderDayBlocks() {
 
     if (document.getElementById('altGhostsBtn')) {
       document.getElementById('altGhostsBtn').onclick = function() {
-        const hasTwoSides = strategyGhosts.some(function(g) { return g.totalVariants > 1; });
-        if (!hasTwoSides) {
-          alert('На этот день перед выездным делом не хватает времени с утра от подъёма и дороги — доступен только вариант сразу после него.');
-          return;
-        }
         window._stratAltIdx = (window._stratAltIdx || 0) + 1;
         buildDayStrategy();
       };
     }
+
 
 
     if (document.getElementById('dropGhostsBtn')) {
