@@ -3806,7 +3806,7 @@ function renderDayBlocks() {
               });
             }
 
-            const validVariants = variants.filter(function(v) { return v.startM >= nowBarrier; });
+                     const validVariants = variants.filter(function(v) { return v.startM >= nowBarrier; });
             if (validVariants.length === 0) return;
 
             const picked = validVariants.at(altIdx % validVariants.length);
@@ -3815,18 +3815,18 @@ function renderDayBlocks() {
               srcId: q.id,
               startM: picked.startM,
               dur: totalD,
-                            title: q.title,
+              title: q.title,
               locChain: qChain,
               reason: picked.reason,
-
               xp: q.xp || 20,
               type: q.type || 'quali',
               load: q.load || 'routine',
               gluedToRegId: r.id,
               glueSide: picked.side,
-              totalVariants: variants.length
+              totalVariants: validVariants.length
             });
             placedRemote = true;
+
           });
           if (placedRemote) return;
         }
