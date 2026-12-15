@@ -4326,12 +4326,19 @@ function renderDayBlocks() {
     lockBtn.style.color = isGridUnlocked ? '#ffd100' : 'var(--txt)';
     lockBtn.onclick = function() {
       isGridUnlocked = !isGridUnlocked;
-      renderDayBlocks();
+      lockBtn.textContent = isGridUnlocked ? '🔓' : '🔒';
+      lockBtn.style.borderColor = isGridUnlocked ? '#ffd100' : 'var(--brd)';
+      lockBtn.style.color = isGridUnlocked ? '#ffd100' : 'var(--txt)';
+      canvas.querySelectorAll('.tg-item.overlay-task:not(.ghost-task)').forEach(function(el) {
+        el.classList.toggle('unlocked', isGridUnlocked);
+      });
     };
   }
 
-  const customTasks = dayArr.filter(function(x) { return !x.rtKey; });
+
+   const customTasks = dayArr.filter(function(x) { return !x.rtKey && !x.autoTime; });
   const taskEls = canvas.querySelectorAll('.tg-item.overlay-task:not(.ghost-task)');
+
   taskEls.forEach(function(el, tIdx) {
     const taskObj = customTasks.at(tIdx);
     if (!taskObj) return;
