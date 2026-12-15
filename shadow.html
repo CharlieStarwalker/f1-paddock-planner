@@ -310,20 +310,54 @@ body.light .pts-badge { background: #f4f6fa; }
   <button type="button" class="btn" id="b2" style="display:none">Перейти к контракту →</button>
   <button type="button" class="btn-sec" id="btnBack1">← Назад</button>
 </div>
-<div id="s3" class="scr">
-  <div class="paper">
-    <div style="display:flex;justify-content:space-between;border-bottom:1px solid #ccc;padding-bottom:8px;margin-bottom:12px;">
-      <b id="cTeam" style="font-size:16px;">TEAM</b><b id="cNum" style="font-size:20px;font-style:italic;">#16</b>
+
+   <div id="s3" class="scr">
+  <div style="background:#faf8f2;color:#141414;padding:12px;border-radius:3px;box-shadow:0 18px 45px rgba(0,0,0,0.65);margin-bottom:12px;">
+    <div id="s3PaperTop" style="border:2px solid #1a1a1a;border-top:6px solid var(--team);padding:14px 16px;position:relative;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1a1a1a;padding-bottom:8px;margin-bottom:10px;gap:8px;">
+        <div>
+          <div style="font-family:Georgia,serif;font-size:7.5px;letter-spacing:1px;font-weight:700;color:#444;">F1 PADDOCK 2026 • ДОГОВОР-ОФЕРТА</div>
+          <div style="font-family:Georgia,serif;font-size:13.5px;font-weight:900;">ПОЛЬЗОВАТЕЛЬСКОЕ СОГЛАШЕНИЕ</div>
+        </div>
+        <div id="s3TeamBadge" style="background:var(--team);color:#fff;font-weight:900;font-style:italic;font-size:12px;padding:4px 8px;border:1.5px solid #1a1a1a;">F1 #16</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:9.5px;font-family:monospace;background:#f1ede2;border:1px solid #ccc6b8;padding:6px 9px;margin-bottom:12px;">
+        <div>ПИЛОТ: <b id="cName">ПИЛОТ</b></div><div>РЕДАКЦИЯ: <b>BETA 0.2</b></div>
+        <div>КОМАНДА: <b id="cTeam">TEAM</b></div><div>РЕГИОН: <b id="cCnt">🇷🇺 Россия</b></div>
+      </div>
+
+      <div style="font-family:Georgia,serif;font-size:12px;line-height:1.55;color:#1a1a1a;">
+        <p style="margin-bottom:11px;font-style:italic;color:#2b2b2b;">Настоящий документ определяет условия участия в проекте «F1 Paddock 2026» и порядок работы с вашими данными. Регистрируясь в системе и подписывая контракт своим тегом, вы подтверждаете согласие с приведёнными ниже правилами.</p>
+        <p style="margin-bottom:10px;"><b>1. Статус приложения</b><br>«F1 Paddock 2026» — это некоммерческий планировщик задач и трекер привычек на этапе открытого тестирования. Доступ предоставляется бесплатно в текущем виде; администрация не гарантирует бесперебойную работу или сохранность записей при технических сбоях.</p>
+        <p style="margin-bottom:10px;"><b>2. Отказ от медицинской ответственности</b><br>Разделы «Здоровье» и «Самочувствие», включая учёт сна, тренировок, приёма витаминов, лекарств и замеров показателей организма, созданы исключительно для личной самоорганизации. Приложение не является медицинским изделием, не оказывает медицинских услуг и не заменяет консультацию врача. Все решения о нагрузках, режиме отдыха и приёме препаратов пользователь принимает самостоятельно.</p>
+        <p style="margin-bottom:10px;"><b>3. Персональные данные и телеметрия</b><br>В соответствии с Федеральным законом № 152-ФЗ «О персональных данных» при регистрации запрашиваются только адрес электронной почты и игровой псевдоним, необходимые для входа и отображения в таблице участников. Сведения о сне, самочувствии и оценке продуктивности (телеметрия) сохраняются и анализируются алгоритмом планировщика только при наличии отдельного согласия пользователя. Вы можете отказаться от сбора телеметрии сейчас или отключить её в любой момент в настройках профиля, а также запросить удаление всех данных через форму связи в разделе «Бета».</p>
+        <p style="margin-bottom:10px;"><b>4. Добровольные пожертвования</b><br>Любые переводы в поддержку разработки через сторонние платёжные сервисы являются добровольным безвозмездным дарением согласно статье 582 Гражданского кодекса РФ и не считаются оплатой каких-либо услуг или подписок.</p>
+        <p style="margin-bottom:14px;"><b>5. Права на наименования и символику</b><br>Приложение является независимым фанатским проектом. Упоминания команд, трасс и гоночных терминов носят исключительно информационный и стилистический характер. Проект не связан с Formula One Licensing B.V. и Международной автомобильной федерацией (FIA).</p>
+      </div>
+
+      <div style="background:#f1ede2;border:1px solid #ccc6b8;padding:9px 10px;margin-bottom:12px;">
+        <label style="display:flex;align-items:flex-start;gap:8px;color:#111;font-family:Georgia,serif;font-size:11.5px;margin-bottom:8px;cursor:pointer;">
+          <input type="checkbox" id="chkTermsS3" style="width:15px;height:15px;margin-top:2px;accent-color:var(--team);flex-shrink:0;">
+          <span><b>[Обязательно]</b> Я прочитал и принимаю условия Пользовательского соглашения и даю согласие на обработку электронной почты и данных профиля.</span>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:8px;color:#222;font-family:Georgia,serif;font-size:11px;margin-bottom:0;cursor:pointer;">
+          <input type="checkbox" id="chkTelemetryS3" checked style="width:15px;height:15px;margin-top:2px;accent-color:var(--team);flex-shrink:0;">
+          <span>Разрешаю сохранять и анализировать мои отметки сна, самочувствия и телеметрию для работы умного планировщика.</span>
+        </label>
+      </div>
+
+      <div style="border-top:1.5px solid #1a1a1a;padding-top:10px;">
+        <div style="font-family:monospace;font-size:9px;font-weight:900;color:#444;margin-bottom:4px;">ИНДИВИДУАЛЬНЫЙ ТЕГ И ПОДПИСЬ ПИЛОТА:</div>
+        <input type="text" id="tagInput" placeholder="@твой_тег" style="width:100%;background:#fff;border:1.5px dashed #1a1a1a;color:#0b1e46;font-family:'Palatino Linotype',Georgia,serif;font-size:17px;font-weight:700;text-align:center;padding:8px;border-radius:2px;">
+      </div>
     </div>
-    <div style="margin-bottom:12px;"><div id="cName" style="font-weight:900;font-size:18px;">ПИЛОТ</div><div id="cCnt" style="font-size:13px;color:#555;">🇷🇺 Россия</div></div>
-    <p style="font-size:13px;color:#333;line-height:1.4;">Настоящим контрактом пилот обязуется выходить на старт каждого дня и бороться за очки PTS в личном зачете 2026.</p>
-    <div style="font-size:11px;font-weight:bold;color:#555;margin-top:14px;">ПРИДУМАЙ ИНДИВИДУАЛЬНЫЙ ТЕГ ПИЛОТА (ПОДПИСЬ):</div>
-    <input type="text" id="tagInput" class="tag-inp" placeholder="@твой_тег">
   </div>
   <button type="button" class="btn" id="btnFin">Подписать контракт 🏁</button>
   <button type="button" class="btn-sec" id="btnBack2">← Сменить команду</button>
   <div id="regStatus" class="err-msg"></div>
 </div>
+
 
 <div id="s4" class="scr">
   <div class="driver-banner" id="topDriverBanner">
@@ -854,6 +888,11 @@ body.light .pts-badge { background: #f4f6fa; }
         <button type="button" class="seg-btn m-thm" data-t="dark">🌙 Тёмная</button>
         <button type="button" class="seg-btn m-thm" data-t="light">☀️ Светлая</button>
       </div>
+      <label>Телеметрия и адаптация Менеджера</label>
+      <div class="seg-row" style="margin-bottom:12px;">
+        <button type="button" class="seg-btn m-tel" data-v="1">📊 Включена</button>
+        <button type="button" class="seg-btn m-tel" data-v="0">🔒 Отключена</button>
+      </div>
       <button type="button" class="btn-sec" id="pwaInstallBtn" style="margin-bottom:12px;border:1px solid var(--team);">📲 Установить ярлык</button>
       <button type="button" class="btn-danger" id="btnLogout">Выйти из аккаунта</button>
 
@@ -996,11 +1035,16 @@ function goStep(n) {
   }
   if (n === 3) {
     if (!pilot.team) { alert('Выбери команду!'); return; }
+    const col = pilot.team.col || '#e10600';
+    const topBar = document.getElementById('s3PaperTop');
+    if (topBar) topBar.style.borderTopColor = col;
+    const badge = document.getElementById('s3TeamBadge');
+    if (badge) { badge.style.background = col; badge.textContent = pilot.team.c + ' #' + pilot.num; }
     document.getElementById('cTeam').textContent = pilot.team.n;
-    document.getElementById('cNum').textContent = '#' + pilot.num;
     document.getElementById('cName').textContent = pilot.name;
     document.getElementById('cCnt').textContent = pilot.cnt;
   }
+
   document.querySelectorAll('.scr').forEach(function(el) { el.classList.remove('act'); });
   const target = document.getElementById('s' + n);
   if (target) target.classList.add('act');
@@ -1101,11 +1145,21 @@ onTap('btnBack2', function() { goStep(2); });
 onTap('mCls', function() { document.getElementById('mod').style.display = 'none'; });
 
 onTap('btnFin', async function() {
-  let rawTag = document.getElementById('tagInput').value.trim();
   const st = document.getElementById('regStatus');
+  const termsChk = document.getElementById('chkTermsS3');
+  if (termsChk && !termsChk.checked) {
+    st.textContent = 'Необходимо принять Пользовательское соглашение!';
+    return;
+  }
+  let rawTag = document.getElementById('tagInput').value.trim();
   if (!rawTag) { st.textContent = 'Придумай свой уникальный тег!'; return; }
   if (!rawTag.startsWith('@')) rawTag = '@' + rawTag;
   pilot.tag = rawTag;
+
+  const telChk = document.getElementById('chkTelemetryS3');
+  const allowTelemetry = telChk ? telChk.checked : true;
+  const initSched = { _legal: { acceptedAt: new Date().toISOString(), telemetry: allowTelemetry } };
+  schedule = initSched;
 
   if (window._savedPilotBackup) {
     st.textContent = '';
@@ -1123,8 +1177,9 @@ onTap('btnFin', async function() {
     team: pilot.team,
     pts: 0,
     cal_events: {},
-    schedule: {}
+    schedule: initSched
   });
+
 
   if (res.error) {
     st.textContent = res.error.message.includes('unique') ? 'Этот тег уже занят другим гонщиком!' : ('Ошибка: ' + res.error.message);
@@ -3007,8 +3062,15 @@ function getDateTrustWeight(dtStr) {
   return 0.4;
 }
 
+function isTelemetryAllowed() {
+  const lg = Reflect.get(schedule, '_legal');
+  return !lg || lg.telemetry !== false;
+}
+
 function recordTaskTelemetrics(taskObj, dtStr, facetKey) {
+  if (!isTelemetryAllowed()) return;
   const br = getAiBrain();
+
   const trust = getDateTrustWeight(dtStr);
   const startH = Math.floor(timeToMin(taskObj.time || '10:00') / 60) % 24;
   const deltaMap = { little: 14, super: 10, edge: 2, hard: -10, drained: -18 };
@@ -5313,6 +5375,17 @@ if (setOv) {
       setOv.querySelectorAll('.m-thm').forEach(function(x) { x.classList.toggle('act', x === b); });
     });
   });
+  setOv.querySelectorAll('.m-tel').forEach(function(b) {
+    b.addEventListener('click', function() {
+      const allow = b.getAttribute('data-v') === '1';
+      const lg = Reflect.get(schedule, '_legal') || {};
+      lg.telemetry = allow;
+      Reflect.set(schedule, '_legal', lg);
+      setOv.querySelectorAll('.m-tel').forEach(function(x) { x.classList.toggle('act', x === b); });
+      saveAll();
+    });
+  });
+
 }
 
 onTap('openSetModalBtn', function() {
@@ -5325,8 +5398,10 @@ onTap('openSetModalBtn', function() {
   }).join('');
   document.getElementById('mSetTeam').value = pilot.team ? pilot.team.n : 'Без контракта';
   document.getElementById('mSetTag').value = pilot.tag || '';
-  const curT = document.body.classList.contains('light') ? 'light' : 'dark';
+   const curT = document.body.classList.contains('light') ? 'light' : 'dark';
   setOv.querySelectorAll('.m-thm').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-t') === curT); });
+  const telOn = isTelemetryAllowed() ? '1' : '0';
+  setOv.querySelectorAll('.m-tel').forEach(function(b) { b.classList.toggle('act', b.getAttribute('data-v') === telOn); });
   setOv.style.display = 'flex';
 });
 
