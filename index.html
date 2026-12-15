@@ -2463,12 +2463,40 @@ function renderMgrBubbleHtml(text, borderCol) {
 }
 
 
+const MGR_DESCRIPTIONS = {
+  standard: {
+    m: 'Джесси — лютик напиши описание характера Джесси (М, Профессиональный) для карточки выбора менеджера',
+    f: 'Джесси — лютик напиши описание характера Джесси (Ж, Профессиональный) для карточки выбора менеджера'
+  },
+  bro: {
+    m: 'Билли — лютик напиши описание характера Билли (М, Свой парень) для карточки выбора менеджера',
+    f: 'Билли — лютик напиши описание характера Билли (Ж, Свой парень) для карточки выбора менеджера'
+  },
+  friend: {
+    m: 'Стив — лютик напиши описание характера Стива (М, Лучший друг) для карточки выбора менеджера',
+    f: 'Стэйси — лютик напиши описание характера Стэйси (Ж, Лучшая подруга) для карточки выбора менеджера'
+  },
+  strict: {
+    m: 'Франческо — лютик напиши описание характера Франческо (М, Требовательный) для карточки выбора менеджера',
+    f: 'Франческа — лютик напиши описание характера Франчески (Ж, Требовательная) для карточки выбора менеджера'
+  }
+};
+
+function getMgrDesc() {
+  const stKey = Reflect.get(schedule, '_mgr_style') || 'standard';
+  const gKey = Reflect.get(schedule, '_mgr_gender') || 'm';
+  const obj = Reflect.get(MGR_DESCRIPTIONS, stKey) || MGR_DESCRIPTIONS.standard;
+  return Reflect.get(obj, gKey) || obj.m;
+}
+
 function buildMgrPickerHtml(prefix) {
   const curSt = Reflect.get(schedule, '_mgr_style') || 'standard';
   const curG = Reflect.get(schedule, '_mgr_gender') || 'm';
   const stBtns = Object.keys(MANAGER_STYLES).map(function(k) {
     const item = Reflect.get(MANAGER_STYLES, k);
-    return '<button type="button" class="seg-btn ' + prefix + '-st' + (curSt === k ? ' act' : '') + '" data-val="' + k + '" style="white-space:normal;line-height:1.25;padding:9px 6px;">' + item.label + '</button>';
+    const dict = Reflect.get(item, curG) || item.m;
+    const mName = dict.mgrName ? (' (' + dict.mgrName + ')') : '';
+    return '<button type="button" class="seg-btn ' + prefix + '-st' + (curSt === k ? ' act' : '') + '" data-val="' + k + '" style="white-space:normal;line-height:1.25;padding:9px 6px;">' + item.label + mName + '</button>';
   }).join('');
   return '<div style="margin-bottom:10px;"><label>Пол менеджера</label><div class="seg-row" style="margin-bottom:8px;">' +
     '<button type="button" class="seg-btn ' + prefix + '-gn' + (curG === 'm' ? ' act' : '') + '" data-val="m" style="padding:9px 6px;">👨 Мужской</button>' +
@@ -2489,7 +2517,7 @@ function bindMgrPickerEvents(root, prefix, onChange) {
 function renderStep0MgrPicker() {
   const pDiv = document.getElementById('step0MgrPicker');
   if (!pDiv) return;
-  document.getElementById('mgrMsgStep0').innerHTML = renderMgrBubbleHtml(getMgrMsg('step0'));
+  document.getElementById('mgrMsgStep0').innerHTML = renderMgrBubbleHtml(getMgrDesc());
   pDiv.innerHTML = buildMgrPickerHtml('s0mgr');
   bindMgrPickerEvents(pDiv, 's0mgr', function() { renderStep0MgrPicker(); renderProfMgrSettings(); });
 }
@@ -2497,8 +2525,8 @@ function renderStep0MgrPicker() {
 function renderProfMgrSettings() {
   const box = document.getElementById('mgrProfSettingsBox');
   if (!box) return;
-  box.innerHTML = '<div class="title">🎧 Настройки менеджера</div>' + buildMgrPickerHtml('profmgr') + renderMgrBubbleHtml(getMgrMsg('step0'));
-  bindMgrPickerEvents(box, 'profmgr', function() { renderProfMgrSettings(); saveAll(); });
+  box.innerHTML = '<div class="title">🎧 Настройки менеджера</div>' + buildMgrPickerHtml('profmgr') + renderMgrBubbleHtml(getMgrDesc());
+  bindMgrPickerEvents(box, 'profmgr', function() { renderProfMgrSettings(); updatePaddockMailUI(); saveAll(); });
 }
 
 
@@ -2671,8 +2699,11 @@ function openRoutineSetup(canCancel) {
   document.getElementById('cancelRoutineBtn').style.display = canCancel ? 'block' : 'none';
 }
 
+onTap('rtGoStep1Btn', function() {
+  document.getElementById('mgrMsgStep1').innerHTML = renderMgrBubbleHtml(getMgrMsg('step0')) + renderMgrBubbleHtml(getMgrMsg('step1'));
+  showRoutineStep(1);
+});
 
-onTap('rtGoStep1Btn', function() { showRoutineStep(1); });
 onTap('rtGoStep2Btn', function() { showRoutineStep(2); });
 onTap('rtBackToSleepBtn', function() { showRoutineStep(1); });
 onTap('rtTabSleepBtn', function() {
