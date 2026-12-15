@@ -2701,14 +2701,19 @@ function openRoutineSetup(canCancel) {
 
 onTap('rtGoStep1Btn', function() {
   document.getElementById('mgrMsgStep1').innerHTML = renderMgrBubbleHtml(getMgrMsg('step0')) + renderMgrBubbleHtml(getMgrMsg('step1'));
+  document.getElementById('mgrMsgStep2').innerHTML = renderMgrBubbleHtml(getMgrMsg('step2'));
+  updateSleepCheckUI();
   showRoutineStep(1);
 });
+
 
 onTap('rtGoStep2Btn', function() { showRoutineStep(2); });
 onTap('rtBackToSleepBtn', function() { showRoutineStep(1); });
 onTap('rtTabSleepBtn', function() {
   document.getElementById('rtTabSleepBtn').classList.add('act');
   document.getElementById('rtTabSchedBtn').classList.remove('act');
+  document.getElementById('mgrMsgStep1').innerHTML = renderMgrBubbleHtml(getMgrMsg('step1'));
+  updateSleepCheckUI();
   showRoutineStep(1);
 });
 onTap('rtTabSchedBtn', function() {
