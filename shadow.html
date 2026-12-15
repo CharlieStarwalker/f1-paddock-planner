@@ -258,9 +258,10 @@ body.light .pts-badge { background: #f4f6fa; }
 </div>
 
 </header>
-   <nav class="bottom-nav" id="bottomNav">
+      <nav class="bottom-nav" id="bottomNav">
 <button type="button" class="nav-btn act" data-tab="tab-cal"><span class="ico">📅</span>Календарь</button>
   <button type="button" class="nav-btn" data-tab="tab-day"><span class="ico">📋</span>Мой день</button>
+  <button type="button" class="nav-btn" data-tab="tab-health"><span class="ico">🧘🏻</span>Здоровье</button>
     <button type="button" class="nav-btn" data-tab="tab-lb"><span class="ico">🏆</span>Рейтинг</button>
   <button type="button" class="nav-btn" data-tab="tab-prof"><span class="ico">👤</span>Профиль</button>
   <button type="button" class="nav-btn beta-nav" data-tab="tab-dev"><span class="ico">📡</span>Бета</button>
@@ -635,12 +636,13 @@ body.light .pts-badge { background: #f4f6fa; }
         </div>
       </div>
 
-
           <div id="dayBlocksList" style="grid-column:1/-1;width:100%;"></div>
 
     </div>
   </div>
+  <div id="tab-health" class="tab-pane"></div>
   <div id="tab-lb" class="tab-pane">
+
     <div class="box">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:6px;flex-wrap:wrap;">
         <div class="title" style="margin:0;">🏆 Личный зачет чемпионата</div>
@@ -5818,9 +5820,11 @@ document.querySelectorAll('.nav-btn').forEach(function(btn) {
     document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('act'); });
     const pane = document.getElementById(targetId);
     if (pane) pane.classList.add('act');
-    const banner = document.getElementById('topDriverBanner');
+     const banner = document.getElementById('topDriverBanner');
     if (banner) banner.style.display = (targetId === 'tab-cal' || targetId === 'tab-day') ? 'flex' : 'none';
+    if (targetId === 'tab-health' && typeof renderHealthTab === 'function') renderHealthTab();
         if (targetId === 'tab-lb') loadLeaderboard();
+
     if (targetId === 'tab-prof') { updateProfileCard(); loadLeaderboard(); }
 
     window.scrollTo(0, 0);
@@ -6120,6 +6124,235 @@ if ('serviceWorker' in navigator) {
 
 upgradeDesktopTimeInputs();
 new MutationObserver(upgradeDesktopTimeInputs).observe(document.body, { childList: true, subtree: true });
+const AXIS_COLORS = { strength: '#e10600', cardio: '#38bdf8', reaction: '#ffd100', flexibility: '#22c55e', balance: '#a855f7' };
+const AXIS_META = new Array(
+  { id: 'strength', ico: '💪', name: 'Сила', col: '#e10600' },
+  { id: 'cardio', ico: '🫀', name: 'Кардио', col: '#38bdf8' },
+  { id: 'reaction', ico: '⚡', name: 'Реакция', col: '#ffd100' },
+  { id: 'flexibility', ico: '🧘', name: 'Гибкость', col: '#22c55e' },
+  { id: 'balance', ico: '⚖️', name: 'Баланс', col: '#a855f7' }
+);
+let hCalYear = _now.getFullYear(), hCalMonth = _now.getMonth();
+let hSelDay = _now.getFullYear() + '-' + pad(_now.getMonth() + 1) + '-' + pad(_now.getDate());
+let hSubTab = 'strength', hChartSpan = 'day';
+
+function getHealthData() {
+  let hd = Reflect.get(schedule, '_health');
+  if (!hd || typeof hd !== 'object') {
+    hd = {
+      stats: { strength: 50, cardio: 50, reaction: 50, flexibility: 50, balance: 50 },
+      lastAxisDate: {}, activeDays: {},
+      exercises: new Array(
+        { id: 'balls', title: '🎾 Теннисные мячи (реакция от стены)', axis: 'reaction', dur: '15 мин', xp: 20, gain: { reaction: 2.0, balance: 0.5 }, note: '' },
+        { id: 'dumbbells', title: '🏋️ Работа с гантелями (верх корпуса)', axis: 'strength', dur: '30 мин', xp: 30, gain: { strength: 2.0, balance: 0.4 }, note: '' },
+        { id: 'expander', title: '🎗️ Эспандер / резинка (шея и спина F1)', axis: 'flexibility', dur: '20 мин', xp: 20, gain: { strength: 0.7, flexibility: 1.5 }, note: '' },
+        { id: 'cardio', title: '🏃 Кардио-сессия (бег / велосипед)', axis: 'cardio', dur: '25 мин', xp: 25, gain: { cardio: 2.0, reaction: 0.3 }, note: '' },
+        { id: 'plank', title: '⚖️ Планка и баланс кокпита', axis: 'balance', dur: '15 мин', xp: 20, gain: { balance: 1.8, flexibility: 1.0 }, note: '' }
+      ),
+      meds: new Array(),
+      metrics: new Array(
+        { id: 'mt1', name: 'Давление / Пульс', unit: 'мм рт.ст. / уд', logs: new Array() },
+        { id: 'mt2', name: 'Вес пилота', unit: 'кг', logs: new Array() }
+      ),
+      checkups: new Array(
+        { id: 'ck1', title: 'Стоматолог (профосмотр)', everyMonths: 6, lastDate: hSelDay },
+        { id: 'ck2', title: 'Базовый чекап крови', everyMonths: 12, lastDate: hSelDay }
+      )
+    };
+    Reflect.set(schedule, '_health', hd);
+  }
+  const todayStr = _now.getFullYear() + '-' + pad(_now.getMonth() + 1) + '-' + pad(_now.getDate());
+  if (!hd.lastAxisDate) hd.lastAxisDate = {};
+  if (hd.lastDecayCheck !== todayStr) {
+    AXIS_META.forEach(function(ax) {
+      const lastDt = Reflect.get(hd.lastAxisDate, ax.id);
+      if (lastDt) {
+        const diffDays = Math.floor((new Date(todayStr) - new Date(lastDt)) / 86400000);
+        if (diffDays > 3) {
+          const cur = Reflect.get(hd.stats, ax.id) || 20;
+          Reflect.set(hd.stats, ax.id, Math.max(15, +(cur - (diffDays - 3) * 0.8).toFixed(1)));
+        }
+      }
+    });
+    hd.lastDecayCheck = todayStr;
+  }
+  return hd;
+}
+function buildPilotRadarSvg(stats) {
+  const keys = new Array('strength', 'cardio', 'reaction', 'flexibility', 'balance');
+  const labels = new Array('💪 СИЛА', '🫀 КАРДИО', '⚡ РЕАКЦИЯ', '🧘 ГИБКОСТЬ', '⚖️ БАЛАНС');
+  const cx = 250, cy = 205, maxR = 132;
+  const getPt = function(idx, val) {
+    const ang = (-90 + idx * 72) * Math.PI / 180, r = (Math.max(8, Math.min(100, val)) / 100) * maxR;
+    return { x: +(cx + r * Math.cos(ang)).toFixed(1), y: +(cy + r * Math.sin(ang)).toFixed(1) };
+  };
+  let gridHtml = '';
+  new Array(25, 50, 75, 100).forEach(function(lvl, idx) {
+    const pts = keys.map(function(_, i) { const p = getPt(i, lvl); return p.x + ',' + p.y; }).join(' ');
+    gridHtml += '<polygon points="' + pts + '" fill="none" stroke="rgba(148,148,163,' + (idx === 3 ? '0.4' : '0.18') + ')" stroke-width="' + (idx === 3 ? '1.3' : '0.9') + '"/>';
+  });
+  let axesHtml = '', labelsHtml = '';
+  const dataPts = new Array();
+  const labelPos = new Array({ dx: 0, dy: -22, anchor: 'middle' }, { dx: 16, dy: -4, anchor: 'start' }, { dx: 14, dy: 14, anchor: 'start' }, { dx: -14, dy: 14, anchor: 'end' }, { dx: -16, dy: -4, anchor: 'end' });
+  keys.forEach(function(k, i) {
+    const outer = getPt(i, 100), col = Reflect.get(AXIS_COLORS, k), val = Math.round(Reflect.get(stats, k) || 20);
+    dataPts.push({ pt: getPt(i, val), col: col });
+    axesHtml += '<line x1="' + cx + '" y1="' + cy + '" x2="' + outer.x + '" y2="' + outer.y + '" stroke="rgba(148,148,163,0.28)" stroke-width="1"/>';
+    const lp = labelPos.at(i), lx = +(outer.x + lp.dx).toFixed(1), ly = +(outer.y + lp.dy).toFixed(1);
+    labelsHtml += '<g><text x="' + lx + '" y="' + (ly - 5) + '" text-anchor="' + lp.anchor + '" fill="var(--txt)" font-size="11" font-weight="800">' + labels.at(i) + '</text><text x="' + lx + '" y="' + (ly + 10) + '" text-anchor="' + lp.anchor + '" fill="' + col + '" font-family="monospace" font-size="12.5" font-weight="900">' + val + '%</text></g>';
+  });
+  const polyStr = dataPts.map(function(d) { return d.pt.x + ',' + d.pt.y; }).join(' ');
+  const dotsHtml = dataPts.map(function(d) { return '<circle cx="' + d.pt.x + '" cy="' + d.pt.y + '" r="4" fill="' + d.col + '" stroke="var(--card)" stroke-width="1.5"/>'; }).join('');
+  return '<div style="padding:10px 0 6px;display:flex;justify-content:center;"><svg viewBox="0 0 500 400" style="width:100%;max-width:520px;display:block;overflow:visible;"><defs><radialGradient id="f1RadarSilky" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="var(--team)" stop-opacity="0.42"/><stop offset="100%" stop-color="var(--team)" stop-opacity="0.1"/></radialGradient></defs>' + gridHtml + axesHtml + '<polygon points="' + polyStr + '" fill="url(#f1RadarSilky)" stroke="var(--team)" stroke-width="2" stroke-linejoin="round"/>' + dotsHtml + labelsHtml + '</svg></div>';
+}
+
+function buildMiniHealthCalHtml(mode) {
+  const hd = getHealthData(), daysInM = new Date(hCalYear, hCalMonth + 1, 0).getDate();
+  const curSLogs = Reflect.get(schedule, '_sleep_logs') || {}, rt = Reflect.get(schedule, '_routine');
+  let itemsHtml = '';
+  for (let d = 1; d <= daysInM; d++) {
+    const dtStr = hCalYear + '-' + pad(hCalMonth + 1) + '-' + pad(d), isSel = dtStr === hSelDay;
+    if (mode === 'sport') {
+      const rawActs = Reflect.get(hd.activeDays, dtStr) || new Array();
+      const cols = rawActs.map(function(it) { return typeof it === 'object' ? (Reflect.get(AXIS_COLORS, it.axis) || 'var(--team)') : 'var(--team)'; });
+      let bg = 'var(--inp)', txtCol = 'var(--sub)', brdCol = 'var(--brd)';
+      if (cols.length === 1) { bg = cols.at(0); txtCol = '#fff'; brdCol = cols.at(0); }
+      else if (cols.length > 1) { bg = 'linear-gradient(135deg, ' + cols.at(0) + ' 50%, ' + cols.at(1) + ' 50%)'; txtCol = '#fff'; brdCol = cols.at(0); }
+      itemsHtml += '<div class="h-cal-cell" data-dt="' + dtStr + '" style="width:28px;height:28px;border-radius:6px;background:' + bg + ';color:' + txtCol + ';border:' + (isSel ? '2px solid #fff' : ('1.5px solid ' + brdCol)) + ';display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;cursor:pointer;text-shadow:' + (cols.length > 0 ? '0 1px 2px rgba(0,0,0,0.7)' : 'none') + ';">' + d + '</div>';
+    } else {
+      const curLog = Reflect.get(curSLogs, dtStr), prevLog = Reflect.get(curSLogs, shiftDateStr(dtStr, -1));
+      let hrs = null;
+      if (curLog && curLog.wakeFact) { const bedStr = (prevLog && prevLog.sleepFact) ? prevLog.sleepFact : (rt ? rt.sleep : '23:30'); hrs = +(getSleepDurationMin(bedStr, curLog.wakeFact) / 60).toFixed(1); }
+      let bCol = 'var(--brd)', fillPct = 0, labelTxt = '—';
+      if (hrs !== null) { labelTxt = hrs % 1 === 0 ? (hrs + 'ч') : ('' + hrs); if (hrs >= 7) { bCol = '#4cd964'; fillPct = 100; } else if (hrs >= 5) { bCol = '#ffd100'; fillPct = 55; } else if (hrs >= 4) { bCol = '#ff9500'; fillPct = 30; } else { bCol = '#ff3b30'; fillPct = 15; } }
+      itemsHtml += '<div class="h-cal-cell" data-dt="' + dtStr + '" style="display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:2px;' + (isSel ? 'outline:2px solid #fff;outline-offset:2px;border-radius:5px;' : '') + '"><div style="width:10px;height:3px;background:' + bCol + ';border-radius:2px 2px 0 0;"></div><div style="width:26px;height:36px;border:1.5px solid ' + bCol + ';border-radius:5px;position:relative;overflow:hidden;background:var(--inp);display:flex;align-items:center;justify-content:center;"><div style="position:absolute;bottom:0;left:0;right:0;height:' + fillPct + '%;background:' + bCol + ';opacity:0.4;"></div><span style="position:relative;z-index:2;font-family:monospace;font-size:9px;font-weight:900;color:var(--txt);">' + labelTxt + '</span></div><span style="font-size:9px;font-weight:800;color:var(--sub);">' + d + '</span></div>';
+    }
+  }
+  let detailTxt = '';
+  if (mode === 'sport') {
+    const names = (Reflect.get(hd.activeDays, hSelDay) || new Array()).map(function(x) { return typeof x === 'object' ? x.title : x; });
+    detailTxt = names.length > 0 ? ('<b>' + formatRuDate(hSelDay) + ':</b> ' + names.join(', ')) : ('<b>' + formatRuDate(hSelDay) + ':</b> день отдыха');
+  } else {
+    const cL = Reflect.get(curSLogs, hSelDay), pL = Reflect.get(curSLogs, shiftDateStr(hSelDay, -1));
+    if (cL && cL.wakeFact) { const bS = (pL && pL.sleepFact) ? pL.sleepFact : (rt ? rt.sleep : '23:30'); detailTxt = '<b>' + formatRuDate(hSelDay) + ':</b> отбой ' + bS + ' → подъём ' + cL.wakeFact + ' (<b>' + (+(getSleepDurationMin(bS, cL.wakeFact) / 60).toFixed(1)) + ' ч</b>)'; }
+    else detailTxt = '<b>' + formatRuDate(hSelDay) + ':</b> отметки сна пока нет';
+  }
+  return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><button type="button" class="nav-cal h-cal-prev" style="width:28px;height:28px;">◀</button><b style="font-size:12px;text-transform:uppercase;">' + MONTHS_RU.at(hCalMonth) + ' ' + hCalYear + '</b><button type="button" class="nav-cal h-cal-next" style="width:28px;height:28px;">▶</button></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' + itemsHtml + '</div><div style="font-size:11.5px;color:var(--sub);background:var(--inp);padding:8px 10px;border-radius:8px;">' + detailTxt + '</div>';
+}
+function buildHealthBodyHtml(hd, todayStr) {
+  if (hSubTab === 'strength') {
+    const exHtml = hd.exercises.map(function(ex) {
+      const ax = AXIS_META.find(function(a) { return a.id === ex.axis; }) || AXIS_META.at(0);
+      return '<div style="background:var(--inp);border:1px solid var(--brd);border-left:4px solid ' + ax.col + ';border-radius:11px;padding:10px 12px;margin-bottom:8px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">' +
+          '<div><div style="font-size:10px;font-weight:900;color:' + ax.col + ';text-transform:uppercase;">' + ax.ico + ' ' + ax.name + ' • ' + ex.dur + '</div>' +
+          '<div style="font-size:13px;font-weight:800;margin:2px 0;">' + ex.title + '</div></div>' +
+          '<button type="button" class="btn-mini h-do-ex" data-exid="' + ex.id + '" style="background:' + ax.col + ';color:#111;white-space:nowrap;">✓ +' + ex.xp + ' XP</button>' +
+        '</div>' +
+        '<details style="margin-top:6px;"><summary style="font-size:11px;color:var(--sub);cursor:pointer;font-weight:700;">📝 Личная заметка пилота</summary>' +
+        '<textarea class="h-ex-note" data-exid="' + ex.id + '" rows="2" placeholder="Веса, подходы, ощущения..." style="margin-top:6px;padding:7px;font-size:12px;">' + (ex.note || '') + '</textarea></details></div>';
+    }).join('');
+    const opts = AXIS_META.map(function(a) { return '<option value="' + a.id + '">' + a.ico + ' ' + a.name + '</option>'; }).join('');
+    return '<div class="box" style="background:linear-gradient(135deg,var(--card) 55%,rgba(255,209,0,0.08) 140%);border:1px dashed #ffd100;display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+        '<div style="display:flex;align-items:center;gap:10px;"><div style="width:38px;height:38px;border-radius:10px;background:var(--inp);border:1px solid var(--brd);display:flex;align-items:center;justify-content:center;font-size:18px;">🔒</div>' +
+        '<div><div style="font-size:13.5px;font-weight:900;">Персональный тренер F1</div><div style="font-size:11px;color:var(--sub);">Автоподбор программы и синхронизация с режимом</div></div></div>' +
+        '<span style="background:#ffd100;color:#111;font-size:9.5px;font-weight:900;padding:4px 8px;border-radius:6px;white-space:nowrap;">COMING UP SOON</span></div>' +
+      '<div class="box">' + buildPilotRadarSvg(hd.stats) + '<div style="text-align:center;font-size:10.5px;color:var(--sub);">★ Штрафов за перекос нет — при пропуске >3 дней шкалы снижаются</div></div>' +
+      '<div class="box"><div class="title">📅 Трекер тренировок (по цвету нагрузки)</div>' + buildMiniHealthCalHtml('sport') + '</div>' +
+      '<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="title" style="margin:0;">🏋️ База упражнений</div><button type="button" id="hToggleAddExBtn" class="btn-mini">+ Упражнение</button></div>' +
+        '<div id="hAddExForm" style="display:none;background:var(--inp);border:1px solid var(--brd);border-radius:10px;padding:10px;margin-bottom:10px;"><input type="text" id="hNewExTitle" placeholder="Название упражнения..." style="margin-bottom:8px;">' +
+        '<div class="row" style="margin-bottom:8px;"><select id="hNewExAxis">' + opts + '</select><input type="text" id="hNewExDur" value="20 мин"></div>' +
+        '<button type="button" id="hSaveNewExBtn" class="btn-mini" style="width:100%;">Добавить в базу ✓</button></div>' + exHtml + '</div>';
+  }
+  const h24 = (getAiBrain().hours24) || new Array(24).fill(50);
+  const barsHtml = h24.map(function(v, h) {
+    const bg = v >= 75 ? '#4cd964' : (v < 45 ? '#ff6b78' : '#ffd100');
+    return '<div title="' + pad(h) + ':00 — ' + v + '%" style="flex:1;height:100%;display:flex;align-items:flex-end;"><div style="width:100%;height:' + Math.max(6, v) + '%;background:' + bg + ';border-radius:2px 2px 0 0;"></div></div>';
+  }).join('');
+  const spBtns = new Array('day', '7d', 'month', 'year').map(function(sp) {
+    return '<button type="button" class="btn-mini h-sp-btn" data-sp="' + sp + '" style="padding:3px 7px;font-size:10px;' + (hChartSpan === sp ? '' : 'background:var(--inp);color:var(--sub);') + '">' + sp.toUpperCase() + '</button>';
+  }).join('');
+  const medsHtml = hd.meds.length === 0 ? '<div style="font-size:12px;color:var(--sub);">Курсов пока нет — нажми «+ Курс», чтобы добавить.</div>' : hd.meds.map(function(m) {
+    const ok = Array.isArray(m.takenDates) && m.takenDates.includes(todayStr);
+    return '<div style="display:flex;justify-content:space-between;align-items:center;background:var(--inp);padding:9px 11px;border-radius:10px;margin-bottom:6px;border-left:4px solid ' + (ok ? '#4cd964' : '#ffd100') + ';">' +
+      '<div><b style="font-size:13px;' + (ok ? 'text-decoration:line-through;opacity:0.6;' : '') + '">' + m.name + '</b><div style="font-size:11px;color:var(--sub);">' + m.dose + '</div></div>' +
+      '<button type="button" class="btn-mini h-med-btn" data-id="' + m.id + '" style="background:' + (ok ? '#2a2a36' : 'var(--team)') + ';">' + (ok ? 'Принято ✓' : 'Выпить') + '</button></div>';
+  }).join('');
+  const metsHtml = hd.metrics.map(function(mt) {
+    const last = Array.isArray(mt.logs) && mt.logs.length > 0 ? mt.logs.at(0) : null;
+    return '<div style="background:var(--inp);border:1px solid var(--brd);border-radius:10px;padding:9px 11px;margin-bottom:8px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><div><b style="font-size:13px;">' + mt.name + '</b> <span style="font-size:10px;color:var(--sub);">(' + mt.unit + ')</span></div>' +
+      '<span style="font-size:11px;font-weight:800;color:var(--team);">' + (last ? (last.val + ' (' + last.dt.slice(5) + ')') : 'Нет замеров') + '</span></div>' +
+      '<div style="display:flex;gap:6px;"><input type="text" class="h-mt-inp" data-id="' + mt.id + '" placeholder="Новое значение..." style="padding:7px 9px;font-size:12px;"><button type="button" class="btn-mini h-mt-save" data-id="' + mt.id + '">Записать</button></div></div>';
+  }).join('');
+  const cksHtml = hd.checkups.map(function(ck) {
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--inp);padding:9px 11px;border-radius:10px;margin-bottom:6px;border-left:4px solid #38bdf8;">' +
+      '<div><b style="font-size:12.5px;">' + ck.title + '</b><div style="font-size:10.5px;color:var(--sub);">Раз в ' + ck.everyMonths + ' мес • Был: ' + formatRuDate(ck.lastDate) + '</div></div>' +
+      '<button type="button" class="btn-mini h-ck-cal" data-id="' + ck.id + '" style="background:var(--card);color:var(--txt);border:1px solid var(--brd);white-space:nowrap;">📅 В календарь</button></div>';
+  }).join('');
+  return '<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><div class="title" style="margin:0;">📊 Эффективные часы</div><div style="display:flex;gap:4px;">' + spBtns + '</div></div>' +
+      '<div style="height:88px;display:flex;gap:2px;padding:6px 0;border-bottom:1px solid var(--brd);">' + barsHtml + '</div>' +
+      '<div style="display:flex;justify-content:space-between;font-family:monospace;font-size:9px;color:var(--sub);margin-top:4px;"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div></div>' +
+    '<div class="box"><div class="title">🔋 Заряд сна (мини-батарейки по часам)</div>' + buildMiniHealthCalHtml('sleep') + '</div>' +
+    '<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="title" style="margin:0;">💊 Витамины и лекарства</div><button type="button" id="hAddMedToggle" class="btn-mini">+ Курс</button></div>' +
+      '<div id="hAddMedBox" style="display:none;background:var(--inp);padding:9px;border-radius:10px;margin-bottom:8px;"><div class="row" style="margin-bottom:6px;"><input type="text" id="hMedName" placeholder="Название"><input type="text" id="hMedDose" placeholder="Доза / время"></div><button type="button" id="hSaveMedBtn" class="btn-mini" style="width:100%;">Добавить ✓</button></div>' + medsHtml + '</div>' +
+    '<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="title" style="margin:0;">🩺 Дневники замеров</div><button type="button" id="hAddMtToggle" class="btn-mini">+ Показатель</button></div>' +
+      '<div id="hAddMtBox" style="display:none;background:var(--inp);padding:9px;border-radius:10px;margin-bottom:8px;"><div class="row" style="margin-bottom:6px;"><input type="text" id="hMtName" placeholder="Напр: Температура"><input type="text" id="hMtUnit" placeholder="Ед. изм. (°C)"></div><button type="button" id="hSaveMtBtn" class="btn-mini" style="width:100%;">Создать дневник ✓</button></div>' + metsHtml + '</div>' +
+    '<div class="box"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="title" style="margin:0;">🏥 Врачи и чекапы</div><button type="button" id="hAddCkToggle" class="btn-mini">+ Врач</button></div>' +
+      '<div id="hAddCkBox" style="display:none;background:var(--inp);padding:9px;border-radius:10px;margin-bottom:8px;"><div class="row" style="margin-bottom:6px;"><input type="text" id="hCkTitle" placeholder="Врач / анализ"><input type="number" id="hCkMon" value="6" min="1" max="60"></div><button type="button" id="hSaveCkBtn" class="btn-mini" style="width:100%;">Добавить чекап ✓</button></div>' + cksHtml + '</div>';
+}
+function renderHealthTab() {
+  const pane = document.getElementById('tab-health');
+  if (!pane) return;
+  const hd = getHealthData(), todayStr = _now.getFullYear() + '-' + pad(_now.getMonth() + 1) + '-' + pad(_now.getDate());
+  pane.innerHTML =
+    '<div class="box" style="border-top:3px solid var(--team);"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div class="title" style="margin:0;color:var(--team);">🧘🏻 Медицинский и физический штаб</div><span style="font-size:10px;background:var(--inp);border:1px solid var(--brd);padding:3px 7px;border-radius:6px;font-weight:800;">FIA MEDICAL</span></div>' +
+    '<div style="display:flex;background:var(--inp);border:1px solid var(--brd);border-radius:12px;padding:4px;gap:4px;"><button type="button" id="hSubStrBtn" class="seg-btn' + (hSubTab === 'strength' ? ' act' : '') + '" style="border:none;border-radius:9px;">🦾 Сила</button><button type="button" id="hSubWellBtn" class="seg-btn' + (hSubTab === 'well' ? ' act' : '') + '" style="border:none;border-radius:9px;">🩺 Самочувствие</button></div></div>' +
+    buildHealthBodyHtml(hd, todayStr);
+
+  document.getElementById('hSubStrBtn').onclick = function() { hSubTab = 'strength'; renderHealthTab(); };
+  document.getElementById('hSubWellBtn').onclick = function() { hSubTab = 'well'; renderHealthTab(); };
+  pane.querySelectorAll('.h-cal-prev').forEach(function(b) { b.onclick = function() { hCalMonth--; if (hCalMonth < 0) { hCalMonth = 11; hCalYear--; } renderHealthTab(); }; });
+  pane.querySelectorAll('.h-cal-next').forEach(function(b) { b.onclick = function() { hCalMonth++; if (hCalMonth > 11) { hCalMonth = 0; hCalYear++; } renderHealthTab(); }; });
+  pane.querySelectorAll('.h-cal-cell').forEach(function(c) { c.onclick = function() { hSelDay = c.getAttribute('data-dt'); renderHealthTab(); }; });
+
+  if (hSubTab === 'strength') {
+    document.getElementById('hToggleAddExBtn').onclick = function() { const f = document.getElementById('hAddExForm'); f.style.display = f.style.display === 'none' ? 'block' : 'none'; };
+    document.getElementById('hSaveNewExBtn').onclick = function() {
+      const t = document.getElementById('hNewExTitle').value.trim(); if (!t) return;
+      const axId = document.getElementById('hNewExAxis').value, g = {}; Reflect.set(g, axId, 2.0);
+      hd.exercises.unshift({ id: 'ex_' + Date.now(), title: t, axis: axId, dur: document.getElementById('hNewExDur').value.trim() || '20 мин', xp: 20, gain: g, note: '' });
+      saveAll(); renderHealthTab();
+    };
+    pane.querySelectorAll('.h-do-ex').forEach(function(b) {
+      b.onclick = function() {
+        const ex = hd.exercises.find(function(x) { return x.id === b.getAttribute('data-exid'); }); if (!ex) return;
+        Object.keys(ex.gain || {}).forEach(function(k) {
+          Reflect.set(hd.stats, k, Math.min(100, +((Reflect.get(hd.stats, k) || 20) + (Reflect.get(ex.gain, k) || 0)).toFixed(1)));
+          Reflect.set(hd.lastAxisDate, k, todayStr);
+        });
+        const list = Reflect.get(hd.activeDays, todayStr) || new Array();
+        list.push({ title: ex.title, axis: ex.axis }); Reflect.set(hd.activeDays, todayStr, list);
+        const arr = Reflect.get(schedule, todayStr) || new Array();
+        arr.push({ id: Date.now(), time: '18:00', dur: 25, type: 'practice', title: '🦾 ' + ex.title, xp: ex.xp || 20, done: true });
+        Reflect.set(schedule, todayStr, arr);
+        saveAll(); renderHealthTab();
+      };
+    });
+    pane.querySelectorAll('.h-ex-note').forEach(function(ta) { ta.onchange = function() { const ex = hd.exercises.find(function(x) { return x.id === ta.getAttribute('data-exid'); }); if (ex) { ex.note = ta.value; saveAll(); } }; });
+  } else {
+    pane.querySelectorAll('.h-sp-btn').forEach(function(b) { b.onclick = function() { hChartSpan = b.getAttribute('data-sp'); renderHealthTab(); }; });
+    document.getElementById('hAddMedToggle').onclick = function() { const b = document.getElementById('hAddMedBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
+    document.getElementById('hSaveMedBtn').onclick = function() { const nm = document.getElementById('hMedName').value.trim(); if (!nm) return; hd.meds.push({ id: 'm_' + Date.now(), name: nm, dose: document.getElementById('hMedDose').value.trim() || 'По графику', takenDates: new Array() }); saveAll(); renderHealthTab(); };
+    pane.querySelectorAll('.h-med-btn').forEach(function(b) { b.onclick = function() { const m = hd.meds.find(function(x) { return x.id === b.getAttribute('data-id'); }); if (!m) return; if (!Array.isArray(m.takenDates)) m.takenDates = new Array(); m.takenDates = m.takenDates.includes(todayStr) ? m.takenDates.filter(function(d) { return d !== todayStr; }) : m.takenDates.concat(new Array(todayStr)); saveAll(); renderHealthTab(); }; });
+    document.getElementById('hAddMtToggle').onclick = function() { const b = document.getElementById('hAddMtBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
+    document.getElementById('hSaveMtBtn').onclick = function() { const nm = document.getElementById('hMtName').value.trim(); if (!nm) return; hd.metrics.push({ id: 'mt_' + Date.now(), name: nm, unit: document.getElementById('hMtUnit').value.trim() || 'ед.', logs: new Array() }); saveAll(); renderHealthTab(); };
+    pane.querySelectorAll('.h-mt-save').forEach(function(b) { b.onclick = function() { const mid = b.getAttribute('data-id'), inp = pane.querySelector('.h-mt-inp[data-id="' + mid + '"]'), mt = hd.metrics.find(function(x) { return x.id === mid; }); if (!mt || !inp || !inp.value.trim()) return; if (!Array.isArray(mt.logs)) mt.logs = new Array(); mt.logs.unshift({ dt: todayStr, val: inp.value.trim() }); saveAll(); renderHealthTab(); }; });
+    document.getElementById('hAddCkToggle').onclick = function() { const b = document.getElementById('hAddCkBox'); b.style.display = b.style.display === 'none' ? 'block' : 'none'; };
+    document.getElementById('hSaveCkBtn').onclick = function() { const t = document.getElementById('hCkTitle').value.trim(); if (!t) return; hd.checkups.push({ id: 'ck_' + Date.now(), title: t, everyMonths: parseInt(document.getElementById('hCkMon').value, 10) || 6, lastDate: todayStr }); saveAll(); renderHealthTab(); };
+    pane.querySelectorAll('.h-ck-cal').forEach(function(b) { b.onclick = function() { const ck = hd.checkups.find(function(x) { return x.id === b.getAttribute('data-id'); }); if (!ck) return; const nDt = shiftDateStr(todayStr, 7), list = getDayEventsList(nDt); list.push({ lvl: 'practice', track: '', title: '🏥 ' + ck.title, start: '11:00', end: '12:00', desc: 'Плановый чекап', gp: 5, xp: 30, done: false }); Reflect.set(calEvents, nDt, list); saveAll(); alert('Добавлено в календарь на ' + formatRuDate(nDt) + '!'); }; });
+  }
+}
 
 drawTeams();
 loadSdkAndStart();
