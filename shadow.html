@@ -190,7 +190,12 @@ body.light .pts-badge { background: #f4f6fa; }
   .nav-btn.beta-nav.act { background: var(--beta-bg); border: 1px solid var(--beta); }
   .beta-box { border: 1px solid var(--beta) !important; border-top: 4px solid #ffd100 !important; background: linear-gradient(160deg, var(--card) 60%, var(--beta-bg) 140%) !important; }
   .beta-btn { width: 100%; background: #ffd100; color: #111; border: none; padding: 12px; border-radius: 12px; font-size: 13px; font-weight: 900; text-transform: uppercase; cursor: pointer; display: block; text-align: center; text-decoration: none; }
-  @media (max-width: 819px) {
+    .beta-lock-wrap { position: relative !important; overflow: hidden !important; }
+  .beta-lock-inner { opacity: 0.42; filter: saturate(0.45); pointer-events: none; user-select: none; }
+  .beta-lock-overlay { position: absolute; inset: 0; z-index: 15; display: flex; align-items: center; justify-content: center; background: rgba(15, 15, 19, 0.22); cursor: pointer; }
+  .beta-lock-pill { background: var(--card); border: 1.5px solid #ffd100; color: #ffd100; padding: 6px 12px; border-radius: 99px; font-size: 11px; font-weight: 900; letter-spacing: 0.4px; box-shadow: 0 4px 16px rgba(0,0,0,0.6); }
+
+   @media (max-width: 819px) {
     #dayPreviewOverlay { display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.82); z-index: 90; align-items: center; justify-content: center; padding: 16px; }
     #dayPreviewOverlay.open { display: flex; }
     #dayPreviewOverlay #dayPreviewCard { width: 100%; max-width: 440px; margin: 0; max-height: 85vh; overflow-y: auto; }
@@ -269,7 +274,7 @@ body.light .pts-badge { background: #f4f6fa; }
       <nav class="bottom-nav" id="bottomNav">
 <button type="button" class="nav-btn act" data-tab="tab-cal"><span class="ico">📅</span>Календарь</button>
   <button type="button" class="nav-btn" data-tab="tab-day"><span class="ico">📋</span>Мой день</button>
-  <button type="button" class="nav-btn" data-tab="tab-health"><span class="ico">🧘🏻</span>Здоровье</button>
+   <button type="button" class="nav-btn" data-tab="tab-health"><span class="ico" style="position:relative;display:inline-block;">🧘🏻<sup style="position:absolute;top:-3px;right:-9px;font-size:10px;font-weight:900;color:var(--beta);line-height:1;">β</sup></span>Здоровье</button>
     <button type="button" class="nav-btn" data-tab="tab-lb"><span class="ico">🏆</span>Рейтинг</button>
   <button type="button" class="nav-btn" data-tab="tab-prof"><span class="ico">👤</span>Профиль</button>
   <button type="button" class="nav-btn beta-nav" data-tab="tab-dev"><span class="ico">📡</span>Бета</button>
@@ -6557,6 +6562,53 @@ function renderHealthTab() {
     pane.querySelectorAll('.h-ck-cal').forEach(function(b) { b.onclick = function() { const ck = hd.checkups.find(function(x) { return x.id === b.getAttribute('data-id'); }); if (!ck) return; const nDt = shiftDateStr(todayStr, 7), list = getDayEventsList(nDt); list.push({ lvl: 'practice', track: '', title: '🏥 ' + ck.title, start: '11:00', end: '12:00', desc: 'Плановый чекап', gp: 5, xp: 30, done: false }); Reflect.set(calEvents, nDt, list); saveAll(); alert('Добавлено в календарь на ' + formatRuDate(nDt) + '!'); }; });
   }
 }
+function isDevUser() {
+  return Boolean(authUser && authUser.email && authUser.email.toLowerCase() === DEV_EMAIL.toLowerCase());
+}
+
+function lockBetaBox(el, label) {
+  if (!el || el.classList.contains('beta-lock-wrap')) return;
+  const inner = document.createElement('div');
+  inner.className = 'beta-lock-inner';
+  while (el.firstChild) inner.appendChild(el.firstChild);
+  el.classList.add('beta-lock-wrap');
+  el.appendChild(inner);
+
+  const ov = document.createElement('div');
+  ov.className = 'beta-lock-overlay';
+  ov.innerHTML = '<div class="beta-lock-pill">🔒 БЕТА • В РАЗРАБОТКЕ</div>';
+  ov.onclick = function(e) {
+    e.stopPropagation();
+    alert('🔒 Раздел «' + (label || 'Фича') + '» пока в разработке и появится в следующем обновлении!');
+  };
+  el.appendChild(ov);
+}
+
+function enforceBetaLocks() {
+  if (isDevUser()) return;
+  document.querySelectorAll('#tab-health .box').forEach(function(b, idx) {
+    if (idx === 0) return;
+    if (b.textContent.indexOf('Заряд сна') !== -1) return;
+    if (b.textContent.indexOf('Персональный тренер') !== -1) {
+      b.onclick = function() { alert('🔒 Персональный тренер F1 пока в разработке!'); };
+      return;
+    }
+    const tEl = b.querySelector('.title');
+    lockBetaBox(b, tEl ? tEl.textContent.trim() : 'Параметры пилота');
+  });
+
+  const sBtn = document.getElementById('runDayStrategyBtn');
+  if (sBtn && sBtn.dataset.locked !== '1') {
+    sBtn.dataset.locked = '1';
+    sBtn.innerHTML = '🔒 Стратегия <sup style="font-size:9px;color:#111;font-weight:900;">β</sup>';
+    sBtn.onclick = function(e) {
+      e.stopPropagation();
+      alert('🔒 Умная стратегия расстановки дел пока в разработке!');
+    };
+  }
+}
+
+new MutationObserver(enforceBetaLocks).observe(document.body, { childList: true, subtree: true });
 
 drawTeams();
 loadSdkAndStart();
