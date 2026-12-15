@@ -311,7 +311,30 @@ body.light .pts-badge { background: #f4f6fa; }
   <button type="button" class="btn-sec" id="btnBack1">← Назад</button>
 </div>
 
-   <div id="s3" class="scr">
+<div id="s3" class="scr">
+  <div style="background:#faf8f2;color:#141414;padding:12px;border-radius:3px;box-shadow:0 18px 45px rgba(0,0,0,0.65);margin-bottom:12px;">
+    <div id="s3PaperTop" style="border:2px solid #1a1a1a;border-top:6px solid var(--team);padding:14px 16px;position:relative;">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1a1a1a;padding-bottom:8px;margin-bottom:10px;gap:8px;">
+        <div>
+          <div style="font-family:Georgia,serif;font-size:7.5px;letter-spacing:1px;font-weight:700;color:#444;">F1 PADDOCK 2026 • ДОГОВОР-ОФЕРТА</div>
+          <div style="font-family:Georgia,serif;font-size:13.5px;font-weight:900;">ПОЛЬЗОВАТЕЛЬСКОЕ СОГЛАШЕНИЕ</div>
+        </div>
+        <div id="s3TeamBadge" style="background:var(--team);color:#fff;font-weight:900;font-style:italic;font-size:12px;padding:4px 8px;border:1.5px solid #1a1a1a;">F1 #16</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:9.5px;font-family:monospace;background:#f1ede2;border:1px solid #ccc6b8;padding:6px 9px;margin-bottom:12px;">
+        <div>ПИЛОТ: <b id="cName">ПИЛОТ</b></div><div>РЕДАКЦИЯ: <b>BETA 0.2</b></div>
+        <div>КОМАНДА: <b id="cTeam">TEAM</b></div><div>РЕГИОН: <b id="cCnt">🇷🇺 Россия</b></div>
+      </div>
+      <div id="s3LegalBody"></div>
+    </div>
+  </div>
+  <button type="button" class="btn" id="btnFin">Подписать контракт 🏁</button>
+  <button type="button" class="btn-sec" id="btnBack2">← Сменить команду</button>
+  <div id="regStatus" class="err-msg"></div>
+</div>
+
+<div id="s4" class="scr">
+
   <div style="background:#faf8f2;color:#141414;padding:12px;border-radius:3px;box-shadow:0 18px 45px rgba(0,0,0,0.65);margin-bottom:12px;">
     <div id="s3PaperTop" style="border:2px solid #1a1a1a;border-top:6px solid var(--team);padding:14px 16px;position:relative;">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1a1a1a;padding-bottom:8px;margin-bottom:10px;gap:8px;">
@@ -1040,10 +1063,37 @@ function goStep(n) {
     if (topBar) topBar.style.borderTopColor = col;
     const badge = document.getElementById('s3TeamBadge');
     if (badge) { badge.style.background = col; badge.textContent = pilot.team.c + ' #' + pilot.num; }
-    document.getElementById('cTeam').textContent = pilot.team.n;
+       document.getElementById('cTeam').textContent = pilot.team.n;
     document.getElementById('cName').textContent = pilot.name;
     document.getElementById('cCnt').textContent = pilot.cnt;
+    const lb = document.getElementById('s3LegalBody');
+    if (lb) {
+      lb.innerHTML =
+        '<div style="font-family:Georgia,serif;font-size:12px;line-height:1.55;color:#1a1a1a;">' +
+          '<p style="margin-bottom:11px;font-style:italic;color:#2b2b2b;">Настоящий документ определяет условия участия в проекте «F1 Paddock 2026» и порядок работы с вашими данными. Регистрируясь в системе и подписывая контракт своим тегом, вы подтверждаете согласие с приведёнными ниже правилами.</p>' +
+          '<p style="margin-bottom:10px;"><b>1. Статус приложения</b><br>«F1 Paddock 2026» — это некоммерческий планировщик задач и трекер привычек на этапе открытого тестирования. Доступ предоставляется бесплатно в текущем виде; администрация не гарантирует бесперебойную работу или сохранность записей при технических сбоях.</p>' +
+          '<p style="margin-bottom:10px;"><b>2. Отказ от медицинской ответственности</b><br>Разделы «Здоровье» и «Самочувствие», включая учёт сна, тренировок, приёма витаминов, лекарств и замеров показателей организма, созданы исключительно для личной самоорганизации. Приложение не является медицинским изделием, не оказывает медицинских услуг и не заменяет консультацию врача. Все решения о нагрузках, режиме отдыха и приёме препаратов пользователь принимает самостоятельно.</p>' +
+          '<p style="margin-bottom:10px;"><b>3. Персональные данные и телеметрия</b><br>В соответствии с Федеральным законом № 152-ФЗ «О персональных данных» при регистрации запрашиваются только адрес электронной почты и игровой псевдоним, необходимые для входа и отображения в таблице участников. Сведения о сне, самочувствии и оценке продуктивности (телеметрия) сохраняются и анализируются алгоритмом планировщика только при наличии отдельного согласия пользователя. Вы можете отказаться от сбора телеметрии сейчас или отключить её в любой момент в настройках профиля, а также запросить удаление всех данных через форму связи в разделе «Бета».</p>' +
+          '<p style="margin-bottom:10px;"><b>4. Добровольные пожертвования</b><br>Любые переводы в поддержку разработки через сторонние платёжные сервисы являются добровольным безвозмездным дарением согласно статье 582 Гражданского кодекса РФ и не считаются оплатой каких-либо услуг или подписок.</p>' +
+          '<p style="margin-bottom:14px;"><b>5. Права на наименования и символику</b><br>Приложение является независимым фанатским проектом. Упоминания команд, трасс и гоночных терминов носят исключительно информационный и стилистический характер. Проект не связан с Formula One Licensing B.V. и Международной автомобильной федерацией (FIA).</p>' +
+        '</div>' +
+        '<div style="background:#f1ede2;border:1px solid #ccc6b8;padding:9px 10px;margin-bottom:12px;">' +
+          '<label style="display:flex;align-items:flex-start;gap:8px;color:#111;font-family:Georgia,serif;font-size:11.5px;margin-bottom:8px;cursor:pointer;">' +
+            '<input type="checkbox" id="chkTermsS3" style="width:15px;height:15px;margin-top:2px;accent-color:var(--team);flex-shrink:0;">' +
+            '<span><b>[Обязательно]</b> Я прочитал и принимаю условия Пользовательского соглашения и даю согласие на обработку электронной почты и данных профиля.</span>' +
+          '</label>' +
+          '<label style="display:flex;align-items:flex-start;gap:8px;color:#222;font-family:Georgia,serif;font-size:11px;margin-bottom:0;cursor:pointer;">' +
+            '<input type="checkbox" id="chkTelemetryS3" checked style="width:15px;height:15px;margin-top:2px;accent-color:var(--team);flex-shrink:0;">' +
+            '<span>Разрешаю сохранять и анализировать мои отметки сна, самочувствия и телеметрию для работы умного планировщика.</span>' +
+          '</label>' +
+        '</div>' +
+        '<div style="border-top:1.5px solid #1a1a1a;padding-top:10px;">' +
+          '<div style="font-family:monospace;font-size:9px;font-weight:900;color:#444;margin-bottom:4px;">ИНДИВИДУАЛЬНЫЙ ТЕГ И ПОДПИСЬ ПИЛОТА:</div>' +
+          '<input type="text" id="tagInput" placeholder="@твой_тег" style="width:100%;background:#fff;border:1.5px dashed #1a1a1a;color:#0b1e46;font-family:\'Palatino Linotype\',Georgia,serif;font-size:17px;font-weight:700;text-align:center;padding:8px;border-radius:2px;">' +
+        '</div>';
+    }
   }
+
 
   document.querySelectorAll('.scr').forEach(function(el) { el.classList.remove('act'); });
   const target = document.getElementById('s' + n);
