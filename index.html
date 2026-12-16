@@ -260,8 +260,14 @@ body.light .pts-badge { background: #f4f6fa; }
   .tg-item.overlay-task { left: 18px !important; right: 0 !important; }
   .tg-wrap .f1-day-rail { left: 26px !important; top: 0 !important; bottom: 0 !important; width: 28px !important; }
   .tg-wrap .f1-sector-line { left: 54px !important; width: 14px !important; }
-  .sleep-chk-card { padding: 7px 10px !important; margin-bottom: 6px !important; }
+    .sleep-chk-card { padding: 7px 10px !important; margin-bottom: 6px !important; }
+  @media (max-width: 819px) {
+    .rt-slot-box { position: relative; margin-top: 22px; border-top-right-radius: 0 !important; }
+    .rt-slot-grid { grid-template-columns: 1fr 1fr !important; }
+    #addRtItemBtn { position: absolute; bottom: 100%; right: -1px; width: auto !important; margin: 0 !important; padding: 4px 12px !important; font-size: 10.5px !important; border-radius: 8px 8px 0 0 !important; }
+  }
 </style>
+
 
    
 </head>
@@ -2812,9 +2818,9 @@ function renderRoutinePreview() {
       '</div>' +
       '<div style="flex:1;min-width:0;background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;">' +
         rightSlotsHtml +
-        '<div style="background:var(--inp);border:1px solid var(--brd);border-radius:8px;padding:8px;">' +
+                '<div class="rt-slot-box" style="background:var(--inp);border:1px solid var(--brd);border-radius:8px;padding:8px;">' +
           '<div style="font-size:9.5px;font-weight:900;color:' + wkColor + ';text-transform:uppercase;margin-bottom:5px;">' + (editingRtItemId !== null ? '✏️ Изменить время в ' : '➕ Добавить выбранное дело в ') + curMeta.pre + ' DAY' + (twoW ? (' (Нед ' + (editActiveWk === 1 ? 'А' : 'Б') + ')') : '') + '</div>' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end;">' +
+          '<div class="rt-slot-grid" style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end;">' +
             '<div><label style="font-size:9.5px;margin-bottom:2px;">Начало</label><input type="time" id="rtStart" value="09:00" style="padding:6px;font-size:12px;"></div>' +
             '<div><label style="font-size:9.5px;margin-bottom:2px;">Конец</label><input type="time" id="rtEnd" value="12:00" style="padding:6px;font-size:12px;"></div>' +
             '<button type="button" id="addRtItemBtn" class="btn-mini" style="padding:8px 11px;font-size:11px;background:' + wkColor + ';">' + (editingRtItemId !== null ? 'Сохранить ✓' : '+ В день') + '</button>' +
@@ -3158,19 +3164,16 @@ function renderWeekStrip() {
 
   const names = ['ПН', 'ВТ', 'СР', 'ЧТ', 'ПТ', 'СБ', 'ВС'];
   strip.innerHTML = '';
-  for (let i = 0; i < 7; i++) {
+   for (let i = 0; i < 7; i++) {
     const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
     const dStr = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-       const hasCal = getDayEventsList(dStr).some(function(x) { return x && !x.hidden; });
-    const hasDay = (Reflect.get(schedule, dStr) || []).some(function(x) { return x && !x.rtKey && !x.skipped; });
-
-
-
+    const hasMajor = getDayEventsList(dStr).some(function(x) { return x && !x.hidden && (x.lvl === 'gp' || x.lvl === 'quali'); });
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'wday-btn' + (dStr === selectedDate ? ' act' : '') + (dStr === todayStr ? ' today' : '');
-    btn.innerHTML = '<span class="wday-name">' + names.at(i) + '</span><span class="wday-num">' + d.getDate() + '</span>' + ((hasCal || hasDay) ? '<span class="wday-dot"></span>' : '');
-    btn.onclick = function() {
+    btn.innerHTML = '<span class="wday-name">' + names.at(i) + '</span><span class="wday-num">' + d.getDate() + '</span>' + (hasMajor ? '<span class="wday-dot"></span>' : '');
+
+   btn.onclick = function() {
       selectedDate = dStr;
       viewYear = d.getFullYear();
       viewMonth = d.getMonth();
@@ -4327,43 +4330,58 @@ function renderDayBlocks() {
 
   list.appendChild(wrap);
 
+    const nowEnd = new Date();
+  const todayEndStr = nowEnd.getFullYear() + '-' + pad(nowEnd.getMonth() + 1) + '-' + pad(nowEnd.getDate());
+  let curEndM = nowEnd.getHours() * 60 + nowEnd.getMinutes();
+  if (curEndM < timeToMin(rt.wake) && (timeToMin(rt.wake) - curEndM) > 720) curEndM += 1440;
+  const isDayOver = (selectedDate < todayEndStr) || Boolean(daySLog.sleepFact) || (selectedDate === todayEndStr && curEndM >= sleepMin);
   const undoneItems = dayArr.filter(function(x) { return !x.rtKey && !x.done; });
-  if (undoneItems.length > 0) {
+  if (isDayOver && undoneItems.length > 0) {
     const udBox = document.createElement('div');
-    udBox.style.cssText = 'background:var(--inp);border:1px solid var(--brd);border-left:4px solid #ff6b78;border-radius:12px;padding:10px 12px;margin-bottom:10px;';
-    udBox.innerHTML =
-      '<div style="font-size:10px;font-weight:900;color:#ff6b78;text-transform:uppercase;margin-bottom:6px;">⏳ Невыполненные дела (' + undoneItems.length + ') — перераспределить?</div>' +
+    udBox.style.cssText = 'background:var(--inp);border:1.5px solid #ffd100;border-left:5px solid #ffd100;border-radius:12px;padding:11px 12px;margin-bottom:10px;';
+    udBox.innerHTML = '<div style="font-size:10.5px;font-weight:900;color:#ffd100;text-transform:uppercase;margin-bottom:6px;">🏁 Финиш дня • Незакрытые дела (' + undoneItems.length + ')</div>' +
       undoneItems.map(function(t) {
-        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-top:1px dashed var(--brd);font-size:12px;">' +
-          '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>' + t.time + '</b> • ' + t.title + '</span>' +
-          '<div style="display:flex;gap:4px;flex-shrink:0;">' +
-            '<button type="button" class="btn-mini ud-tom-btn" data-id="' + t.id + '" style="padding:4px 8px;font-size:10px;">➡️ На завтра</button>' +
-            '<button type="button" class="del-btn ud-del-btn" data-id="' + t.id + '" style="font-size:12px;padding:0 4px;">✕</button>' +
+        const tom = shiftDateStr(selectedDate, 1);
+        return '<div class="ud-row" data-id="' + t.id + '" style="padding:7px 0;border-top:1px dashed var(--brd);font-size:12px;">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;"><b>' + t.time + ' • ' + t.title + '</b><span style="font-size:10px;color:var(--sub);">+' + (t.xp || 20) + ' XP</span></div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr 0.7fr;gap:5px;">' +
+            '<button type="button" class="btn-mini ud-done-btn" style="background:#4cd964;color:#111;padding:5px 4px;font-size:10.5px;">✓ Сделал</button>' +
+            '<button type="button" class="btn-mini ud-mv-btn" style="background:var(--card);color:var(--txt);border:1px solid var(--brd);padding:5px 4px;font-size:10.5px;">🕒 Перенести</button>' +
+            '<button type="button" class="btn-mini ud-del-btn" style="background:#3b181c;color:#ff6b78;padding:5px 4px;font-size:10.5px;">✕ Отмена</button>' +
+          '</div>' +
+          '<div class="ud-mv-box" style="display:none;margin-top:6px;padding-top:6px;border-top:1px solid var(--brd);">' +
+            '<div class="row" style="margin-bottom:5px;"><input type="date" class="ud-dt-inp" value="' + tom + '" style="padding:6px;font-size:11px;"><select class="ud-sl-sel" style="padding:6px;font-size:11px;"></select></div>' +
+            '<button type="button" class="btn-mini ud-apply-mv" style="width:100%;padding:6px;font-size:11px;">Поставить в свободное окно ✓</button>' +
           '</div></div>';
       }).join('');
-    udBox.querySelectorAll('.ud-tom-btn').forEach(function(b) {
-      b.onclick = function() {
-        const tid = Number(b.getAttribute('data-id'));
-        const cur = Reflect.get(schedule, selectedDate) || new Array();
-        const task = cur.find(function(x) { return x.id === tid; });
-        if (!task) return;
-        Reflect.set(schedule, selectedDate, cur.filter(function(x) { return x.id !== tid; }));
-        const tom = shiftDateStr(selectedDate, 1);
-        const tomArr = Reflect.get(schedule, tom) || new Array();
-        tomArr.push(task);
-        Reflect.set(schedule, tom, tomArr);
+    udBox.querySelectorAll('.ud-row').forEach(function(row) {
+      const tid = Number(row.getAttribute('data-id'));
+      const task = undoneItems.find(function(x) { return x.id === tid; });
+      if (!task) return;
+      row.querySelector('.ud-done-btn').onclick = function() { task.done = true; saveAll(); };
+      row.querySelector('.ud-del-btn').onclick = function() {
+        Reflect.set(schedule, selectedDate, (Reflect.get(schedule, selectedDate) || new Array()).filter(function(x) { return x.id !== tid; }));
         saveAll();
       };
-    });
-    udBox.querySelectorAll('.ud-del-btn').forEach(function(b) {
-      b.onclick = function() {
-        const tid = Number(b.getAttribute('data-id'));
+      const mvBox = row.querySelector('.ud-mv-box'), dtInp = row.querySelector('.ud-dt-inp'), slSel = row.querySelector('.ud-sl-sel');
+      const fillSl = function(dVal) {
+        const free = findFreeSlotsForDate(dVal, task.dur || 45, timeToMin(rt.wake));
+        slSel.innerHTML = free.length === 0 ? '<option value="">Нет свободных окон</option>' : free.map(function(s) { return '<option value="' + minToTime(s.start) + '">' + minToTime(s.start) + '–' + minToTime(s.end) + '</option>'; }).join('');
+      };
+      row.querySelector('.ud-mv-btn').onclick = function() { mvBox.style.display = mvBox.style.display === 'none' ? 'block' : 'none'; if (mvBox.style.display === 'block') fillSl(dtInp.value); };
+      dtInp.onchange = function() { fillSl(dtInp.value); };
+      row.querySelector('.ud-apply-mv').onclick = function() {
+        if (!slSel.value) return;
         Reflect.set(schedule, selectedDate, (Reflect.get(schedule, selectedDate) || new Array()).filter(function(x) { return x.id !== tid; }));
+        const dest = Reflect.get(schedule, dtInp.value) || new Array();
+        dest.push(Object.assign({}, task, { time: slSel.value, autoTime: false, done: false }));
+        Reflect.set(schedule, dtInp.value, dest);
         saveAll();
       };
     });
     list.appendChild(udBox);
   }
+
 
   list.appendChild(buildSleepCheckCard('sleep', rt.sleep));
   renderF1DayTrack();
@@ -4631,13 +4649,77 @@ function syncRoutineLocsToVault() {
   Object.values(rt.w2 || {}).forEach(scan);
 }
 
+let editingHabitGroupId = null;
+
+function getActiveHabitSeries() {
+  const map = new Map();
+  Object.keys(schedule).sort().forEach(function(dt) {
+    if (dt.startsWith('_') || dt < selectedDate) return;
+    (Reflect.get(schedule, dt) || new Array()).forEach(function(it) {
+      if (it && it.habitGroupId && !map.has(it.habitGroupId)) map.set(it.habitGroupId, Object.assign({ firstDt: dt }, it));
+    });
+  });
+  return Array.from(map.values());
+}
+
+function renderHabitManagerBar() {
+  const form = document.getElementById('newBlockForm');
+  if (!form) return;
+  let host = document.getElementById('vaHabitSeriesBox');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'vaHabitSeriesBox';
+    form.insertBefore(host, document.getElementById('vaStep1'));
+  }
+  const list = getActiveHabitSeries();
+  if (list.length === 0 && !editingHabitGroupId) { host.innerHTML = ''; return; }
+  const rows = list.map(function(h) {
+    const isEd = editingHabitGroupId === h.habitGroupId;
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 0;border-top:1px dashed var(--brd);font-size:11.5px;">' +
+      '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>' + h.time + '</b> • ' + h.title + (isEd ? ' <b style="color:var(--team);">(правка)</b>' : '') + '</span>' +
+      '<div style="display:flex;gap:4px;flex-shrink:0;"><button type="button" class="del-btn hb-ed-s" data-gid="' + h.habitGroupId + '" style="font-size:12px;padding:0 3px;">✏️</button>' +
+      '<button type="button" class="del-btn hb-rm-s" data-gid="' + h.habitGroupId + '" style="font-size:12px;padding:0 3px;">✕</button></div></div>';
+  }).join('');
+  host.innerHTML = '<div style="background:var(--card);border:1px solid var(--brd);border-left:3px solid var(--team);border-radius:9px;padding:7px 9px;margin-bottom:9px;">' +
+    '<div style="font-size:10px;font-weight:900;color:var(--team);text-transform:uppercase;margin-bottom:3px;">🔁 Мои повторяющиеся дела (на весь период)</div>' + rows + '</div>';
+  host.querySelectorAll('.hb-rm-s').forEach(function(b) {
+    b.onclick = function() {
+      const gid = b.getAttribute('data-gid');
+      Object.keys(schedule).forEach(function(dt) {
+        if (!dt.startsWith('_') && dt >= selectedDate) {
+          Reflect.set(schedule, dt, (Reflect.get(schedule, dt) || new Array()).filter(function(x) { return x.habitGroupId !== gid; }));
+        }
+      });
+      if (editingHabitGroupId === gid) editingHabitGroupId = null;
+      renderHabitManagerBar();
+      saveAll();
+    };
+  });
+  host.querySelectorAll('.hb-ed-s').forEach(function(b) {
+    b.onclick = function() {
+      const found = getActiveHabitSeries().find(function(x) { return x.habitGroupId === b.getAttribute('data-gid'); });
+      if (!found) return;
+      openUpgradeSmartTask(found);
+      editingSmartTaskId = null;
+      editingHabitGroupId = found.habitGroupId;
+      vaKind = 'habit';
+      form.querySelectorAll('.va-k').forEach(function(x) { x.classList.toggle('act', x.getAttribute('data-k') === 'habit'); });
+      document.getElementById('vaHbBox').style.display = 'block';
+      document.getElementById('saveBlockBtn').textContent = 'Обновить всю серию ✓';
+      renderHabitManagerBar();
+    };
+  });
+}
+
 onTap('addBlockBtn', function() {
   editingSmartTaskId = null;
+  editingHabitGroupId = null;
   syncRoutineLocsToVault();
   if (window._curTaskLocSel) window._curTaskLocSel.refresh();
   const saveBtn = document.getElementById('saveBlockBtn');
   if (saveBtn) saveBtn.textContent = 'Добавить дело 🏁';
   setVaStep(1);
+  renderHabitManagerBar();
   const dlInp = document.getElementById('vaDlDate');
   if (dlInp && !dlInp.value) dlInp.value = shiftDateStr(selectedDate, 3);
   document.getElementById('newBlockForm').style.display = 'block';
@@ -4850,7 +4932,17 @@ function commitSmartTask(isQuick) {
     done: false
   };
 
-   let arr = Reflect.get(schedule, selectedDate) || new Array();
+   if (editingHabitGroupId) {
+    const oldGid = editingHabitGroupId;
+    editingHabitGroupId = null;
+    Object.keys(schedule).forEach(function(dt) {
+      if (!dt.startsWith('_') && dt >= selectedDate) {
+        Reflect.set(schedule, dt, (Reflect.get(schedule, dt) || new Array()).filter(function(x) { return x.habitGroupId !== oldGid; }));
+      }
+    });
+  }
+
+  let arr = Reflect.get(schedule, selectedDate) || new Array();
   if (editingSmartTaskId) {
     arr = arr.map(function(x) { return x.id === editingSmartTaskId ? Object.assign({}, x, taskObj) : x; });
     editingSmartTaskId = null;
@@ -4858,7 +4950,13 @@ function commitSmartTask(isQuick) {
   } else if (vaKind === 'habit' && taskObj.habitCfg) {
     const cfg = taskObj.habitCfg;
     const grpId = 'hb_' + Date.now();
-    for (let offset = 0; offset < 60; offset++) {
+    const yr = parseInt(selectedDate.slice(0, 4), 10);
+    const endYr = new Date(yr, 11, 31);
+    const stPts = selectedDate.split('-').map(Number);
+    const stDate = new Date(stPts.at(0), stPts.at(1) - 1, stPts.at(2));
+    const maxDays = Math.max(1, Math.floor((endYr - stDate) / 86400000));
+    for (let offset = 0; offset <= maxDays; offset++) {
+
       const targetDt = shiftDateStr(selectedDate, offset);
       const pts = targetDt.split('-').map(Number);
       const dow = new Date(pts.at(0), pts.at(1) - 1, pts.at(2)).getDay();
