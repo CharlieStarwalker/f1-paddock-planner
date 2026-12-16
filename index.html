@@ -3217,8 +3217,9 @@ function isTelemetryAllowed() {
   return !lg || lg.telemetry !== false;
 }
 
-function recordTaskTelemetrics(taskObj, dtStr, facetKey) {
+function recordTaskTelemetrics(taskObj, dtStr, facetKey, userComment) {
   if (!isTelemetryAllowed()) return;
+
   const br = getAiBrain();
 
   const trust = getDateTrustWeight(dtStr);
@@ -3261,14 +3262,17 @@ function recordTaskTelemetrics(taskObj, dtStr, facetKey) {
     br.conflicts.chrono = Math.max(0, (br.conflicts.chrono || 0) - 1);
   }
 
+   const cleanCom = (userComment || '').trim();
   br.logs.unshift({
     dt: dtStr,
     time: taskObj.time || '10:00',
     title: taskObj.title || 'Задача',
     facet: facetKey,
+    comment: cleanCom,
     trust: trust,
-    note: 'Час ' + pad(startH) + ':00 → ' + br.hours24.at(startH) + '% (доверие ' + Math.round(trust * 100) + '%)'
+    note: 'Час ' + pad(startH) + ':00 → ' + br.hours24.at(startH) + '% (доверие ' + Math.round(trust * 100) + '%)' + (cleanCom ? (' • 💬 «' + cleanCom + '»') : '')
   });
+
   if (br.logs.length > 60) br.logs.length = 60;
 }
 
@@ -4215,13 +4219,14 @@ function renderDayBlocks() {
         '<span style="font-size:10px;font-weight:900;color:var(--team);text-transform:uppercase;">📊 Как прошло дело «' + pendingCheckinTask.item.title + '»?</span>' +
         '<button type="button" id="clsCiTaskBtn" class="del-btn" style="padding:0 4px;font-size:12px;">✕</button>' +
       '</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:5px;">' +
+          '<div style="display:flex;flex-wrap:wrap;gap:5px;">' +
         '<button type="button" class="seg-btn ci-f-btn" data-fk="little" style="flex:none;padding:6px 8px;font-size:10.5px;">⚡ Мало</button>' +
         '<button type="button" class="seg-btn ci-f-btn" data-fk="super" style="flex:none;padding:6px 8px;font-size:10.5px;">✅ Супер</button>' +
         '<button type="button" class="seg-btn ci-f-btn" data-fk="edge" style="flex:none;padding:6px 8px;font-size:10.5px;">👌 На пределе</button>' +
         '<button type="button" class="seg-btn ci-f-btn" data-fk="hard" style="flex:none;padding:6px 8px;font-size:10.5px;">😓 Тяжеловато</button>' +
         '<button type="button" class="seg-btn ci-f-btn" data-fk="drained" style="flex:none;padding:6px 8px;font-size:10.5px;">🥵 Выдохся</button>' +
-      '</div>';
+      '</div>' +
+      '<input type="text" id="ciCommentInp" placeholder="💬 Комментарий для Менеджера (необязательно)..." style="margin-top:8px;padding:7px 9px;font-size:12px;">';
     list.insertBefore(ciCard, list.firstChild);
     document.getElementById('clsCiTaskBtn').onclick = function() {
       pendingCheckinTask = null;
@@ -4229,11 +4234,13 @@ function renderDayBlocks() {
     };
     ciCard.querySelectorAll('.ci-f-btn').forEach(function(fbBtn) {
       fbBtn.onclick = function() {
-        recordTaskTelemetrics(pendingCheckinTask.item, pendingCheckinTask.dt, fbBtn.getAttribute('data-fk'));
+        const cTxt = (document.getElementById('ciCommentInp') && document.getElementById('ciCommentInp').value) || '';
+        recordTaskTelemetrics(pendingCheckinTask.item, pendingCheckinTask.dt, fbBtn.getAttribute('data-fk'), cTxt);
         pendingCheckinTask = null;
         saveAll();
       };
     });
+
   }
 
   const aiBrain = getAiBrain();
@@ -4320,6 +4327,44 @@ function renderDayBlocks() {
 
   list.appendChild(wrap);
 
+  const undoneItems = dayArr.filter(function(x) { return !x.rtKey && !x.done; });
+  if (undoneItems.length > 0) {
+    const udBox = document.createElement('div');
+    udBox.style.cssText = 'background:var(--inp);border:1px solid var(--brd);border-left:4px solid #ff6b78;border-radius:12px;padding:10px 12px;margin-bottom:10px;';
+    udBox.innerHTML =
+      '<div style="font-size:10px;font-weight:900;color:#ff6b78;text-transform:uppercase;margin-bottom:6px;">⏳ Невыполненные дела (' + undoneItems.length + ') — перераспределить?</div>' +
+      undoneItems.map(function(t) {
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-top:1px dashed var(--brd);font-size:12px;">' +
+          '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><b>' + t.time + '</b> • ' + t.title + '</span>' +
+          '<div style="display:flex;gap:4px;flex-shrink:0;">' +
+            '<button type="button" class="btn-mini ud-tom-btn" data-id="' + t.id + '" style="padding:4px 8px;font-size:10px;">➡️ На завтра</button>' +
+            '<button type="button" class="del-btn ud-del-btn" data-id="' + t.id + '" style="font-size:12px;padding:0 4px;">✕</button>' +
+          '</div></div>';
+      }).join('');
+    udBox.querySelectorAll('.ud-tom-btn').forEach(function(b) {
+      b.onclick = function() {
+        const tid = Number(b.getAttribute('data-id'));
+        const cur = Reflect.get(schedule, selectedDate) || new Array();
+        const task = cur.find(function(x) { return x.id === tid; });
+        if (!task) return;
+        Reflect.set(schedule, selectedDate, cur.filter(function(x) { return x.id !== tid; }));
+        const tom = shiftDateStr(selectedDate, 1);
+        const tomArr = Reflect.get(schedule, tom) || new Array();
+        tomArr.push(task);
+        Reflect.set(schedule, tom, tomArr);
+        saveAll();
+      };
+    });
+    udBox.querySelectorAll('.ud-del-btn').forEach(function(b) {
+      b.onclick = function() {
+        const tid = Number(b.getAttribute('data-id'));
+        Reflect.set(schedule, selectedDate, (Reflect.get(schedule, selectedDate) || new Array()).filter(function(x) { return x.id !== tid; }));
+        saveAll();
+      };
+    });
+    list.appendChild(udBox);
+  }
+
   list.appendChild(buildSleepCheckCard('sleep', rt.sleep));
   renderF1DayTrack();
 
@@ -4371,11 +4416,12 @@ function renderDayBlocks() {
       };
       updateDragPos(startY);
 
-      const onMove = function(ev) {
+            const onMove = function(ev) {
         ev.preventDefault();
-        const y = ev.touches ? ev.touches.at(0).clientY : ev.clientY;
+        const y = ev.touches ? Array.from(ev.touches).at(0).clientY : ev.clientY;
         updateDragPos(y);
       };
+
       const onUp = function() {
         document.removeEventListener('mousemove', onMove);
         document.removeEventListener('mouseup', onUp);
@@ -4400,8 +4446,9 @@ function renderDayBlocks() {
     });
     el.addEventListener('touchstart', function(e) {
       if (e.target.closest('button')) return;
-      startTaskDrag(e, e.touches.at(0).clientY);
+      startTaskDrag(e, Array.from(e.touches).at(0).clientY);
     }, { passive: false });
+
   });
 }
 
@@ -4763,7 +4810,7 @@ function commitSmartTask(isQuick) {
   const title = document.getElementById('nbTitle').value.trim();
   if (!title) { alert('Введи название дела!'); return; }
   const dur = Math.max(10, (parseInt(document.getElementById('vaDH').value, 10) || 0) * 60 + (parseInt(document.getElementById('vaDM').value, 10) || 0));
-  const useExact = !isQuick && vaTMode === 'exact';
+  const useExact = (!isQuick && vaTMode === 'exact') || !isDevUser();
   const rt = Reflect.get(schedule, '_routine');
   const stTime = useExact ? (document.getElementById('nbTime').value || '10:00') : (rt ? rt.wake : '09:00');
   const effLoad = isQuick ? 'routine' : vaLoad;
@@ -4803,15 +4850,36 @@ function commitSmartTask(isQuick) {
     done: false
   };
 
-  let arr = Reflect.get(schedule, selectedDate) || [];
+   let arr = Reflect.get(schedule, selectedDate) || new Array();
   if (editingSmartTaskId) {
     arr = arr.map(function(x) { return x.id === editingSmartTaskId ? Object.assign({}, x, taskObj) : x; });
     editingSmartTaskId = null;
+    Reflect.set(schedule, selectedDate, arr);
+  } else if (vaKind === 'habit' && taskObj.habitCfg) {
+    const cfg = taskObj.habitCfg;
+    const grpId = 'hb_' + Date.now();
+    for (let offset = 0; offset < 60; offset++) {
+      const targetDt = shiftDateStr(selectedDate, offset);
+      const pts = targetDt.split('-').map(Number);
+      const dow = new Date(pts.at(0), pts.at(1) - 1, pts.at(2)).getDay();
+      let matches = false;
+      if (cfg.mode === 'daily') matches = true;
+      else if (cfg.mode === 'wdays') matches = cfg.wdays.includes(dow);
+      else if (cfg.mode === 'every') {
+        const stepDays = cfg.everyUnit === 'weeks' ? cfg.everyNum * 7 : (cfg.everyUnit === 'months' ? cfg.everyNum * 30 : cfg.everyNum);
+        matches = (offset % stepDays) === 0;
+      }
+      if (matches) {
+        const dArr = Reflect.get(schedule, targetDt) || new Array();
+        dArr.push(Object.assign({}, taskObj, { id: Date.now() + offset, habitGroupId: grpId }));
+        Reflect.set(schedule, targetDt, dArr);
+      }
+    }
   } else {
     arr.push(taskObj);
+    Reflect.set(schedule, selectedDate, arr);
   }
 
-  Reflect.set(schedule, selectedDate, arr);
   document.getElementById('nbTitle').value = '';
   document.getElementById('nbNote').value = '';
   document.getElementById('newBlockForm').style.display = 'none';
@@ -6701,6 +6769,22 @@ function enforceBetaLocks() {
       alert('🔒 Умная стратегия расстановки дел пока в разработке!');
     };
   }
+
+  const autoTmBtn = document.querySelector('#vaStep2 .va-tm[data-tm="auto"]');
+  if (autoTmBtn && autoTmBtn.dataset.locked !== '1') {
+    autoTmBtn.dataset.locked = '1';
+    autoTmBtn.innerHTML = '🔒 Решает Менеджер <sup style="font-size:9px;color:#ffd100;font-weight:900;">β</sup>';
+    autoTmBtn.classList.remove('act');
+    const exBtn = document.querySelector('#vaStep2 .va-tm[data-tm="exact"]');
+    if (exBtn) { exBtn.classList.add('act'); vaTMode = 'exact'; }
+    const exBox = document.getElementById('vaExBox');
+    if (exBox) exBox.style.display = 'grid';
+    autoTmBtn.onclick = function(e) {
+      e.stopPropagation();
+      alert('🔒 Режим «Решает Менеджер» пока в разработке! Выбери «Чёткие часы».');
+    };
+  }
+
 }
 
 new MutationObserver(enforceBetaLocks).observe(document.body, { childList: true, subtree: true });
